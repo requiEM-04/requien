@@ -1,9 +1,9 @@
 // Kamera hinter dem Helden, leicht über die rechte Schulter. Die Maus dreht (gefangen), das Mausrad zoomt.
 // Stößt die Kamera an eine Wand, rückt sie sofort heran und gleitet danach weich zurück.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.2';
-import { freieStrecke } from './physik.js?v=v0.2';
-import { RUHE } from './ruhe.js?v=v0.2';
+import { W } from './werte.js?v=v0.3';
+import { freieStrecke } from './physik.js?v=v0.3';
+import { RUHE } from './ruhe.js?v=v0.3';
 
 export class Verfolger {
   constructor(kamera, welt, ohne) {
@@ -82,7 +82,9 @@ export class Verfolger {
     const sprint = Math.max(0, Math.min(1, ((this.tempo || 0) - W.laufen) / Math.max(0.5, W.rennen - W.laufen)));
     // Tempo-Stufe (Vaultline, Stil-Blatt 5): über dem Renntempo weiter, zusammen höchstens +15° beim Höchsttempo; hoch = 0 … 1 über dem Renntempo
     const hoch = this.hoch = Math.max(0, Math.min(1, ((this.tempo || 0) - W.rennen) / Math.max(1, W.hoechsttempo - W.rennen)));
-    const tw = (5 * sprint + 8 * Math.sqrt(hoch) + (this.inLuft && this.tempo > 2 ? 2 : 0)) * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
+    // Am Seil (M1): Sichtfeld 4° weiter; seilSeite (-1 … 1, Anker links/rechts vom Blick) setzt start.js je Bild
+    this.seilIst = (this.seilIst || 0) + ((this.seilSeite != null ? 1 : 0) - (this.seilIst || 0)) * Math.min(1, dt * 5);
+    const tw = (5 * sprint + 8 * Math.sqrt(hoch) + (this.inLuft && this.tempo > 2 ? 2 : 0) + 4 * this.seilIst) * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
     this.tempoSicht = (this.tempoSicht || 0) + (tw - (this.tempoSicht || 0)) * Math.min(1, dt * 3);
     // Stöße (Luft-Dash, harte Landung): Sichtfeld kurz weiter, Kamera sackt kurz ab und federt zurück; folgen dem Wackel-Regler
     const ruhe = Math.min(1, RUHE.wackelF);
@@ -128,8 +130,10 @@ export class Verfolger {
     let dg = this.gier - this._gierAlt; this._gierAlt = this.gier;
     dg = Math.atan2(Math.sin(dg), Math.cos(dg));
     const drehRate = dt > 0 ? dg / dt : 0;
-    const neigZiel = Math.max(-0.044, Math.min(0.044, drehRate * 0.012)) * Math.min(1, sprint + (this.inLuft ? 0.5 : 0)) * ruhe * (1 - this.zielIst);
-    this.neig = (this.neig || 0) + (neigZiel - (this.neig || 0)) * Math.min(1, dt * 6);
+    // im Schwung am Seil neigt sich das Bild zur Seite des Ankers (bis 6°)
+    const seilNeig = this.seilSeite != null ? -Math.max(-1, Math.min(1, this.seilSeite)) * 0.105 : 0;
+    const neigZiel = (Math.max(-0.044, Math.min(0.044, drehRate * 0.012)) * Math.min(1, sprint + (this.inLuft ? 0.5 : 0)) + seilNeig) * ruhe * (1 - this.zielIst);
+    this.neig = (this.neig || 0) + (neigZiel - (this.neig || 0)) * Math.min(1, dt * (this.seilSeite != null ? 3 : 6));
     this.k.rotation.set(this.nick, this.gier, this.neig);
     // Ego-Sicht: in 0,4 s vom Platz hinter der Schulter zu den Augen (Blickrichtung bleibt gleich, nur der Standort wandert);
     // das Auge folgt dem Kopf leicht geglättet, ein Stück vor dem Gesicht, damit der (ausgeblendete) Kopf nie ins Bild ragt

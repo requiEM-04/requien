@@ -1,6 +1,6 @@
 // Regler-Tafel (Tab): alle Werte für Bewegung, Sprung, Kamera und Figur direkt im Spiel einstellen.
 // Änderungen wirken sofort und bleiben im Browser gespeichert. "Werte kopieren" legt sie als Text in die Zwischenablage.
-import { W, STANDARD, speichern, zuruecksetzen } from './werte.js?v=v0.2';
+import { W, STANDARD, speichern, zuruecksetzen } from './werte.js?v=v0.3';
 
 const GRUPPEN = [
   ['Bewegung', [
@@ -18,6 +18,13 @@ const GRUPPEN = [
     ['slideSprung', 'Sprung aus Slide', 0, 8, 0.1, 'm/s'],
     ['schwungAbbau', 'Schwung-Abbau am Boden', 0, 20, 0.5, 'm/s²'],
     ['slidePause', 'Pause zwischen Slides', 0, 2, 0.05, 's'],
+  ]],
+  ['Wurfhaken', [
+    ['hakenReichweite', 'Reichweite', 10, 60, 1, 'm'],
+    ['hakenWinkel', 'Zielhilfe (Winkel zur Bildmitte)', 10, 60, 1, '°'],
+    ['hakenZug', 'Heranziehen beim Einhaken', 0, 12, 0.5, 'm'],
+    ['hakenSchub', 'Schaukeln am Seil', 0, 20, 0.5, 'm/s²'],
+    ['hakenAbsprung', 'Absprung beim Loslassen (Leertaste)', 0, 14, 0.5, 'm/s'],
   ]],
   ['Sprung', [
     ['sprunghoehe', 'Sprunghöhe', 0.4, 3, 0.05, 'm'],

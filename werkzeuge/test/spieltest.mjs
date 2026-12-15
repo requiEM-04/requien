@@ -16,7 +16,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- 1. Versionen: jeder Modul-Import trägt dieselbe ?v= ----------
-const VERSION = 'v0.2';
+const VERSION = 'v0.3';
 {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   const falsch = [];
@@ -150,7 +150,7 @@ pruef(vNach > 10, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m
 await p.keyboard.up('KeyW'); await bilder(90);
 // Wackeln aus: keine Strahlen, kein Tempo-Sichtfeld
 await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.2'); ruheSetzen('wackeln', 'aus'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.3'); ruheSetzen('wackeln', 'aus'); });
 await aufBahn(); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
 let liAus = 0, fovAus = 0;
@@ -160,7 +160,55 @@ for (let r = 0; r < 5; r++) {
 }
 await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
 pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Strahlen, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.2'); ruheSetzen('wackeln', 'voll'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.3'); ruheSetzen('wackeln', 'voll'); });
+
+// ---------- 5. Wurfhaken: Haken-Strecke vom Startturm über vier Anker zum Zielturm ----------
+const zielen = i => p.evaluate(i => { const a = __tg.haken.anker[i], k = __tg.kam.k.position, dx = a.x - k.x, dy = a.y - k.y, dz = a.z - k.z;
+  __tg.kam.gier = Math.atan2(-dx, -dz); __tg.kam.nick = Math.max(-1.2, Math.min(0.8, Math.atan2(dy, Math.hypot(dx, dz)) - 0.05)); }, i);
+await p.evaluate(() => { const s = __tg.steuerung, a0 = __tg.haken.anker[0]; s.zurueck(s.fuss.clone().set(-70, 10.05, a0.z + 16), Math.PI); __tg.kam.gier = 0; __tg.kam.nick = 0.3; });
+await bilder(20); await zielen(0); await bilder(3);
+const zielOk = await p.evaluate(() => __tg.haken.ziel === __tg.haken.anker[0] && !document.querySelector('#zielring').hidden);
+pruef(zielOk, 'Ziel-Ring liegt auf dem ersten Anker');
+await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await bilder(30);
+await p.keyboard.down('Space'); await bilder(6); await p.keyboard.up('Space');
+let minY = 99, vMaxSeil = 0, haengt = false, losV = [], abschnitte = 0, hakenFehler = '';
+for (let i = 0; i < 4; i++) {
+  await zielen(i); await bilder(2);
+  // einhaken, sobald der Anker gewählt ist (höchstens 1,5 s warten)
+  let bereit = false;
+  for (let k = 0; k < 45 && !bereit; k++) { await zielen(i); await bilder(2); bereit = await p.evaluate(i => __tg.haken.ziel === __tg.haken.anker[i], i); }
+  if (!bereit) { hakenFehler = 'Anker ' + (i + 1) + ' nicht erreichbar'; break; }
+  await p.keyboard.down('KeyE'); await bilder(2);
+  haengt ||= await p.evaluate(() => !!__tg.steuerung.haken);
+  // halten, bis die Figur am Anker vorbei ist und wieder steigt (oder 3 s)
+  for (let k = 0; k < 90; k++) {
+    await bilder(2);
+    const z = await p.evaluate(i => { const s = __tg.steuerung, a = __tg.haken.anker[i]; return { y: s.fuss.y, v: Math.hypot(s.v.x, s.vy, s.v.z), vorbei: s.fuss.z < a.z - 3, vy: s.vy }; }, i);
+    minY = Math.min(minY, z.y); vMaxSeil = Math.max(vMaxSeil, z.v);
+    if (z.vorbei && z.vy > 0) break;
+  }
+  await p.keyboard.down('Space'); await bilder(2); await p.keyboard.up('Space'); await p.keyboard.up('KeyE'); await bilder(1);
+  losV.push(await p.evaluate(() => { const s = __tg.steuerung; return { v: Math.hypot(s.v.x, s.v.z), haken: !!s.haken, doppel: s.luftSprung }; }));
+  abschnitte++;
+}
+await p.keyboard.up('ShiftLeft');
+for (let k = 0; k < 60; k++) { await bilder(3); if (await p.evaluate(() => __tg.steuerung.amBoden)) break; }
+await p.keyboard.up('KeyW'); await bilder(30);
+const ende = await zustand();
+pruef(!hakenFehler, 'Alle vier Anker erreicht' + (hakenFehler ? ': ' + hakenFehler : ''));
+pruef(haengt && losV.every(l => !l.haken && l.doppel), 'Einhaken und Loslassen (danach Doppelsprung frei)');
+pruef(minY > 1.5, 'Schwung bleibt über dem Boden: tiefster Punkt ' + minY.toFixed(2) + ' m');
+pruef(vMaxSeil > 14, 'Tempo am Seil bis ' + vMaxSeil.toFixed(1) + ' m/s');
+pruef(losV.every(l => l.v > 7), 'Schwung beim Loslassen: ' + losV.map(l => l.v.toFixed(1)).join(', ') + ' m/s');
+const zLetzt = await p.evaluate(() => __tg.haken.anker[3].z);
+pruef(ende.boden && ende.z < zLetzt - 10, 'Ganze Strecke ohne Halt, Landung ' + (zLetzt - ende.z).toFixed(1) + ' m hinter dem letzten Anker (Höhe ' + ende.y.toFixed(1) + ' m)');
+if (BILDER) {
+  await p.evaluate(() => { const s = __tg.steuerung, a = __tg.haken.anker[0]; s.zurueck(s.fuss.clone().set(-70, 10.05, a.z + 16), Math.PI); });
+  await bilder(10); await zielen(0); await bilder(2);
+  await p.keyboard.down('KeyE'); await bilder(40);
+  await p.screenshot({ path: join(BILDER, 'haken.png') });
+  await p.keyboard.up('KeyE'); await bilder(120);
+}
 
 if (BILDER) {
   await p.evaluate(() => __tg.zumStart()); await bilder(30);
