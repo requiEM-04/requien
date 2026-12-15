@@ -4,9 +4,9 @@
 // In der Mitte ein freier Platz zum Starten mit Stufen-Blöcken, Lauf-Wänden unten an den Häusern und Schienen von den
 // Dächern des inneren Rings hinunter. Maße aus den Tempo-Werten: Straßen 30–40 m (Hakenreichweite 34 m), Anker alle ~22 m hoch.
 import * as T from 'drei';
-import { festerQuader, festerBoden } from './physik.js?v=v0.5';
-import { PALETTE } from './farben.js?v=v0.5';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.5';
+import { festerQuader, festerBoden } from './physik.js?v=v0.6';
+import { PALETTE } from './farben.js?v=v0.6';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.6';
 
 export const START = new T.Vector3(0, 0, 10);
 export const START_BLICK = 0;   // Blick nach -z

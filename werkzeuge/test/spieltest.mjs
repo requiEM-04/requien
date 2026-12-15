@@ -16,7 +16,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- 1. Versionen: jeder Modul-Import trägt dieselbe ?v= ----------
-const VERSION = 'v0.5';
+const VERSION = 'v0.6';
 {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   const falsch = [];
@@ -78,11 +78,11 @@ pruef(z0.boden && Math.abs(z0.y) < 0.05, 'Figur steht am Start auf dem Boden');
 // Laufen (nur W): Tempo nach 1 s
 await p.keyboard.down('KeyW'); await bilder(60);
 const zLauf = await zustand();
-pruef(zLauf.v > 4 && zLauf.v < 5.5, 'Laufen ' + zLauf.v.toFixed(2) + ' m/s');
+pruef(zLauf.v > 5.2 && zLauf.v < 6, 'Laufen ' + zLauf.v.toFixed(2) + ' m/s');
 // Rennen (Umschalt)
 await p.keyboard.down('ShiftLeft'); await bilder(60);
 const zRenn = await zustand();
-pruef(zRenn.v > 8.2 && zRenn.v < 8.8, 'Rennen ' + zRenn.v.toFixed(2) + ' m/s');
+pruef(zRenn.v > 10.2 && zRenn.v < 10.8, 'Rennen ' + zRenn.v.toFixed(2) + ' m/s');
 await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW');
 await bilder(60);
 // zurück zum Start, Sprunghöhe im Stand
@@ -92,7 +92,7 @@ await p.keyboard.down('Space');
 let hoch = 0;
 for (let i = 0; i < 50; i++) { await bilder(1); hoch = Math.max(hoch, (await zustand()).y - yStart); }
 await p.keyboard.up('Space');
-pruef(hoch > 1.9 && hoch < 2.4, 'Sprunghöhe ' + hoch.toFixed(2) + ' m');
+pruef(hoch > 2.35 && hoch < 2.8, 'Sprunghöhe ' + hoch.toFixed(2) + ' m');
 await bilder(60);
 // Doppelsprung: zweiter Druck in der Luft
 await p.keyboard.down('Space'); await bilder(20); await p.keyboard.up('Space'); await bilder(2);
@@ -119,6 +119,32 @@ const zDash = await zustand();
 pruef(zDash.v > vVor + 3, 'Luft-Dash: ' + vVor.toFixed(2) + ' → ' + zDash.v.toFixed(2) + ' m/s');
 await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW');
 await bilder(90);
+// ---------- 3b. Schwung (v0.6): bergab laufen gibt Tempo, Landung mit Schwung, Sprung beim Rutschen am Steilhang ----------
+{
+  // sanfter Hügel bei (-38, 22), Radius 26, Höhe 7: von der Kuppe nach Süden (+z) hinunterrennen
+  await p.evaluate(() => { const s = __tg.steuerung; s.zurueck(s.fuss.clone().set(-38, 7.2, 20), 0); __tg.kam.gier = Math.PI; __tg.kam.nick = -0.15; });
+  await bilder(10);
+  await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft');
+  let vHang = 0;
+  for (let k = 0; k < 60; k++) { await bilder(2); const z = await zustand(); if (z.boden) vHang = Math.max(vHang, z.v); if (z.z > 44) break; }
+  await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await bilder(60);
+  pruef(vHang > 12, 'Bergab rennen gibt Tempo: bis ' + vHang.toFixed(1) + ' m/s (Renntempo 10,5)');
+  // Landung mit Schwung: im Rennen von 6 m Höhe fallen (in die Luft gesetzt), Tempo vor und nach dem Aufkommen
+  await p.evaluate(() => { const s = __tg.steuerung; s.zurueck(s.fuss.clone().set(0, 6, 40), Math.PI); __tg.kam.gier = 0; s.v.set(0, 0, -10.5); });
+  await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft');
+  let vVorL = 0, vNachL = 0;
+  for (let k = 0; k < 60; k++) { const z0 = await zustand(); await bilder(1); const z = await zustand(); if (!z0.boden && z.boden) { vVorL = z0.v; vNachL = z.v; break; } }
+  await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await bilder(60);
+  pruef(vNachL > vVorL + 1, 'Landung mit Schwung: ' + vVorL.toFixed(1) + ' → ' + vNachL.toFixed(1) + ' m/s');
+  // Steilhang bei (-30, -26): oben absetzen, rutschen lassen, dann springen
+  await p.evaluate(() => { const s = __tg.steuerung; s.zurueck(s.fuss.clone().set(-30, 7.5, -22.5), 0); });
+  let rutsch = false;
+  for (let k = 0; k < 40 && !rutsch; k++) { await bilder(1); rutsch = await p.evaluate(() => __tg.steuerung.rutscht); }
+  await p.keyboard.down('Space'); await bilder(3); await p.keyboard.up('Space');
+  const vyR = await p.evaluate(() => __tg.steuerung.vy);
+  await bilder(90);
+  pruef(rutsch && vyR > 3, 'Sprung beim Rutschen am Steilhang (rutscht ' + rutsch + ', Steigen ' + vyR.toFixed(1) + ' m/s)');
+}
 // ---------- 4. Tempo-Stufe: Slide-Sprung-Kette auf der Tempobahn ----------
 const aufBahn = () => p.evaluate(() => { const s = __tg.steuerung, q = s.fuss.clone().set(-148, 0.05, 70); s.zurueck(q, Math.PI / 2); __tg.kam.gier = -Math.PI / 2; __tg.kam.nick = -0.18; });
 await aufBahn(); await bilder(10);
@@ -136,21 +162,21 @@ for (let r = 0; r < 7; r++) {
   }
   verlauf.push(vKette.toFixed(1));
 }
-pruef(vKette > 18, 'Slide-Sprung-Kette baut Tempo auf: ' + verlauf.join(' → ') + ' m/s');
-pruef(vKette <= 22.01, 'Höchsttempo hält (22 m/s): ' + vKette.toFixed(2));
+pruef(vKette > 21, 'Slide-Sprung-Kette baut Tempo auf: ' + verlauf.join(' → ') + ' m/s');
+pruef(vKette <= 25.01, 'Höchsttempo hält (25 m/s): ' + vKette.toFixed(2));
 pruef(maxFov > 64 + 10 && maxFov <= 64 + 15.01, 'Sichtfeld-Stoß bei hohem Tempo: ' + maxFov.toFixed(1) + '°');
 pruef(maxLinien > 0.6 && unschaerfe, 'Tempo-Strahlen (' + maxLinien.toFixed(2) + ') und Rand-Unschärfe an');
 const anzeige = await p.evaluate(() => document.querySelector('#tempo b').textContent + ' · ' + document.querySelector('#tempo small').textContent);
-pruef(/Bestwert (1[89]|2[0-2]),\d m\/s/.test(anzeige), 'Tempo-Anzeige: ' + anzeige);
+pruef(/Bestwert (2[0-5]),\d m\/s/.test(anzeige), 'Tempo-Anzeige: ' + anzeige);
 if (BILDER) await p.screenshot({ path: join(BILDER, 'tempo.png') });
 // Schwung bleibt: nach der Kette nur W gehalten, Tempo sinkt langsam statt sofort aufs Lauftempo
 await p.keyboard.up('KeyC'); await p.keyboard.up('ShiftLeft'); await bilder(60);
 const vNach = (await zustand()).v;
-pruef(vNach > 10, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m/s');
+pruef(vNach > 12, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m/s');
 await p.keyboard.up('KeyW'); await bilder(90);
 // Wackeln aus: keine Strahlen, kein Tempo-Sichtfeld
 await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.5'); ruheSetzen('wackeln', 'aus'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.6'); ruheSetzen('wackeln', 'aus'); });
 await aufBahn(); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
 let liAus = 0, fovAus = 0;
@@ -160,7 +186,7 @@ for (let r = 0; r < 5; r++) {
 }
 await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
 pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Strahlen, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.5'); ruheSetzen('wackeln', 'voll'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.6'); ruheSetzen('wackeln', 'voll'); });
 
 // ---------- 5. Wurfhaken: Haken-Strecke vom Startturm über vier Anker zum Zielturm ----------
 const zielen = i => p.evaluate(i => { const a = __tg.haken.anker[i], k = __tg.kam.k.position, dx = a.x - k.x, dy = a.y - k.y, dz = a.z - k.z;
@@ -304,7 +330,7 @@ pruef(fxMax >= 6 && schweif > 0.5, `Rennen-Effekte bei ${vFx.toFixed(1)} m/s: bi
 {
   const dach = await p.evaluate(async () => {
     // Dachhöhe des Hauses bei (0, -64): von oben nach unten tasten
-    const m = await import('./js/physik.js?v=v0.5');
+    const m = await import('./js/physik.js?v=v0.6');
     const frei = m.freieStrecke(__tg.welt, { x: 0, y: 400, z: -60 }, { x: 0, y: -1, z: 0 }, 400, null);
     return 400 - frei;
   });
