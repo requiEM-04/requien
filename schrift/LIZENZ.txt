@@ -1,0 +1,2 @@
+Figtree: Erik Kennedy, SIL Open Font License 1.1.
+Aus dem Fontsource-Paket, nur die lateinischen Zeichen.
