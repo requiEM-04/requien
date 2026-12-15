@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vaultline · Testgelände</title>
   <meta name="theme-color" content="#1c1e21">
-  <link rel="stylesheet" href="css/stil.css?v=v0.7">
+  <link rel="stylesheet" href="css/stil.css?v=v0.8">
   <script type="importmap">
     { "imports": {
       "drei": "./vendor/gpu/drei-gpu.js?v=r187",
@@ -16,9 +16,10 @@
 <body>
   <!-- Hauptmenü: liegt über allem, bis „Start“ das Spiel lädt -->
   <div id="hauptmenue" hidden>
-    <div class="kopf"><h1>Vaultline</h1><p class="unter">Hochhäuser</p></div>
+    <div class="kopf"><h1>Vaultline</h1><p class="unter">Glockenhof</p></div>
     <nav class="menue" aria-label="Hauptmenü">
       <button class="punkt haupt" data-spiel>Start</button>
+      <button class="punkt" data-spiel="hochhaus">Hochhäuser</button>
       <button class="punkt" data-spiel="test">Testgelände</button>
       <button class="punkt" data-einstellungen>Einstellungen</button>
     </nav>
@@ -30,7 +31,7 @@
       <div class="zeile"><span>Wackeln</span><div class="wahl" data-wahl="wackeln"><button data-wert="voll">Voll</button><button data-wert="halb">Halb</button><button data-wert="aus">Aus</button></div></div>
       <button class="knopf zurueck">Zurück</button>
     </div>
-    <div class="fuss">Vaultline v0.7</div>
+    <div class="fuss">Vaultline v0.8</div>
   </div>
 
   <canvas id="welt" aria-label="Testgelände"></canvas>
@@ -95,7 +96,7 @@
     <p class="klein">Ein Bildschirmfoto davon hilft beim Beheben.</p>
   </div>
 
-  <script type="module" src="js/einstieg.js?v=v0.7"></script>
-  <script type="module" src="js/ui_pause.js?v=v0.7"></script>
+  <script type="module" src="js/einstieg.js?v=v0.8"></script>
+  <script type="module" src="js/ui_pause.js?v=v0.8"></script>
 </body>
 </html>

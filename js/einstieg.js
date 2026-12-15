@@ -1,15 +1,15 @@
 // Einstieg: erst das Hauptmenü (Start, Einstellungen), „Start“ lädt das Testgelände.
 // Mit ?ohnefang (automatische Prüfungen) oder ?direkt geht es gleich ins Spiel.
-import './browser_tasten.js?v=v0.7';
-import { tonZeile, tonAnwenden, tonLesen } from './ton_einstellung.js?v=v0.7';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.7';
+import './browser_tasten.js?v=v0.8';
+import { tonZeile, tonAnwenden, tonLesen } from './ton_einstellung.js?v=v0.8';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.8';
 
 const P = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const GRAFIK = 'vaultline.grafik';   // gleicher Schlüssel wie grafik.js (ohne drei.js zu laden)
 const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const schreib = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ohne Speicher */ } };
-const spiel = () => import('./start.js?v=v0.7');
+const spiel = () => import('./start.js?v=v0.8');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [
@@ -32,7 +32,7 @@ function menue() {
   const tafel = hm.querySelector('[data-tafel="einstellungen"]'), nav = hm.querySelector('nav');
   const tafelAuf = an => { tafel.hidden = !an; nav.hidden = an; document.body.classList.toggle('einstellungen-offen', an); };
 
-  // Start = Stadtviertel, „Testgelände“ = graues Testgelände (start.js liest window.__vlKarte)
+  // Start = Stadtviertel, „Hochhäuser“ = Übungsgelände, „Testgelände“ = graues Testgelände (start.js liest window.__vlKarte)
   for (const k of hm.querySelectorAll('[data-spiel]')) k.addEventListener('click', () => {
     window.__vlKarte = k.dataset.spiel || 'viertel';
     hm.remove(); document.body.classList.remove('menue-da', 'einstellungen-offen');
