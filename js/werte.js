@@ -3,7 +3,12 @@
 export const STANDARD = {
   gehen: 2.0,            // m/s mit X (Rückmeldung 13.12.: noch langsamer, vorher 2,4 / 5,6 / 8,8, davor 3 / 7 / 11)
   laufen: 4.6,           // m/s normal
-  rennen: 7.2,           // m/s mit Umschalt
+  rennen: 8.5,           // m/s mit Umschalt (Vaultline v0.2: schneller als Ashveil 7,2)
+  hoechsttempo: 22,      // m/s waagrecht: Deckel für Schwung aus Slide, Sprung, Dash und Hang
+  slideSchub: 2.5,       // m/s mehr beim Einstieg in den Slide (aus Lauf oder Landung)
+  slideSprung: 2.5,      // m/s mehr beim Sprung aus dem Slide (Slide-Sprung-Kette)
+  schwungAbbau: 3,       // m/s² am Boden: so langsam sinkt Überschuss-Tempo, solange die Eingabe nach vorn zeigt
+  slidePause: 0.25,      // s nach einem Slide bis zum nächsten (Kette Landung → Slide)
   rueckwaerts: 1.2,      // m/s rückwärts beim Zielen (Walk_Back passt zu 0,73 m/s)
   beschleunigung: 70,    // m/s² am Boden
   bremsen: 70,           // m/s² am Boden ohne Eingabe
@@ -30,7 +35,7 @@ export const STANDARD = {
 
 const SCHLUESSEL = 'vaultline.werte';
 // Stand der Standardwerte: ändern sie sich (neuer Sprung), gelten gespeicherte Bewegungswerte nicht mehr, Kamera und Maus bleiben
-const STAND = 6;
+const STAND = 7;
 const BLEIBEN = ['kamAbstand', 'kamHoehe', 'kamSchulter', 'sichtfeld', 'maus', 'mausYUmkehren'];
 export const W = { ...STANDARD };
 try {

@@ -1,6 +1,8 @@
 // Wind-Streifen am Bildrand beim Rennen und im Flug (Bewegung nach Reel 192, Rückmeldung 10.12.).
-// Dünne, blasse Aschestreifen ziehen vom Rand nach außen, nie in der Bildmitte. Stärke 0…1 kommt von der Kamera
+// Spitze Keile in Weiß/Eisblau (farben.js, Stil-Blatt 5) ziehen vom Rand nach außen, nie in der Bildmitte. Stärke 0…1 kommt von der Kamera
 // (tempoSicht: hängt schon am Wackel-Regler und ist beim Zielen 0). Eigene 2D-Ebene über dem Spiel, halbe Auflösung.
+import { FARBEN, rgba } from './farben.js?v=v0.2';
+
 export class Windstreifen {
   constructor() {
     const c = this.c = document.createElement('canvas');
@@ -26,14 +28,20 @@ export class Windstreifen {
       const a = Math.random() * Math.PI * 2;
       this.liste.push({ a, r: 0.55 + Math.random() * 0.22, v: 0.7 + Math.random() * 0.6, l: 0.1 + Math.random() * 0.1, t: 0, d: 0.28 + Math.random() * 0.2, k: 0.5 + Math.random() * 0.5 });
     }
-    g.lineCap = 'round';
     for (const s of this.liste) {
       s.t += dt; s.r += s.v * dt;
-      const u = s.t / s.d, deck = Math.sin(Math.min(1, u) * Math.PI) * 0.32 * s.k * Math.max(st, 0.3);
-      const cx = Math.cos(s.a), cy = Math.sin(s.a);
-      g.strokeStyle = `rgba(214, 206, 196, ${deck.toFixed(3)})`;
-      g.lineWidth = 0.6 + s.k * 0.8;
-      g.beginPath(); g.moveTo(mx + cx * s.r * mx, my + cy * s.r * my); g.lineTo(mx + cx * (s.r + s.l) * mx, my + cy * (s.r + s.l) * my); g.stroke();
+      const u = s.t / s.d, deck = Math.sin(Math.min(1, u) * Math.PI) * 0.5 * s.k * Math.max(st, 0.3);
+      const cx = Math.cos(s.a), cy = Math.sin(s.a), b = (0.8 + s.k * 1.4) / Math.max(mx, my);
+      // Keil: breit am äußeren Ende, spitz nach innen
+      const keil = (bb, f) => {
+        const r0 = s.r + s.l * (1 - f), r1 = s.r + s.l;
+        g.beginPath(); g.moveTo(mx + cx * r0 * mx, my + cy * r0 * my);
+        g.lineTo(mx + (cx * r1 - cy * bb) * mx, my + (cy * r1 + cx * bb) * my);
+        g.lineTo(mx + (cx * r1 + cy * bb) * mx, my + (cy * r1 - cx * bb) * my);
+        g.closePath(); g.fill();
+      };
+      g.fillStyle = rgba(FARBEN.wind.rand, deck * 0.8); keil(b, 1);
+      g.fillStyle = rgba(FARBEN.wind.kern, deck); keil(b * 0.4, 0.7);
     }
     this.liste = this.liste.filter(s => s.t < s.d);
   }
