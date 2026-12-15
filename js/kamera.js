@@ -1,9 +1,9 @@
 // Kamera hinter dem Helden, leicht über die rechte Schulter. Die Maus dreht (gefangen), das Mausrad zoomt.
 // Stößt die Kamera an eine Wand, rückt sie sofort heran und gleitet danach weich zurück.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.3';
-import { freieStrecke } from './physik.js?v=v0.3';
-import { RUHE } from './ruhe.js?v=v0.3';
+import { W } from './werte.js?v=v0.4';
+import { freieStrecke } from './physik.js?v=v0.4';
+import { RUHE } from './ruhe.js?v=v0.4';
 
 export class Verfolger {
   constructor(kamera, welt, ohne) {
@@ -19,7 +19,7 @@ export class Verfolger {
     this.abstand = W.kamAbstand;
     this.dreh = new T.Vector3();
     this.k.rotation.order = 'YXZ';
-    this._p = new T.Vector3(); this._r = new T.Vector3(); this._d = new T.Vector3(); this._ziel = new T.Vector3();
+    this._p = new T.Vector3(); this._r = new T.Vector3(); this._d = new T.Vector3(); this._ziel = new T.Vector3(); this._w = new T.Vector3();
     // Kamerafahrt (Ulti): Punkte [Zeit, Lage, Blickziel, 'halten'?] im Rahmen des Helden (x quer, y hoch, z nach vorn),
     // dazwischen weich; danach gleitet die Kamera in 0,6 s zurück hinter den Helden
     this.kino = null; this.kinoAus = null;
@@ -115,6 +115,14 @@ export class Verfolger {
     const schulter = W.kamSchulter * Math.min(1, this.zoom) * (1 + 0.55 * this.zielIst);
     const frei1 = freieStrecke(this.welt, this.dreh, rechts, schulter + 0.2, this.ohne);
     const s = this._p.copy(this.dreh).addScaledVector(rechts, Math.max(0, Math.min(schulter, frei1 - 0.2)));
+    // beim Wandlauf rückt die Kamera von der Wand weg (bis 1,3 m), damit die Wand nicht das halbe Bild füllt
+    const wandZiel = this.wandSeite != null ? Math.max(-1, Math.min(1, this.wandSeite)) * 1.3 : 0;
+    this.wandAus = (this.wandAus || 0) + (wandZiel - (this.wandAus || 0)) * Math.min(1, dt * 6);
+    if (Math.abs(this.wandAus) > 0.01) {
+      const weg = this._w.copy(rechts).multiplyScalar(-Math.sign(this.wandAus));
+      const frei2 = freieStrecke(this.welt, s, weg, Math.abs(this.wandAus) + 0.3, this.ohne) - 0.3;
+      s.addScaledVector(weg, Math.max(0, Math.min(Math.abs(this.wandAus), frei2)));
+    }
     // Abstand nach hinten, gegen Wände
     const soll = W.kamAbstand * this.zoom * (1 - 0.45 * this.zielIst);
     const rueck = d.clone().negate();
@@ -132,8 +140,10 @@ export class Verfolger {
     const drehRate = dt > 0 ? dg / dt : 0;
     // im Schwung am Seil neigt sich das Bild zur Seite des Ankers (bis 6°)
     const seilNeig = this.seilSeite != null ? -Math.max(-1, Math.min(1, this.seilSeite)) * 0.105 : 0;
-    const neigZiel = (Math.max(-0.044, Math.min(0.044, drehRate * 0.012)) * Math.min(1, sprint + (this.inLuft ? 0.5 : 0)) + seilNeig) * ruhe * (1 - this.zielIst);
-    this.neig = (this.neig || 0) + (neigZiel - (this.neig || 0)) * Math.min(1, dt * (this.seilSeite != null ? 3 : 6));
+    // beim Wandlauf vom Wand weg (bis 7°); wandSeite = Seite der Wand relativ zum Blick (setzt start.js)
+    const wandNeig = this.wandSeite != null ? Math.max(-1, Math.min(1, this.wandSeite)) * 0.12 : 0;
+    const neigZiel = (Math.max(-0.044, Math.min(0.044, drehRate * 0.012)) * Math.min(1, sprint + (this.inLuft ? 0.5 : 0)) + seilNeig + wandNeig) * ruhe * (1 - this.zielIst);
+    this.neig = (this.neig || 0) + (neigZiel - (this.neig || 0)) * Math.min(1, dt * (this.seilSeite != null ? 3 : this.wandSeite != null ? 5 : 6));
     this.k.rotation.set(this.nick, this.gier, this.neig);
     // Ego-Sicht: in 0,4 s vom Platz hinter der Schulter zu den Augen (Blickrichtung bleibt gleich, nur der Standort wandert);
     // das Auge folgt dem Kopf leicht geglättet, ein Stück vor dem Gesicht, damit der (ausgeblendete) Kopf nie ins Bild ragt

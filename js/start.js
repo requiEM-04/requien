@@ -2,28 +2,29 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.3';
-import { physikStart, Kapsel } from './physik.js?v=v0.3';
-import * as KARTE from './testgelaende.js?v=v0.3';
-import { Eingabe } from './eingabe.js?v=v0.3';
-import { Verfolger } from './kamera.js?v=v0.3';
-import { Held } from './held.js?v=v0.3';
-import { Steuerung } from './steuerung.js?v=v0.3';
-import { Pruefstand } from './pruefstand.js?v=v0.3';
-import { Regler } from './regler.js?v=v0.3';
-import { W } from './werte.js?v=v0.3';
-import { Staub } from './staub.js?v=v0.3';
-import { Druckwelle } from './druckwelle.js?v=v0.3';
-import { Windschweif } from './windschweif.js?v=v0.3';
-import { Windstreifen } from './windstreifen.js?v=v0.3';
-import { Tempolinien } from './tempolinien.js?v=v0.3';
-import { Haken } from './haken.js?v=v0.3';
-import { GRIFF } from './steuerung.js?v=v0.3';
-import { Bewegungston } from './bewegungston.js?v=v0.3';
-import { Parkour } from './parkour.js?v=v0.3';
-import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.3';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.3';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.3';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.4';
+import { physikStart, Kapsel } from './physik.js?v=v0.4';
+import * as KARTE from './testgelaende.js?v=v0.4';
+import { Eingabe } from './eingabe.js?v=v0.4';
+import { Verfolger } from './kamera.js?v=v0.4';
+import { Held } from './held.js?v=v0.4';
+import { Steuerung } from './steuerung.js?v=v0.4';
+import { Pruefstand } from './pruefstand.js?v=v0.4';
+import { Regler } from './regler.js?v=v0.4';
+import { W } from './werte.js?v=v0.4';
+import { Staub } from './staub.js?v=v0.4';
+import { Druckwelle } from './druckwelle.js?v=v0.4';
+import { Windschweif } from './windschweif.js?v=v0.4';
+import { Windstreifen } from './windstreifen.js?v=v0.4';
+import { Tempolinien } from './tempolinien.js?v=v0.4';
+import { Haken } from './haken.js?v=v0.4';
+import { GRIFF } from './steuerung.js?v=v0.4';
+import { Funken } from './funken.js?v=v0.4';
+import { Bewegungston } from './bewegungston.js?v=v0.4';
+import { Parkour } from './parkour.js?v=v0.4';
+import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.4';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.4';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.4';
 
 const Q = new URLSearchParams(location.search);
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
@@ -74,7 +75,7 @@ async function start() {
   try { await document.fonts.load('600 64px Figtree'); } catch (e) { /* Schilder nehmen Ersatzschrift */ }
   const loader = new T.GLTFLoader();
   const { START, START_BLICK } = KARTE;
-  const { plattformen, parkour, anker = [] } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe });
+  const { plattformen, parkour, anker = [], laufwaende = [], schienen = [] } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe });
 
   fortschritt(0.45, 'Figur …');
   const held = await new Held().laden(loader, 'mann');
@@ -84,11 +85,14 @@ async function start() {
   welt.step();
   const kapsel = new Kapsel(welt, START);
   const steuerung = new Steuerung(kapsel);
+  steuerung.laufwaende = laufwaende; steuerung.schienen = schienen;
   steuerung.zurueck(START, START_BLICK + Math.PI);
   const eingabe = new Eingabe(canvas);
   const kam = new Verfolger(grafik.kamera, welt, kapsel.collider);
   const haken = new Haken({ szene: grafik.szene, kamera: grafik.kamera, welt, steuerung, ohne: kapsel.collider, anker });
   const griffBild = new T.Vector3();
+  const funken = new Funken(grafik.szene), gleitR = new T.Vector3();
+  let wandNeig = 0;
   kam.gier = START_BLICK;
   const pruef = new Pruefstand($('#messwerte'));
   let tastenRest = 25; document.body.classList.add('anfang');
@@ -115,7 +119,7 @@ async function start() {
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, welt, plattformen, eingabe, grafik, druck, windSchweif, wind, linien, bewTon, regler, zumStart };
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, funken, welt, plattformen, eingabe, grafik, druck, windSchweif, wind, linien, bewTon, regler, zumStart };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -214,8 +218,10 @@ async function start() {
       const v = steuerung.luftDash; druck.dash(steuerung.fuss, { x: v.x, z: v.z }); kam.stoss({ sicht: 6 }); held.ruck = 0.24; bewTon.dash();
     }
     // Töne (gebaut): Fahrtwind, Absprung, Landung, Slide
-    bewTon.bild(dt, { tempo: Math.hypot(steuerung.v.x, steuerung.v.z), vy: steuerung.vy || 0, luft: !steuerung.amBoden, slide: !!steuerung.slide, boden: 'stein', laufen: W.laufen, rennen: W.rennen, an: eingabe.gefangen });
-    if (steuerung.ereignis === 'sprung' || steuerung.ereignis === 'doppel') bewTon.absprung(steuerung.ereignis === 'doppel');
+    bewTon.bild(dt, { tempo: Math.hypot(steuerung.v.x, steuerung.v.z), vy: steuerung.vy || 0, luft: !steuerung.amBoden && !steuerung.wand && !steuerung.gleiten, slide: !!steuerung.slide || !!steuerung.gleiten, boden: 'stein', laufen: W.laufen, rennen: W.rennen, an: eingabe.gefangen });
+    if (steuerung.ereignis === 'sprung' || steuerung.ereignis === 'doppel' || steuerung.ereignis === 'wandsprung') bewTon.absprung(steuerung.ereignis === 'doppel');
+    if (steuerung.ereignis === 'gleiten') bewTon.aufsetzen();
+    if (steuerung.ereignis === 'wandlauf') bewTon.absprung(true);
     if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 3) bewTon.landung(steuerung.fallTempo, 'stein');
   };
 
@@ -254,7 +260,11 @@ async function start() {
     held.huelle.position.set(fz.x, figurY - steuerung.senke, fz.z);
     const steht = steuerung.amBoden && !steuerung.klettern && steuerung.tempoEcht < 0.3;
     held.huelle.rotation.y = held.blickFuer(dt, steuerung.blick, steht);
-    held.bild(dt, { tempo: steuerung.tempoEcht, amBoden: steuerung.amBoden || steuerung.rutscht, rutscht: !!steuerung.rutschBild, steigt: steuerung.vy > 0, ereignis: steuerung.ereignis, fall: steuerung.fallTempo, rueck: steuerung.rueck || 0,
+    // Wandlauf: Figur läuft (Gang-Clip) und kippt mit dem Kopf von der Wand weg (bis 28°); Gleiten: Rutsch-Haltung auf der Schiene
+    const wandZiel = steuerung.wand ? -steuerung.wand.dir * Math.sign(steuerung.wand.w.n.x * steuerung.wand.w.t.z - steuerung.wand.w.n.z * steuerung.wand.w.t.x) * 0.49 : 0;
+    wandNeig += (wandZiel - wandNeig) * Math.min(1, dt * 12);
+    if (Math.abs(wandNeig) > 0.002) held.huelle.rotateZ(wandNeig);
+    held.bild(dt, { tempo: steuerung.gleiten ? 0 : steuerung.tempoEcht, amBoden: steuerung.amBoden || steuerung.rutscht || !!steuerung.wand || !!steuerung.gleiten, rutscht: !!steuerung.rutschBild || !!steuerung.gleiten, steigt: steuerung.vy > 0, ereignis: steuerung.ereignis, fall: steuerung.fallTempo, rueck: steuerung.rueck || 0,
       grund: { welt, ohne: kapsel.collider, fuss: fz }, klettert: !!steuerung.klettern });
     staub.bild(dt); druck.bild(dt);
     // Wind-Schweife: im Flug ab Lauftempo (voll bei Renntempo) und beim Luft-Dash
@@ -263,6 +273,10 @@ async function start() {
       windSchweif.bild(dt, st, kam.k, steuerung.fuss.y); }
     kam.tempo = Math.hypot(steuerung.v.x, steuerung.v.z); kam.inLuft = !steuerung.amBoden;
     // Am Seil: Seite des Ankers relativ zum Kamerablick (für die Neigung)
+    // Wandlauf: Bild neigt sich von der Wand weg (wie beim Seil, andere Richtung)
+    kam.wandSeite = steuerung.wand ? -(steuerung.wand.w.n.x * Math.cos(kam.gier) - steuerung.wand.w.n.z * Math.sin(kam.gier)) : null;
+    if (steuerung.gleiten) { const G = steuerung.gleiten; G.s.richtung(G.i, gleitR).multiplyScalar(G.dir); }
+    funken.bild(dt, !!steuerung.gleiten, fz, gleitR, steuerung.gleiten?.tempo || 0, grafik.kamera);
     if (steuerung.haken) { const a = steuerung.haken.a, dx = a.x - fz.x, dz = a.z - fz.z, l = Math.hypot(dx, dz) || 1; kam.seilSeite = (dx * Math.cos(kam.gier) - dz * Math.sin(kam.gier)) / l; }
     else kam.seilSeite = null;
     kam.folgen(dt, fz);

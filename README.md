@@ -1,6 +1,6 @@
 # Vaultline
 
-Schnelles Movement-Spiel aus der Sicht von hinten, im Browser. Stand v0.3 (M1): Testgelände mit Bewegungskern, Tempo-Stufe und Wurfhaken.
+Schnelles Movement-Spiel aus der Sicht von hinten, im Browser. Stand v0.4 (M2): Testgelände mit Bewegungskern, Tempo-Stufe, Wurfhaken, Wandlauf und Gleiten.
 
 Live: https://requiem-04.github.io/vaultline/
 
@@ -12,7 +12,7 @@ Live: https://requiem-04.github.io/vaultline/
 - `modelle/` Testkörper und Bewegungs-Clips (nur zum Testen, eigene Figur folgt).
 
 ## Regeln
-- Version `v0.3`, alle Modul-Importe tragen dieselbe `?v=`.
+- Version `v0.4`, alle Modul-Importe tragen dieselbe `?v=`.
 - Browser-Speicher nur mit Präfix `vaultline.`.
 - Keine Geheimnisse ins Repo (nur der öffentliche Supabase-Schlüssel darf rein).
 

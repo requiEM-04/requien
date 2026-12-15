@@ -2,9 +2,10 @@
 // Rampen, eine Wand für die Kamera, eine Laufbahn mit Metermarken und ein Parkour in acht Abschnitten (Treppe, Lücken,
 // Balken, Säulen, Turm, weiter Sprung, fahrende Plattform, Ziel) mit Kontrollpunkten und Zeit. Jede Fläche hat ihren festen Körper.
 import * as T from 'drei';
-import { schachMaterial } from './grafik.js?v=v0.3';
-import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.3';
-import { ankerBauen } from './haken.js?v=v0.3';
+import { schachMaterial } from './grafik.js?v=v0.4';
+import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.4';
+import { ankerBauen } from './haken.js?v=v0.4';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.4';
 
 export const START = new T.Vector3(0, 0, 6);
 export const START_BLICK = 0; // Kamera schaut nach -Z, zum Parkour
@@ -224,7 +225,7 @@ export function gelaendeBauen(szene, welt) {
     quader(X, zStart, 6, H0, 6);
     const mastMat = schachMaterial('#d5d5d5', '#8a8a8a', 1);
     [[X - 4, zStart - 18], [X + 4, zStart - 40], [X - 4, zStart - 62], [X + 4, zStart - 84]].forEach(([x, z]) => {
-      const hM = 21.4, mast = netz(new T.CylinderGeometry(0.3, 0.45, hM, 12), mastMat);
+      const hM = 19.4, mast = netz(new T.CylinderGeometry(0.3, 0.45, hM, 12), mastMat);
       mast.position.set(x, hM / 2, z);
       festeSaeule(welt, mast.position, hM / 2, 0.4);
       const a = new T.Vector3(x, 22, z);
@@ -238,6 +239,41 @@ export function gelaendeBauen(szene, welt) {
       mast.position.set(x, hM / 2, z); festeSaeule(welt, mast.position, hM / 2, 0.35);
       const a = new T.Vector3(x, 14, z); ankerBauen(gruppe, a); anker.push(a);
     }
+  }
+
+  // ---------- Wandlauf und Gleiten (M2) ----------
+  const laufwaende = [], schienen = [];
+  // Lauf-Wand als Quader: Mitte (x, z), Länge entlang z, Höhe; Läuferseite +x (seite 1) oder -x (seite -1)
+  const laufwandZ = (x, z0, z1, h, seite, y0 = 0) => {
+    const dicke = 0.8, zm = (z0 + z1) / 2, l = Math.abs(z1 - z0);
+    quader(x, zm, dicke, h, l, { y0 });
+    const fx = x + seite * dicke / 2;
+    const w = new Laufwand({ x: fx, z: z0 }, { x: fx, z: z1 }, { x: seite, z: 0 }, y0, y0 + h);
+    wandMarkieren(gruppe, w); laufwaende.push(w);
+    return w;
+  };
+  const schiene = (stuetzen, n) => { const sch = new Schiene(kurve(stuetzen, n)); schieneBauen(gruppe, sch); schienen.push(sch); return sch; };
+  // Übungsplatz (x 50 … 60): eine Lauf-Wand links und rechts einer Gasse, eine flache Schiene daneben
+  laufwandZ(55, 24, 50, 5, 1);
+  laufwandZ(61, 24, 50, 5, -1);
+  schild('Wandlauf · schräg anlaufen, springen', 58, 21.5, Math.PI);
+  schiene([new T.Vector3(48, 1.1, 22), new T.Vector3(48, 1.6, 36), new T.Vector3(47, 1.1, 50)], 24);
+  schild('Schiene · draufspringen', 48, 19.5, Math.PI);
+  // Kette Wand → Haken → Gleiten (x um 90, Richtung -z): Anlauf, Lauf-Wand links (7 m hoch, 24 m), Mast mit Anker,
+  // gebogene Schiene von 9 m auf 3 m hinunter, Landeplatz
+  {
+    const X = 90;
+    schild('Kette · Wand → Haken → Schiene', X, 16, Math.PI);
+    laufwandZ(X - 3, 6, -20, 7, 1);
+    // Mast steht seitlich, ein Ausleger trägt den Anker genau über der Laufspur (x = X - 2)
+    const hM = 24.6, mast = netz(new T.CylinderGeometry(0.3, 0.45, hM, 12), schachMaterial('#d5d5d5', '#8a8a8a', 1));
+    mast.position.set(X + 4, hM / 2, -27); festeSaeule(welt, mast.position, hM / 2, 0.4);
+    const arm = netz(new T.BoxGeometry(6.4, 0.4, 0.4), schachMaterial('#d5d5d5', '#8a8a8a', 1));
+    arm.position.set(X + 1, 24.4, -27); gruppe.add(arm);
+    const a = new T.Vector3(X - 2, 24, -27); ankerBauen(gruppe, a); anker.push(a);
+    schiene([new T.Vector3(X - 2, 7, -44), new T.Vector3(X - 2, 6.4, -58), new T.Vector3(X - 1.5, 5, -72), new T.Vector3(X, 3.2, -86)], 40);
+    quader(X, -93, 8, 3, 8);
+    schild('Ende Kette', X, -88.6, Math.PI, false, 3);
   }
 
   // ---------- Schilder ----------
@@ -267,5 +303,5 @@ export function gelaendeBauen(szene, welt) {
   }
 
   gruppe.updateMatrixWorld(true);
-  return { gruppe, plattformen, parkour, anker };
+  return { gruppe, plattformen, parkour, anker, laufwaende, schienen };
 }

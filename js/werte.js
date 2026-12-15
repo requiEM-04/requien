@@ -14,6 +14,12 @@ export const STANDARD = {
   hakenZug: 5,           // m: um so viel zieht das Seil beim Einhaken heran (in 0,3 s)
   hakenSchub: 7,         // m/s²: Schaukeln mit der Eingabe am Seil
   hakenAbsprung: 6,      // m/s nach oben beim Loslassen mit Leertaste
+  wandDauer: 1.4,        // s: so lange trägt eine Lauf-Wand (0 = Wandlauf aus)
+  wandMin: 5,            // m/s entlang der Wand, damit der Wandlauf beginnt
+  wandSchwerkraft: 5,    // m/s² an der Wand (statt der vollen Schwerkraft)
+  wandAbsprung: 7.5,     // m/s weg von der Wand beim Absprung
+  gleitMin: 9,           // m/s: so schnell gleitet man mindestens auf der Schiene
+  gleitReibung: 0.6,     // m/s² Bremsen auf der Schiene (bergab beschleunigt die Schwerkraft)
   rueckwaerts: 1.2,      // m/s rückwärts beim Zielen (Walk_Back passt zu 0,73 m/s)
   beschleunigung: 70,    // m/s² am Boden
   bremsen: 70,           // m/s² am Boden ohne Eingabe
@@ -40,7 +46,7 @@ export const STANDARD = {
 
 const SCHLUESSEL = 'vaultline.werte';
 // Stand der Standardwerte: ändern sie sich (neuer Sprung), gelten gespeicherte Bewegungswerte nicht mehr, Kamera und Maus bleiben
-const STAND = 8;
+const STAND = 9;
 const BLEIBEN = ['kamAbstand', 'kamHoehe', 'kamSchulter', 'sichtfeld', 'maus', 'mausYUmkehren'];
 export const W = { ...STANDARD };
 try {
