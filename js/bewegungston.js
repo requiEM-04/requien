@@ -5,7 +5,7 @@
 // - Luft-Dash: scharfer Luftzug, der rasch nach oben zieht, darunter ein dumpfer Windstoß
 // - Slide: Schleifen über den Boden (Erde dumpf und krümelig, Stein heller und rauer), solange er läuft
 // Gleicher Ausgang wie die Datei-Töne (klang.js: Regler, Aus-Schalter, Begrenzer, Raumhall).
-import { ausgang } from './klang.js?v=v0.4';
+import { ausgang } from './klang.js?v=v0.5';
 
 let RAUSCH = null;
 const rauschen = ac => {
@@ -87,6 +87,19 @@ export class Bewegungston {
     stoss(a, t, { typ: 'bandpass', q: 1.2, f0: 700, f1: 2600, att: 0.01, rel: 0.12, gain: 0.05 });
     stoss(a, t + 0.07, { typ: 'bandpass', q: 3, f0: 1500, f1: 900, att: 0.002, rel: 0.06, gain: 0.05 });
     stoss(a, t + 0.07, { typ: 'lowpass', q: 0.9, f0: 300, f1: 140, att: 0.004, rel: 0.14, gain: 0.08 });
+  }
+  // Sammeln: zwei helle, weiche Töne nach oben (Quinte), beim letzten Splitter ein dritter dazu. Sinus, kurz, leise
+  sammeln(alle = false) {
+    const a = ausgang(); if (!a || !a.hoerbar) return;
+    const t = a.ac.currentTime;
+    const toene = alle ? [880, 1318.5, 1760] : [880, 1318.5];
+    toene.forEach((f, i) => {
+      const o = a.ac.createOscillator(), g = a.ac.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      const t0 = t + i * 0.07;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.05, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.32);
+      o.connect(g); g.connect(a.gebaut); o.start(t0); o.stop(t0 + 0.35);
+    });
   }
   // Aufsetzen auf der Schiene: harter, heller Metall-Kontakt (Rauschen schmal, kein hoher Klick), darunter ein kurzer Stoß
   aufsetzen() {

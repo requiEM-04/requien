@@ -36,7 +36,7 @@ body:is(.pruefen, .anfang).gefangen #tasten { display: block; }
   color: #1d1f1e; background: rgba(245, 245, 245, .85); padding: 6px 14px; pointer-events: none; border: 1px solid rgba(0, 0, 0, .12);
   text-align: center; white-space: pre; }
 #parkour.ziel { color: #fff; background: rgba(40, 43, 47, .92); }
-body:has(#laden:not([hidden])) :is(#tasten, #messwerte, #parkour, #tempo) { visibility: hidden; }
+body:has(#laden:not([hidden])) :is(#tasten, #messwerte, #parkour, #tempo, #sammel) { visibility: hidden; }
 
 /* Tempo-Anzeige (Testgelände, zum Abstimmen) */
 #tempo { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 4; pointer-events: none; display: none;
@@ -138,3 +138,22 @@ body.gefangen #tempo { display: block; }
 #zielring::before, #zielring::after { content: ''; position: absolute; border-radius: 50%; }
 #zielring::before { left: -21px; top: -21px; width: 42px; height: 42px; border: 3px solid var(--signal); box-shadow: 0 0 0 1px rgba(21, 19, 43, .6); }
 #zielring::after { left: -3px; top: -3px; width: 6px; height: 6px; background: #fff; }
+
+/* Sammelsachen-Zähler (sammeln.js): oben links, Gold-Raute, Grund aus dem Stil-Blatt (Oberfläche) */
+#sammel { position: fixed; left: 18px; top: 16px; z-index: 4; pointer-events: none; display: none; align-items: center; gap: .5em;
+  padding: 6px 14px 6px 10px; color: #F4EFE6; background: rgba(21, 19, 43, .72);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+body.gefangen #sammel:not([hidden]) { display: flex; }
+#sammel i { width: 12px; height: 16px; background: #FFC83A; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+#sammel b { font: 600 20px/1 var(--mono); font-variant-numeric: tabular-nums; }
+#sammel span { font-size: 13px; opacity: .75; }
+#sammel.alle i, #sammel.alle b { color: #FFC83A; }
+#sammel.neu b { animation: sammelNeu .3s steps(3) 1; }
+@keyframes sammelNeu { 0% { color: #FFF6D6; } 100% { color: #F4EFE6; } }
+@media (prefers-reduced-motion: reduce) { #sammel.neu b { animation: none; } }
+/* Nacht: Tempo-Anzeige dunkel wie die Oberfläche */
+body.nacht #tempo { color: #F4EFE6; background: rgba(21, 19, 43, .72); border-color: rgba(244, 239, 230, .12); }
+body.nacht #tempo .balken { background: rgba(244, 239, 230, .15); }
+body.nacht #tempo .balken i { background: #FF7A1A; }
+body.nacht #tempo small { color: rgba(244, 239, 230, .65); }
+body.nacht #tasten { color: #F4EFE6; background: rgba(21, 19, 43, .72); border-color: rgba(244, 239, 230, .12); }

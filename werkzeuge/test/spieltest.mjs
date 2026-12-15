@@ -16,7 +16,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- 1. Versionen: jeder Modul-Import trägt dieselbe ?v= ----------
-const VERSION = 'v0.4';
+const VERSION = 'v0.5';
 {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   const falsch = [];
@@ -65,7 +65,7 @@ pruef(await p.isHidden('#hauptmenue [data-tafel="einstellungen"]'), 'Esc schlie�
 await p.evaluate(() => localStorage.clear());
 
 // ---------- 3. Testgelände mit Bewegungskern ----------
-await p.goto('http://vaultline.test/?ohnefang&webgl');
+await p.goto('http://vaultline.test/?ohnefang&webgl&karte=test');
 await p.waitForFunction(() => window.__tg && document.querySelector('#laden').hidden, null, { timeout: 120000 });
 pruef(true, 'Testgelände geladen (' + await p.evaluate(() => document.querySelector('#technik').textContent) + ')');
 pruef(await p.evaluate(() => ['Idle', 'Walk', 'Run', 'Sprint'].every(n => __tg.held.hat(n))), 'Figur hat Idle, Walk, Run, Sprint');
@@ -150,7 +150,7 @@ pruef(vNach > 10, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m
 await p.keyboard.up('KeyW'); await bilder(90);
 // Wackeln aus: keine Strahlen, kein Tempo-Sichtfeld
 await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.4'); ruheSetzen('wackeln', 'aus'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.5'); ruheSetzen('wackeln', 'aus'); });
 await aufBahn(); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
 let liAus = 0, fovAus = 0;
@@ -160,7 +160,7 @@ for (let r = 0; r < 5; r++) {
 }
 await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
 pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Strahlen, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.4'); ruheSetzen('wackeln', 'voll'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.5'); ruheSetzen('wackeln', 'voll'); });
 
 // ---------- 5. Wurfhaken: Haken-Strecke vom Startturm über vier Anker zum Zielturm ----------
 const zielen = i => p.evaluate(i => { const a = __tg.haken.anker[i], k = __tg.kam.k.position, dx = a.x - k.x, dy = a.y - k.y, dz = a.z - k.z;
@@ -259,7 +259,7 @@ const ankerK = await p.evaluate(() => __tg.haken.anker.findIndex(a => a.x === 88
 let angehakt = false;
 for (let k = 0; k < 40 && !angehakt; k++) { await zielen(ankerK); await bilder(2); if (await p.evaluate(i => __tg.haken.ziel === __tg.haken.anker[i], ankerK)) { await p.keyboard.down('KeyE'); await bilder(2); angehakt = await p.evaluate(() => !!__tg.steuerung.haken); } }
 kette.push(angehakt ? 'Haken' : '-');
-for (let k = 0; k < 90; k++) { await bilder(2); const z = await st(); if (z.z < -36 && z.y > 7.5) break; }
+for (let k = 0; k < 90; k++) { await bilder(2); const z = await st(); if (z.z < -38 && z.y > 7 && (await p.evaluate(() => __tg.steuerung.vy)) < 2) break; }
 await p.keyboard.up('KeyE');
 let aufSchiene = false;
 for (let k = 0; k < 90; k++) { await bilder(2); const z = await st(); if (z.gleiten) aufSchiene = true; if (aufSchiene && !z.gleiten) break; if (z.boden) break; }
@@ -277,6 +277,67 @@ pruef(await p.isVisible('#pause'), 'Pause sichtbar, wenn die Maus frei ist');
 await p.click('#pause [data-wahl="wackeln"] [data-wert="aus"]');
 pruef(await p.evaluate(() => localStorage.getItem('vaultline.wackeln')) === 'aus', 'Wackeln aus in der Pause');
 if (BILDER) await p.screenshot({ path: join(BILDER, 'pause.png') });
+
+
+// ---------- 9. Hochhaus-Gelände: laden, Rennen-Effekte, Schwung über die Straße, Schiene vom Dach ----------
+await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'voll'));
+await p.goto('http://vaultline.test/?ohnefang&webgl');
+await p.waitForFunction(() => window.__tg && document.querySelector('#laden').hidden, null, { timeout: 120000 });
+await p.evaluate(() => { localStorage.setItem('vaultline.wackeln', 'voll'); __tg.festDt = 1 / 60; __tg.schritte = 0; __tg.eingabe.fangen(); });
+const hh = await p.evaluate(() => ({ karte: __tg.karte, anker: __tg.anker.length, waende: __tg.laufwaende.length, schienen: __tg.schienen.length, gold: __tg.sammeln?.punkte.length || 0 }));
+pruef(hh.karte === 'hochhaus' && hh.anker > 200 && hh.waende >= 4 && hh.schienen >= 4, `Hochhaus-Gelände geladen: ${hh.anker} Anker, ${hh.waende} Lauf-Wände, ${hh.schienen} Schienen, ${hh.gold} Gold-Splitter`);
+await bilder(20);
+// Rennen-Effekte: Slide-Kette auf dem Platz bis über 12 m/s, dann zählen
+await setze(-30, 0.05, 40, 0); await bilder(5);
+await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await bilder(40);
+let fxMax = 0, schweif = 0, vFx = 0;
+for (let k = 0; k < 6; k++) {
+  await p.keyboard.down('KeyC'); await bilder(8); await p.keyboard.down('Space'); await bilder(3); await p.keyboard.up('Space');
+  for (let j = 0; j < 30; j++) { await bilder(1); const f = await p.evaluate(() => ({ n: __tg.laufFx.teile.filter(t => t.an).length, s: __tg.windSchweif.st, v: Math.hypot(__tg.steuerung.v.x, __tg.steuerung.v.z) })); fxMax = Math.max(fxMax, f.n); schweif = Math.max(schweif, f.s); vFx = Math.max(vFx, f.v); if (await p.evaluate(() => __tg.steuerung.amBoden)) break; }
+  await p.keyboard.up('KeyC');
+}
+if (BILDER) await p.screenshot({ path: join(BILDER, 'h_rennen.png') });
+await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await bilder(60);
+pruef(fxMax >= 6 && schweif > 0.5, `Rennen-Effekte bei ${vFx.toFixed(1)} m/s: bis ${fxMax} Staub-Keile und Boden-Striche, Wind-Schweife ${schweif.toFixed(2)}`);
+// Schwung über die Straße: vom Dach des Hauses im Norden (innerer Ring) nach Norden abspringen, einen Anker am nächsten
+// Haus greifen, schwingen, loslassen
+{
+  const dach = await p.evaluate(async () => {
+    // Dachhöhe des Hauses bei (0, -64): von oben nach unten tasten
+    const m = await import('./js/physik.js?v=v0.5');
+    const frei = m.freieStrecke(__tg.welt, { x: 0, y: 400, z: -60 }, { x: 0, y: -1, z: 0 }, 400, null);
+    return 400 - frei;
+  });
+  await setze(0, dach + 0.05, -56, 0); await bilder(10);
+  await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft');
+  for (let k = 0; k < 60; k++) { await bilder(2); if ((await st()).z < -74) break; }
+  await p.keyboard.down('Space'); await bilder(6); await p.keyboard.up('Space');
+  let hh1 = false;
+  for (let k = 0; k < 40 && !hh1; k++) { await p.evaluate(() => { __tg.kam.nick = 0.15; __tg.kam.gier = 0; }); await bilder(2); if (await p.evaluate(() => !!__tg.haken.ziel)) { await p.keyboard.down('KeyE'); await bilder(2); hh1 = await p.evaluate(() => !!__tg.steuerung.haken); } }
+  const z1 = await st();
+  let yMin = 999, vMaxH = 0;
+  for (let k = 0; k < 90; k++) { await bilder(2); const z = await st(); yMin = Math.min(yMin, z.y); vMaxH = Math.max(vMaxH, Math.hypot(z.v, 0)); if (BILDER && k === 20) await p.screenshot({ path: join(BILDER, 'h_schwung.png') }); if (k > 20 && (await p.evaluate(() => __tg.steuerung.vy)) > 0 && z.z < z1.z - 10) break; }
+  await p.keyboard.down('Space'); await bilder(2); await p.keyboard.up('Space'); await p.keyboard.up('KeyE');
+  const z2 = await st();
+  await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await bilder(30);
+  pruef(hh1 && yMin > 3 && vMaxH > 14 && z2.z < z1.z - 10, `Schwung über die Straße vom Dach (${dach.toFixed(0)} m): eingehakt ${hh1}, tiefster Punkt ${yMin.toFixed(1)} m, bis ${vMaxH.toFixed(1)} m/s, ${(z1.z - z2.z).toFixed(0)} m weit am Seil`);
+}
+// Schiene: vom Dach eines Eckhauses auf die Schiene springen und bis auf den Platz gleiten
+{
+  const a = await p.evaluate(() => { const s = __tg.schienen[0]; return { a: s.p[0], b: s.p[3] }; });
+  const gierS = Math.atan2(-(a.b.x - a.a.x), -(a.b.z - a.a.z));
+  await setze(a.a.x - (a.b.x - a.a.x) / Math.hypot(a.b.x - a.a.x, a.b.z - a.a.z) * 3, a.a.y - 0.95, a.a.z - (a.b.z - a.a.z) / Math.hypot(a.b.x - a.a.x, a.b.z - a.a.z) * 3, gierS); await bilder(10);
+  await p.keyboard.down('KeyW'); await bilder(10); await p.keyboard.down('Space'); await bilder(4); await p.keyboard.up('Space');
+  let gl2 = 0;
+  for (let k = 0; k < 300; k++) { await bilder(2); const z = await st(); if (z.gleiten) { gl2 += 2; await p.keyboard.up('KeyW'); } if (BILDER && gl2 === 80) await p.screenshot({ path: join(BILDER, 'h_schiene.png') }); if (gl2 && !z.gleiten && z.boden) break; }
+  const ze = await st();
+  await p.keyboard.up('KeyW'); await bilder(30);
+  pruef(gl2 > 120 && ze.boden && ze.y < 1 && Math.hypot(ze.x, ze.z) < 50, `Schiene vom Dach bis auf den Platz (${(gl2 / 60).toFixed(1)} s gleiten, landet bei ${ze.x.toFixed(0)}, ${ze.z.toFixed(0)})`);
+}
+if (BILDER) {
+  await setze(0, 0.05, 30, 0); await p.evaluate(() => { __tg.kam.nick = 0.3; }); await bilder(20);
+  await p.screenshot({ path: join(BILDER, 'h_platz.png') });
+}
 
 pruef(!fehler.length, 'Keine Skriptfehler' + (fehler.length ? ':\n     ' + fehler.join('\n     ') : ''));
 await b.close();
