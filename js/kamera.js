@@ -1,9 +1,9 @@
 // Kamera hinter dem Helden, leicht über die rechte Schulter. Die Maus dreht (gefangen), das Mausrad zoomt.
 // Stößt die Kamera an eine Wand, rückt sie sofort heran und gleitet danach weich zurück.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.1';
-import { freieStrecke } from './physik.js?v=v0.1';
-import { RUHE } from './ruhe.js?v=v0.1';
+import { W } from './werte.js?v=v0.2';
+import { freieStrecke } from './physik.js?v=v0.2';
+import { RUHE } from './ruhe.js?v=v0.2';
 
 export class Verfolger {
   constructor(kamera, welt, ohne) {
@@ -80,7 +80,9 @@ export class Verfolger {
     // Tempo-Sicht (Reel 192, Rückmeldung 10.12.): ab Lauftempo wird das Sichtfeld beim Rennen bis 8° weiter, im Flug 3° mehr;
     // beim Zielen nicht; folgt dem Wackel-Regler (Halb = halb, Aus = ohne). tempo/inLuft setzt start.js je Bild
     const sprint = Math.max(0, Math.min(1, ((this.tempo || 0) - W.laufen) / Math.max(0.5, W.rennen - W.laufen)));
-    const tw = (8 * sprint + (this.inLuft && this.tempo > 2 ? 3 : 0)) * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
+    // Tempo-Stufe (Vaultline, Stil-Blatt 5): über dem Renntempo weiter, zusammen höchstens +15° beim Höchsttempo; hoch = 0 … 1 über dem Renntempo
+    const hoch = this.hoch = Math.max(0, Math.min(1, ((this.tempo || 0) - W.rennen) / Math.max(1, W.hoechsttempo - W.rennen)));
+    const tw = (5 * sprint + 8 * Math.sqrt(hoch) + (this.inLuft && this.tempo > 2 ? 2 : 0)) * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
     this.tempoSicht = (this.tempoSicht || 0) + (tw - (this.tempoSicht || 0)) * Math.min(1, dt * 3);
     // Stöße (Luft-Dash, harte Landung): Sichtfeld kurz weiter, Kamera sackt kurz ab und federt zurück; folgen dem Wackel-Regler
     const ruhe = Math.min(1, RUHE.wackelF);
@@ -94,11 +96,14 @@ export class Verfolger {
     // Drehpunkt über dem Kopf: in der Höhe weich (Stufen und Sprünge wackeln nicht), seitlich mit leichtem Nachziehen
     const ziel = this._ziel.set(fuss.x, fuss.y + W.kamHoehe, fuss.z);
     if (sofort || !this.dreh.lengthSq()) this.dreh.copy(ziel);
-    const kx = Math.min(1, dt * 16);
+    // Kamera zieht nach (Reel 279): je schneller, desto weicher folgt der Drehpunkt und desto weiter bleibt er zurück
+    // (bis 1,3 m beim Höchsttempo); am Wackel-Regler, Aus = wie bisher
+    const zug = hoch * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
+    const kx = Math.min(1, dt * (16 - 10 * zug)), lagMax = 0.6 + 0.7 * zug;
     this.dreh.x += (ziel.x - this.dreh.x) * kx; this.dreh.z += (ziel.z - this.dreh.z) * kx;
     // nie zu weit zurückbleiben (schnelle Plattformen, Zurücksetzen)
     const ab = Math.hypot(ziel.x - this.dreh.x, ziel.z - this.dreh.z);
-    if (ab > 0.6) { const f = 0.6 / ab; this.dreh.x = ziel.x - (ziel.x - this.dreh.x) * f; this.dreh.z = ziel.z - (ziel.z - this.dreh.z) * f; }
+    if (ab > lagMax) { const f = lagMax / ab; this.dreh.x = ziel.x - (ziel.x - this.dreh.x) * f; this.dreh.z = ziel.z - (ziel.z - this.dreh.z) * f; }
     this.dreh.y += (ziel.y - this.dreh.y) * Math.min(1, dt * (ziel.y < this.dreh.y - 1.5 ? 16 : 9));
 
     const cn = Math.cos(this.nick);

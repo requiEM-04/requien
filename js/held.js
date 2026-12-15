@@ -4,8 +4,8 @@
 // Gang: Stand, Gehen, Laufen, Sprint (Umschalt) und Rückwärtsgehen beim Zielen, alle Schritte im Gleichtakt.
 // Sprung: kurzer Absprung-Clip, Fallschleife, Landung (weich oder hart). Keine Seitenneigung in Kurven.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.1';
-import { FussIK } from './fuss_ik.js?v=v0.1';
+import { W } from './werte.js?v=v0.2';
+import { FussIK } from './fuss_ik.js?v=v0.2';
 
 const MODELLE = new URL('../modelle/', import.meta.url).href;
 // Vaultline M0: neutraler Testkörper ohne Kleidung (eigene Figur kommt in M3). Körper und Clips stammen aus Ashveil, nur zum Testen.
@@ -24,6 +24,8 @@ const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
 // Tempo, zu dem die Clips bei Tempo 1 passen (m/s): Laufen, Sprint, Rückwärts
 // Tempo, zu dem die Gang-Clips passen (m/s, aus extras.wurzel der v2-Clips); Abspieltempo = Spieltempo ÷ Clip-Tempo
 const CLIP_TEMPO = { gehen: 1.1, laufen: 5.82, rennen: 8.69, rueck: 0.73 };
+// Schrittfolge wächst nur bis zu diesem Tempo (m/s), darüber trägt der Schwung (sonst wirbeln die Beine bei 20 m/s)
+const BEIN_MAX = 11.5;
 const HART = 14;        // ab diesem Aufpralltempo (m/s) harte Landung
 // Varianten (bewegung_varianten.glb): Stamm_2, Stamm_3 neben dem Stamm selbst (Stamm_1 ist der bisherige Clip).
 // Gewählt wird beim Eintritt in den Zustand, nie zweimal hintereinander dieselbe; im Gang nur, solange der Zustand unsichtbar ist.
@@ -514,7 +516,7 @@ export class Held {
       return this.fussTempo(n) || this.clips.get(n)?.userData?.tempo || GANG_TEMPO[n] || std;
     };
     const freqG = Math.max(0.55, tempo / clipTempo(g.gehen, CLIP_TEMPO.gehen)) / dG, freqL = Math.max(0.7, tempo / clipTempo(g.laufen, CLIP_TEMPO.laufen)) / dL;
-    const freqS = Math.max(0.7, tempo / clipTempo(g.rennen, CLIP_TEMPO.rennen)) / dS;
+    const freqS = Math.max(0.7, Math.min(tempo, BEIN_MAX) / clipTempo(g.rennen, CLIP_TEMPO.rennen)) / dS;
     // Höchstens 2,3 Doppelschritte je Sekunde (4,6 Schritte/s, schneller Sprint): darüber wirkt der Lauf hektisch; dann gleitet
     // der Fuß lieber ein wenig (Sprint-Clip mit kurzem Bodenkontakt)
     const KADENZ = 2.3;

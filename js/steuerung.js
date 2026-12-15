@@ -2,8 +2,8 @@
 // kurzer Sprung beim frühen Loslassen, stärkere Schwerkraft beim Fallen, Rennen (Umschalt) und Gehen (X), fahrende Plattformen.
 // Die Geschwindigkeit ist die Absicht des Spielers: Hänge, Stufen und Kanten bremsen sie nicht, nur Wände, die wirklich aufhalten.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.1';
-import { STEIG_MAX } from './physik.js?v=v0.1';
+import { W } from './werte.js?v=v0.2';
+import { STEIG_MAX } from './physik.js?v=v0.2';
 
 const klemm01 = x => Math.max(0, Math.min(1, x));
 export const SCHALTER = { rennen: true, gehen: true };
@@ -110,18 +110,21 @@ export class Steuerung {
     this.slidePause = Math.max(0, (this.slidePause || 0) - dt);
     this.luftDashPause = Math.max(0, (this.luftDashPause || 0) - dt);
     const vS = Math.hypot(this.v.x, this.v.z);
-    if (!this.slide && this.slideWunsch > 0 && this.amBoden && !this.rutscht && vS > 3.5 && this.slidePause <= 0) {
-      this.slide = { t: 0, dauer: 0.85, x: this.v.x / vS, z: this.v.z / vS, v0: Math.max(vS + 2.5, W.rennen + 1.5) };
+    // Slide-Kette (Vaultline): C gehalten beim Aufkommen startet den Slide sofort und nimmt das Landetempo mit
+    const slideJetzt = this.slideWunsch > 0 || (e.taste('KeyC') && this.landeZeit < 0.12);
+    if (!this.slide && slideJetzt && this.amBoden && !this.rutscht && vS > 3.5 && this.slidePause <= 0) {
+      this.slide = { t: 0, dauer: 0.85, x: this.v.x / vS, z: this.v.z / vS, v0: Math.min(W.hoechsttempo, Math.max(vS + W.slideSchub, W.rennen + 1.5)) };
       this.slideWunsch = 0; this.ereignis = 'slide';
     }
     if (this.slide) {
       const S = this.slide; S.t += dt;
-      const u = Math.min(1, S.t / S.dauer), v = S.v0 * (1 - 0.6 * u * u);
+      // bremst zum Ende auf drei Viertel (höchstens bis aufs Renntempo hinunter), nie unter das Einstiegstempo des Laufs
+      const u = Math.min(1, S.t / S.dauer), ende = Math.min(S.v0, Math.max(W.rennen, S.v0 * 0.75)), v = S.v0 - (S.v0 - ende) * u * u;
       // leicht lenken mit der Eingabe
       const quer = wunsch.x * -S.z + wunsch.z * S.x;
       S.x += -S.z * quer * dt * 1.2; S.z += S.x * quer * dt * 1.2; const l = Math.hypot(S.x, S.z); S.x /= l; S.z /= l;
       this.v.set(S.x * v, 0, S.z * v);
-      if (u >= 1 || !this.amBoden || this.rutscht) { this.slide = null; this.slidePause = Math.max(0.35, W.dashPause); }
+      if (u >= 1 || !this.amBoden || this.rutscht) { this.slide = null; this.slidePause = W.slidePause; }
     }
     // Dash (Fähigkeiten): fährt weite m in dauer s, bremst zum Ende hin; sprung = kleiner Hüpfer dabei (Schlag von oben)
     if (this.dash) {
@@ -156,10 +159,10 @@ export class Steuerung {
     // Beschleunigen und Bremsen (in der Luft nur ein Teil davon)
     const ziel = wunsch.multiplyScalar(tempo);
     // Überschuss-Tempo (Luft-Dash, Slide, Hang, Doppelsprung): solange die Eingabe grob in Laufrichtung zeigt, lenkt sie nur
-    // und das Tempo sinkt langsam (am Boden 14, in der Luft 2,5 m/s²) statt sofort auf das Lauftempo (Reel 192/193: Schwung bleibt)
+    // und das Tempo sinkt langsam (am Boden W.schwungAbbau, in der Luft 1 m/s²) statt sofort auf das Lauftempo (Reel 192/193: Schwung bleibt)
     const vh = Math.hypot(this.v.x, this.v.z), zl = Math.hypot(ziel.x, ziel.z);
     if (zl > 0.01 && vh > zl + 0.05 && ziel.x * this.v.x + ziel.z * this.v.z > 0.5 * vh * zl) {
-      ziel.multiplyScalar(Math.max(zl, vh - (this.amBoden ? 14 : 2.5) * dt) / zl);
+      ziel.multiplyScalar(Math.max(zl, vh - (this.amBoden ? W.schwungAbbau : 1) * dt) / zl);
     }
     // Ausfallschritt beim Hieb: zusätzlicher Zug nach vorn, kräftig beschleunigt
     if (this.mod.schub && this.amBoden) { ziel.x += Math.sin(this.blick) * this.mod.schub; ziel.z += Math.cos(this.blick) * this.mod.schub; }
@@ -188,6 +191,11 @@ export class Steuerung {
     if (this.amBoden) this.luftSprung = true;
     if (this.puffer > 0 && this.kojote > 0) {
       this.vy = Math.sqrt(2 * W.schwerkraft * W.sprunghoehe);
+      // Sprung aus dem Slide: weiter Sprung, der Schwung des Slides plus slideSprung geht mit (Kette Slide → Sprung → Slide)
+      if (this.slide) {
+        const S = this.slide, vs = Math.min(W.hoechsttempo, Math.hypot(this.v.x, this.v.z) + W.slideSprung);
+        this.v.set(S.x * vs, 0, S.z * vs); this.slide = null; this.slidePause = W.slidePause;
+      }
       if (this.traeger && this.traeger.delta.y > 0 && dt > 0) this.vy += this.traeger.delta.y / dt;   // Aufzug gibt Schwung mit
       this.puffer = 0; this.kojote = 0;
       this.steigt = true;
@@ -231,6 +239,9 @@ export class Steuerung {
       if (neu && fu.y < pl.p.y + h.y - 0.05 && fu.y + 1.8 > pl.p.y - h.y) schieber = pl;
     }
 
+    // Deckel: waagrecht nie über das Höchsttempo
+    const vhNeu = Math.hypot(this.v.x, this.v.z);
+    if (vhNeu > W.hoechsttempo) this.v.multiplyScalar(W.hoechsttempo / vhNeu);
     // Bewegen
     const soll = { x: this.v.x * dt, y: this.vy * dt, z: this.v.z * dt };
     if (this.mod.weg) { soll.x += Math.sin(this.blick) * this.mod.weg; soll.z += Math.cos(this.blick) * this.mod.weg; }   // Kombo-Dash aus dem Clip
@@ -259,6 +270,7 @@ export class Steuerung {
       const echt = Math.min(Math.hypot(ex, ez) / dt, v2Max(this.v));
       this.tempoEcht += (echt - this.tempoEcht) * Math.min(1, dt * 24);
     }
+    this.landeZeit = this.amBoden ? (warBoden ? (this.landeZeit || 0) + dt : 0) : 9;
     if (!warBoden && this.amBoden) { this.letzterSprung = this.sprungHoechst - this.sprungStart; this.ereignis = 'landung'; this.fallTempo = -(this.vyVorher || 0); }
     this.vyVorher = this.vy;
 

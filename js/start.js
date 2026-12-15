@@ -2,25 +2,26 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.1';
-import { physikStart, Kapsel } from './physik.js?v=v0.1';
-import * as KARTE from './testgelaende.js?v=v0.1';
-import { Eingabe } from './eingabe.js?v=v0.1';
-import { Verfolger } from './kamera.js?v=v0.1';
-import { Held } from './held.js?v=v0.1';
-import { Steuerung } from './steuerung.js?v=v0.1';
-import { Pruefstand } from './pruefstand.js?v=v0.1';
-import { Regler } from './regler.js?v=v0.1';
-import { W } from './werte.js?v=v0.1';
-import { Staub } from './staub.js?v=v0.1';
-import { Druckwelle } from './druckwelle.js?v=v0.1';
-import { Windschweif } from './windschweif.js?v=v0.1';
-import { Windstreifen } from './windstreifen.js?v=v0.1';
-import { Bewegungston } from './bewegungston.js?v=v0.1';
-import { Parkour } from './parkour.js?v=v0.1';
-import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.1';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.1';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.1';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.2';
+import { physikStart, Kapsel } from './physik.js?v=v0.2';
+import * as KARTE from './testgelaende.js?v=v0.2';
+import { Eingabe } from './eingabe.js?v=v0.2';
+import { Verfolger } from './kamera.js?v=v0.2';
+import { Held } from './held.js?v=v0.2';
+import { Steuerung } from './steuerung.js?v=v0.2';
+import { Pruefstand } from './pruefstand.js?v=v0.2';
+import { Regler } from './regler.js?v=v0.2';
+import { W } from './werte.js?v=v0.2';
+import { Staub } from './staub.js?v=v0.2';
+import { Druckwelle } from './druckwelle.js?v=v0.2';
+import { Windschweif } from './windschweif.js?v=v0.2';
+import { Windstreifen } from './windstreifen.js?v=v0.2';
+import { Tempolinien } from './tempolinien.js?v=v0.2';
+import { Bewegungston } from './bewegungston.js?v=v0.2';
+import { Parkour } from './parkour.js?v=v0.2';
+import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.2';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.2';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.2';
 
 const Q = new URLSearchParams(location.search);
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
@@ -92,6 +93,11 @@ async function start() {
   const windSchweif = new Windschweif(grafik.szene, held, { farbe: NEUTRAL.russ, staerke: 1.4 });
   const lauf = parkour ? new Parkour(parkour, $('#parkour')) : null;
   const wind = new Windstreifen();
+  const linien = new Tempolinien();
+  linien.unschaerfeAn = grafik.stufe !== 'leicht';
+  // Tempo-Anzeige zum Abstimmen (Testgelände): waagrechtes Tempo, Balken bis zum Höchsttempo, Bestwert seit dem Start
+  const tempoEl = $('#tempo'), tempoZahl = tempoEl.querySelector('b'), tempoBalken = tempoEl.querySelector('i'), tempoBest = tempoEl.querySelector('small');
+  let tempoAnz = 0, tempoMax = 0, tempoAlt = '';
   const bewTon = new Bewegungston();
   tonAnwenden(tonLesen());
   const regler = new Regler(k => { if (k === 'breite' || k === 'alles') held.breiteSetzen(W.breite); });
@@ -105,7 +111,7 @@ async function start() {
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, welt, plattformen, eingabe, grafik, druck, windSchweif, wind, bewTon, regler, zumStart };
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, welt, plattformen, eingabe, grafik, druck, windSchweif, wind, linien, bewTon, regler, zumStart };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -131,7 +137,7 @@ async function start() {
   const stufeZeigen = () => stufenKnoepfe.forEach(b => b.classList.toggle('an', b.dataset.wert === grafik.stufe));
   stufeZeigen();
   let eigeneStufe = eigen;
-  stufenKnoepfe.forEach(b => b.onclick = () => { grafik.stufeSetzen(b.dataset.wert); stufeMerken(b.dataset.wert); eigeneStufe = true; stufeZeigen(); });
+  stufenKnoepfe.forEach(b => b.onclick = () => { grafik.stufeSetzen(b.dataset.wert); stufeMerken(b.dataset.wert); eigeneStufe = true; stufeZeigen(); linien.unschaerfeAn = grafik.stufe !== 'leicht'; });
   for (const art of ['blitze', 'wackeln']) {
     const knoepfe = [...document.querySelectorAll(`#pause [data-wahl="${art}"] button`)];
     const zeigen = () => knoepfe.forEach(b => b.classList.toggle('an', b.dataset.wert === RUHE[art]));
@@ -180,6 +186,7 @@ async function start() {
     if (eingabe.gefangen) {
       if (eingabe.neu('KeyT')) zumStart();
       if (eingabe.neu('F3')) pruef.umschalten();
+      if (eingabe.neu('KeyB')) tempoMax = 0;   // Bestwert der Tempo-Anzeige zurücksetzen
     }
     for (const pl of plattformen) { pl.pAlt = pl.p; pl.bild(dt); }
     tempo = steuerung.bild(dt, eingabe.gefangen ? eingabe : LEER, kam, plattformen);
@@ -249,7 +256,19 @@ async function start() {
       windSchweif.bild(dt, st, kam.k, steuerung.fuss.y); }
     kam.tempo = Math.hypot(steuerung.v.x, steuerung.v.z); kam.inLuft = !steuerung.amBoden;
     kam.folgen(dt, fz);
-    wind.bild(dt, eingabe.gefangen ? Math.min(1, ((kam.tempoSicht || 0) + (kam.stossSicht || 0)) / 8) : 0);
+    // Wind-Streifen ab etwa 8 m/s (voll bei 14), Luft-Dash-Stoß dazu; Tempo-Strahlen und Rand-Unschärfe ab 11 bzw. 13 m/s
+    const vWaag = Math.hypot(steuerung.v.x, steuerung.v.z);
+    wind.bild(dt, eingabe.gefangen ? Math.min(1, Math.max(0, (vWaag - 8) / 6) * Math.min(1, RUHE.wackelF) + (kam.stossSicht || 0) / 8) : 0);
+    linien.bild(dt, steuerung.tempoEcht > 1 ? vWaag : 0, eingabe.gefangen);
+    tempoAnz += (vWaag - tempoAnz) * Math.min(1, dt * 10);
+    tempoMax = Math.max(tempoMax, vWaag);
+    { const t = tempoAnz.toFixed(1).replace('.', ',') + '|' + Math.round(tempoMax * 10);
+      if (t !== tempoAlt) {
+        tempoAlt = t;
+        tempoZahl.textContent = tempoAnz.toFixed(1).replace('.', ',');
+        tempoBalken.style.width = Math.min(100, tempoAnz / W.hoechsttempo * 100).toFixed(1) + '%';
+        tempoBest.textContent = 'Bestwert ' + tempoMax.toFixed(1).replace('.', ',') + ' m/s';
+      } }
     grafik.sonneFolgen(fz);
     grafik.bild();
     const fangen = document.body.classList.contains('gefangen');

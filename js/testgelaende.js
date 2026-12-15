@@ -2,8 +2,8 @@
 // Rampen, eine Wand für die Kamera, eine Laufbahn mit Metermarken und ein Parkour in acht Abschnitten (Treppe, Lücken,
 // Balken, Säulen, Turm, weiter Sprung, fahrende Plattform, Ziel) mit Kontrollpunkten und Zeit. Jede Fläche hat ihren festen Körper.
 import * as T from 'drei';
-import { schachMaterial } from './grafik.js?v=v0.1';
-import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.1';
+import { schachMaterial } from './grafik.js?v=v0.2';
+import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.2';
 
 export const START = new T.Vector3(0, 0, 6);
 export const START_BLICK = 0; // Kamera schaut nach -Z, zum Parkour
@@ -194,6 +194,19 @@ export function gelaendeBauen(szene, welt) {
     pl.netz = netz(new T.BoxGeometry(halb.x * 2, halb.y * 2, halb.z * 2), fahrMat);
     pl.netz.position.set(a.x, a.y, a.z);
     plattformen.push(pl);
+  }
+
+  // ---------- Tempobahn (M0b): 300 m gerade bei z = 70, Marken alle 10 m, zum Hochschaukeln mit der Slide-Sprung-Kette ----------
+  {
+    const Z = 70, X0 = -150, L = 300;
+    const bahn = new T.Mesh(new T.PlaneGeometry(L, 6), new T.MeshBasicMaterial({ color: '#cfd3d7' }));
+    bahn.rotation.x = -Math.PI / 2; bahn.position.set(X0 + L / 2, 0.008, Z); gruppe.add(bahn);
+    for (let m = 0; m <= L; m += 10) {
+      const strich = new T.Mesh(new T.PlaneGeometry(m % 50 === 0 ? 0.16 : 0.06, 6), new T.MeshBasicMaterial({ color: m % 50 === 0 ? '#33373b' : '#6b7075' }));
+      strich.rotation.x = -Math.PI / 2; strich.position.set(X0 + m, 0.012, Z); gruppe.add(strich);
+      if (m % 50 === 0) schild(m + ' m', X0 + m, Z - 4.2, Math.PI / 2, true);
+    }
+    schild('Tempobahn 300 m', X0 - 1.5, Z + 4.2, -Math.PI / 2);
   }
 
   // ---------- Schilder ----------

@@ -16,7 +16,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- 1. Versionen: jeder Modul-Import trägt dieselbe ?v= ----------
-const VERSION = 'v0.1';
+const VERSION = 'v0.2';
 {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   const falsch = [];
@@ -82,7 +82,7 @@ pruef(zLauf.v > 4 && zLauf.v < 5.5, 'Laufen ' + zLauf.v.toFixed(2) + ' m/s');
 // Rennen (Umschalt)
 await p.keyboard.down('ShiftLeft'); await bilder(60);
 const zRenn = await zustand();
-pruef(zRenn.v > 6.5 && zRenn.v < 8, 'Rennen ' + zRenn.v.toFixed(2) + ' m/s');
+pruef(zRenn.v > 8.2 && zRenn.v < 8.8, 'Rennen ' + zRenn.v.toFixed(2) + ' m/s');
 await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW');
 await bilder(60);
 // zurück zum Start, Sprunghöhe im Stand
@@ -107,10 +107,10 @@ await p.evaluate(() => __tg.zumStart()); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await bilder(50);
 await p.keyboard.press('KeyC'); await bilder(4);
 const zSlide = await zustand();
-pruef(zSlide.slide && zSlide.v > 7.5, 'Slide aus dem Rennen, Tempo ' + zSlide.v.toFixed(2) + ' m/s');
+pruef(zSlide.slide && zSlide.v > 10, 'Slide aus dem Rennen, Tempo ' + zSlide.v.toFixed(2) + ' m/s');
 await p.keyboard.down('Space'); await bilder(3); await p.keyboard.up('Space');
 const zSprung = await zustand();
-pruef(!zSprung.boden && zSprung.v > 7, 'Sprung aus dem Slide behält Schwung: ' + zSprung.v.toFixed(2) + ' m/s');
+pruef(!zSprung.boden && zSprung.v > zSlide.v + 1.5, 'Sprung aus dem Slide gibt Schwung dazu: ' + zSprung.v.toFixed(2) + ' m/s');
 // Luft-Dash: Umschalt in der Luft drücken
 await p.keyboard.up('ShiftLeft'); await bilder(2);
 const vVor = (await zustand()).v;
@@ -119,6 +119,49 @@ const zDash = await zustand();
 pruef(zDash.v > vVor + 3, 'Luft-Dash: ' + vVor.toFixed(2) + ' → ' + zDash.v.toFixed(2) + ' m/s');
 await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW');
 await bilder(90);
+// ---------- 4. Tempo-Stufe: Slide-Sprung-Kette auf der Tempobahn ----------
+const aufBahn = () => p.evaluate(() => { const s = __tg.steuerung, q = s.fuss.clone().set(-148, 0.05, 70); s.zurueck(q, Math.PI / 2); __tg.kam.gier = -Math.PI / 2; __tg.kam.nick = -0.18; });
+await aufBahn(); await bilder(10);
+await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await bilder(40);
+await p.keyboard.down('KeyC');   // gehalten: Slide beim Landen
+let vKette = 0, maxFov = 0, maxLinien = 0, unschaerfe = false;
+const verlauf = [];
+for (let r = 0; r < 7; r++) {
+  await bilder(8);
+  await p.keyboard.down('Space'); await bilder(4); await p.keyboard.up('Space');
+  for (let i = 0; i < 6; i++) {
+    await bilder(10);
+    const z = await p.evaluate(() => ({ v: Math.hypot(__tg.steuerung.v.x, __tg.steuerung.v.z), fov: __tg.kam.k.fov, li: __tg.linien.st, u: !__tg.linien.u.hidden }));
+    vKette = Math.max(vKette, z.v); maxFov = Math.max(maxFov, z.fov); maxLinien = Math.max(maxLinien, z.li); unschaerfe ||= z.u;
+  }
+  verlauf.push(vKette.toFixed(1));
+}
+pruef(vKette > 18, 'Slide-Sprung-Kette baut Tempo auf: ' + verlauf.join(' → ') + ' m/s');
+pruef(vKette <= 22.01, 'Höchsttempo hält (22 m/s): ' + vKette.toFixed(2));
+pruef(maxFov > 64 + 10 && maxFov <= 64 + 15.01, 'Sichtfeld-Stoß bei hohem Tempo: ' + maxFov.toFixed(1) + '°');
+pruef(maxLinien > 0.6 && unschaerfe, 'Tempo-Strahlen (' + maxLinien.toFixed(2) + ') und Rand-Unschärfe an');
+const anzeige = await p.evaluate(() => document.querySelector('#tempo b').textContent + ' · ' + document.querySelector('#tempo small').textContent);
+pruef(/Bestwert (1[89]|2[0-2]),\d m\/s/.test(anzeige), 'Tempo-Anzeige: ' + anzeige);
+if (BILDER) await p.screenshot({ path: join(BILDER, 'tempo.png') });
+// Schwung bleibt: nach der Kette nur W gehalten, Tempo sinkt langsam statt sofort aufs Lauftempo
+await p.keyboard.up('KeyC'); await p.keyboard.up('ShiftLeft'); await bilder(60);
+const vNach = (await zustand()).v;
+pruef(vNach > 10, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m/s');
+await p.keyboard.up('KeyW'); await bilder(90);
+// Wackeln aus: keine Strahlen, kein Tempo-Sichtfeld
+await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.2'); ruheSetzen('wackeln', 'aus'); });
+await aufBahn(); await bilder(10);
+await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
+let liAus = 0, fovAus = 0;
+for (let r = 0; r < 5; r++) {
+  await p.keyboard.down('Space'); await bilder(4); await p.keyboard.up('Space');
+  for (let i = 0; i < 5; i++) { await bilder(10); const z = await p.evaluate(() => ({ li: __tg.linien.st, fov: __tg.kam.k.fov })); liAus = Math.max(liAus, z.li); fovAus = Math.max(fovAus, z.fov); }
+}
+await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
+pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Strahlen, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.2'); ruheSetzen('wackeln', 'voll'); });
+
 if (BILDER) {
   await p.evaluate(() => __tg.zumStart()); await bilder(30);
   await p.screenshot({ path: join(BILDER, 'testgelaende.png') });

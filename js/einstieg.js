@@ -1,15 +1,15 @@
 // Einstieg: erst das Hauptmenü (Start, Einstellungen), „Start“ lädt das Testgelände.
 // Mit ?ohnefang (automatische Prüfungen) oder ?direkt geht es gleich ins Spiel.
-import './browser_tasten.js?v=v0.1';
-import { tonZeile, tonAnwenden, tonLesen } from './ton_einstellung.js?v=v0.1';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.1';
+import './browser_tasten.js?v=v0.2';
+import { tonZeile, tonAnwenden, tonLesen } from './ton_einstellung.js?v=v0.2';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.2';
 
 const P = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const GRAFIK = 'vaultline.grafik';   // gleicher Schlüssel wie grafik.js (ohne drei.js zu laden)
 const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const schreib = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ohne Speicher */ } };
-const spiel = () => import('./start.js?v=v0.1');
+const spiel = () => import('./start.js?v=v0.2');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [
