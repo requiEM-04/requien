@@ -5,7 +5,7 @@
 // - Luft-Dash: scharfer Luftzug, der rasch nach oben zieht, darunter ein dumpfer Windstoß
 // - Slide: Schleifen über den Boden (Erde dumpf und krümelig, Stein heller und rauer), solange er läuft
 // Gleicher Ausgang wie die Datei-Töne (klang.js: Regler, Aus-Schalter, Begrenzer, Raumhall).
-import { ausgang } from './klang.js?v=v0.3';
+import { ausgang } from './klang.js?v=v0.4';
 
 let RAUSCH = null;
 const rauschen = ac => {
@@ -87,6 +87,13 @@ export class Bewegungston {
     stoss(a, t, { typ: 'bandpass', q: 1.2, f0: 700, f1: 2600, att: 0.01, rel: 0.12, gain: 0.05 });
     stoss(a, t + 0.07, { typ: 'bandpass', q: 3, f0: 1500, f1: 900, att: 0.002, rel: 0.06, gain: 0.05 });
     stoss(a, t + 0.07, { typ: 'lowpass', q: 0.9, f0: 300, f1: 140, att: 0.004, rel: 0.14, gain: 0.08 });
+  }
+  // Aufsetzen auf der Schiene: harter, heller Metall-Kontakt (Rauschen schmal, kein hoher Klick), darunter ein kurzer Stoß
+  aufsetzen() {
+    const a = ausgang(); if (!a || !a.hoerbar) return;
+    const t = a.ac.currentTime;
+    stoss(a, t, { typ: 'bandpass', q: 6, f0: 2100, f1: 1500, att: 0.002, rel: 0.12, gain: 0.05 });
+    stoss(a, t, { typ: 'lowpass', q: 0.8, f0: 260, f1: 120, att: 0.004, rel: 0.1, gain: 0.07 });
   }
   // Loslassen: kurzer Luftzug, kräftiger bei mehr Schwung (tempo m/s)
   loslassen(tempo = 0) {

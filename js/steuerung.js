@@ -2,8 +2,8 @@
 // kurzer Sprung beim frühen Loslassen, stärkere Schwerkraft beim Fallen, Rennen (Umschalt) und Gehen (X), fahrende Plattformen.
 // Die Geschwindigkeit ist die Absicht des Spielers: Hänge, Stufen und Kanten bremsen sie nicht, nur Wände, die wirklich aufhalten.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.3';
-import { STEIG_MAX } from './physik.js?v=v0.3';
+import { W } from './werte.js?v=v0.4';
+import { STEIG_MAX } from './physik.js?v=v0.4';
 
 const klemm01 = x => Math.max(0, Math.min(1, x));
 export const SCHALTER = { rennen: true, gehen: true };
@@ -41,6 +41,10 @@ export class Steuerung {
     this.mod = { tempo: 1, blick: null, schub: 0, weg: 0, locker: false };   // schub: Schritt nach vorn beim Angriff (m/s in Blickrichtung), weg: Ruck in m für diesen Schritt
     this.fuss = new T.Vector3();
     this.haken = null;              // am Wurfhaken: { a: Anker, L: Seillänge, Lziel, t, gespannt }
+    this.wand = null;               // Wandlauf: { w: Laufwand, dir, t, tempo }
+    this.gleiten = null;            // auf der Schiene: { s: Schiene, i, u, dir, tempo }
+    this.laufwaende = []; this.schienen = [];   // setzt start.js aus der Karte
+    this._gp = new T.Vector3(); this._gr = new T.Vector3();
     this._hp = new T.Vector3(); this._hn = new T.Vector3(); this._hd = new T.Vector3(); this._hv = new T.Vector3(); this._hw = new T.Vector3();
     this._w = new T.Vector3(); this._f = new T.Vector3(); this._r = new T.Vector3(); this._d = new T.Vector3();
   }
@@ -73,6 +77,13 @@ export class Steuerung {
     if (this.klettern) return this.kletterSchritt(dt);
     // Am Wurfhaken: Seil als Pendel (eigener Schritt, haken.js wählt den Anker und löst aus)
     if (this.haken) return this.hakenSchritt(dt, e, wunsch);
+    // Wandlauf und Gleiten (M2): laufen schon oder beginnen jetzt (in der Luft an einer Lauf-Wand bzw. über einer Schiene)
+    this.wandSperre = Math.max(0, (this.wandSperre || 0) - dt);
+    this.gleitSperre = Math.max(0, (this.gleitSperre || 0) - dt);
+    if (this.gleiten) return this.gleitSchritt(dt, e);
+    if (this.wand) return this.wandSchritt(dt, e, wunsch);
+    if (!this.amBoden && this.gleitSuchen()) return this.gleitSchritt(dt, e);
+    if (!this.amBoden && this.wandSuchen(wunsch)) return this.wandSchritt(dt, e, wunsch);
     // Kante greifen: in der Luft gegen eine Wand gedrückt, die oben eine begehbare Kante hat
     if (!this.amBoden && wunsch.lengthSq() > 0.25 && this.vy < 5 && this.kapsel.waende.length) {
       const wl = Math.hypot(wunsch.x, wunsch.z), wx = wunsch.x / wl, wz = wunsch.z / wl;
@@ -306,6 +317,131 @@ export class Steuerung {
     return v2;
   }
 
+  // ---------- Wandlauf (M2) ----------
+  // Beginnt in der Luft an einer Lauf-Wand, wenn die Eingabe nicht von der Wand weg zeigt und das Tempo entlang der Wand reicht.
+  // Der ganze Schwung entlang der Wand bleibt (mindestens Renntempo), die Schwerkraft ist schwach, nach W.wandDauer fällt man ab.
+  wandSuchen(wunsch) {
+    if (!(W.wandDauer > 0) || this.wandSperre > 0 || this.vy < -8 || wunsch.lengthSq() < 0.04) return false;
+    for (const w of this.laufwaende || []) {
+      if (!w.traegt(this.fuss, this.kapsel.radius)) continue;
+      const entlang = this.v.x * w.t.x + this.v.z * w.t.z;
+      if (Math.abs(entlang) < W.wandMin) continue;
+      if (wunsch.x * w.n.x + wunsch.z * w.n.z > 0.35) continue;   // drückt von der Wand weg
+      const dir = Math.sign(entlang);
+      this.wand = { w, dir, t: 0, tempo: Math.min(W.hoechsttempo, Math.max(W.rennen, Math.abs(entlang))) };
+      this.vy = Math.max(this.vy, 3.2);   // kleiner Hub beim Ansetzen, dann trägt die Wand
+      this.slide = null; this.luftDash = null; this.steigt = false;
+      this.ereignis = 'wandlauf';
+      return true;
+    }
+    return false;
+  }
+  wandSchritt(dt, e, wunsch) {
+    const L = this.wand, w = L.w; L.t += dt;
+    const tx = w.t.x * L.dir, tz = w.t.z * L.dir;
+    // Absprung: weg von der Wand, nach oben, das Tempo entlang bleibt; danach Doppelsprung und Luft-Dash frei
+    if (e.neu('Space')) {
+      this.wand = null; this.wandSperre = 0.35;
+      this.v.set(tx * L.tempo + w.n.x * W.wandAbsprung, 0, tz * L.tempo + w.n.z * W.wandAbsprung);
+      this.vy = Math.sqrt(2 * W.schwerkraft * 1.7); this.steigt = true;
+      this.luftSprung = true; this.luftDashFrei = true; this.luftDashPause = 0;
+      this.sprungStart = this.sprungHoechst = this.fuss.y;
+      this.ereignis = 'wandsprung';
+      this.puffer = 0;
+      return this.bildLuft(dt);
+    }
+    // Schwerkraft schwach, in der ersten Viertelsekunde fast keine; Tempo sinkt kaum
+    this.vy -= W.wandSchwerkraft * (L.t < 0.25 ? 0.3 : 1) * dt;
+    L.tempo = Math.max(W.rennen * 0.9, L.tempo - 0.6 * dt);
+    // an der Wand halten: Abstand auf Radius + 5 cm ziehen
+    const { d } = w.lage(this.fuss), soll_d = this.kapsel.radius + 0.05;
+    const vn = (soll_d - d) * 12;
+    const soll = { x: (tx * L.tempo + w.n.x * vn) * dt, y: this.vy * dt, z: (tz * L.tempo + w.n.z * vn) * dt };
+    const m = this.kapsel.bewegen(soll, null, null, dt);
+    this.v.set(tx * L.tempo, 0, tz * L.tempo);
+    if (this.vy > 0 && m.y < soll.y * 0.5) this.vy = 0;
+    this.blick = Math.atan2(tx, tz); this.dreh = 0;
+    this.tempoEcht = L.tempo; this.traeger = null;
+    // Ende: Zeit um, Wand zu Ende, Boden erreicht, Eingabe losgelassen oder von der Wand weg
+    const f = { x: this.fuss.x + m.x, y: this.fuss.y + m.y, z: this.fuss.z + m.z };
+    const weg = wunsch.lengthSq() < 0.04 || wunsch.x * w.n.x + wunsch.z * w.n.z > 0.5;
+    if (L.t > W.wandDauer || !w.traegt(f, this.kapsel.radius, 0.6) || this.kapsel.amBoden || weg) {
+      this.wand = null; this.wandSperre = 0.3;
+      if (!this.kapsel.amBoden) { this.v.x += w.n.x * 1.5; this.v.z += w.n.z * 1.5; }
+      this.ereignis = this.ereignis || 'wandende';
+    }
+    this.amBoden = this.kapsel.amBoden && this.vy <= 0;
+    if (this.amBoden) { this.kapsel.bodenfang(true); this.ereignis = 'landung'; this.fallTempo = -this.vy; this.vy = -1; this.wand = null; }
+    this.vyVorher = this.vy;
+    return L.tempo;
+  }
+
+  // ---------- Gleiten (M2) ----------
+  // Beginnt, wenn die Füße in der Luft über einer Schiene ankommen (fallend oder knapp steigend). Der Schwung entlang der Schiene
+  // bleibt (mindestens W.gleitMin), bergab beschleunigt die Schwerkraft, bergauf bremst sie. Am Ende fliegt man mit dem Tempo weiter.
+  gleitSuchen() {
+    if (this.gleitSperre > 0 || this.vy > 2 || !this.schienen?.length) return false;
+    for (const sch of this.schienen) {
+      const q = sch.naechster(this.fuss, this._gp);
+      if (q.dh > 0.9) continue;
+      const dy = this.fuss.y - q.p.y;
+      if (dy < -0.6 || dy > 0.8) continue;
+      const r = sch.richtung(q.i, this._gr);
+      const entlang = this.v.x * r.x + this.vy * r.y + this.v.z * r.z;
+      let dir = Math.sign(entlang);
+      if (Math.abs(entlang) < 1) dir = Math.sign(Math.sin(this.blick) * r.x + Math.cos(this.blick) * r.z) || 1;
+      this.gleiten = { s: sch, i: q.i, u: q.u, dir, tempo: Math.min(W.hoechsttempo, Math.max(W.gleitMin, Math.abs(entlang))) };
+      this.slide = null; this.luftDash = null; this.steigt = false;
+      this.ereignis = 'gleiten';
+      return true;
+    }
+    return false;
+  }
+  gleitSchritt(dt, e) {
+    const G = this.gleiten, sch = G.s;
+    const r = sch.richtung(G.i, this._gr).multiplyScalar(G.dir);
+    // Absprung: Tempo entlang bleibt, dazu ein normaler Sprung
+    if (e.neu('Space')) {
+      this.gleiten = null; this.gleitSperre = 0.35;
+      const h = Math.hypot(r.x, r.z) || 1;
+      this.v.set(r.x / h * G.tempo, 0, r.z / h * G.tempo);
+      this.vy = Math.max(0, r.y * G.tempo) + Math.sqrt(2 * W.schwerkraft * W.sprunghoehe); this.steigt = true;
+      this.luftSprung = true; this.luftDashFrei = true; this.luftDashPause = 0;
+      this.sprungStart = this.sprungHoechst = this.fuss.y;
+      this.ereignis = 'sprung'; this.puffer = 0;
+      return this.bildLuft(dt);
+    }
+    G.tempo += (-W.schwerkraft * r.y * 0.9 - W.gleitReibung) * dt;
+    G.tempo = Math.max(W.gleitMin, Math.min(W.hoechsttempo, G.tempo));
+    const n = sch.weiter(G.i, G.u, G.dir, G.tempo * dt);
+    G.i = n.i; G.u = n.u;
+    const ziel = sch.punkt(G.i, G.u, this._gp); ziel.y += 0.04;
+    if (n.ende) ziel.addScaledVector(r, n.ueber || 0);
+    const soll = { x: ziel.x - this.fuss.x, y: ziel.y - this.fuss.y, z: ziel.z - this.fuss.z };
+    this.kapsel.bewegen(soll, null, null, dt);
+    const h = Math.hypot(r.x, r.z) || 1;
+    this.v.set(r.x * G.tempo, 0, r.z * G.tempo); this.vy = r.y * G.tempo;
+    this.blick = Math.atan2(r.x, r.z); this.dreh = 0;
+    this.tempoEcht = 0; this.traeger = null; this.amBoden = false;
+    this.sprungStart = this.sprungHoechst = ziel.y;
+    if (n.ende) {   // vom Ende der Schiene weiterfliegen
+      this.gleiten = null; this.gleitSperre = 0.4; this.vy = Math.max(this.vy, 0) + 1.2;
+      this.luftSprung = true; this.luftDashFrei = true;
+      this.ereignis = 'gleitende';
+    }
+    this.vyVorher = this.vy;
+    return G.tempo * h;
+  }
+  // nach einem Absprung im selben Schritt: einmal normal in der Luft bewegen (ohne neue Eingabe)
+  bildLuft(dt) {
+    const soll = { x: this.v.x * dt, y: this.vy * dt, z: this.v.z * dt };
+    this.kapsel.bodenfang(false);
+    this.kapsel.bewegen(soll, null, null, dt);
+    this.amBoden = false; this.traeger = null;
+    this.vyVorher = this.vy;
+    return Math.hypot(this.v.x, this.v.z);
+  }
+
   // ---------- Wurfhaken (M1) ----------
   // Einhaken an Anker a (Vector3). Das Seil hängt an einem Griffpunkt 1,55 m über den Füßen; seine Länge ist der Abstand
   // beim Einhaken, in den ersten 0,3 s zieht es um W.hakenZug heran (nie kürzer als 3 m).
@@ -313,7 +449,7 @@ export class Steuerung {
     const p = this._hp.copy(this.fuss); p.y += GRIFF;
     const L = p.distanceTo(a);
     this.haken = { a: a.clone(), L, Lziel: Math.max(3, L - W.hakenZug), t: 0 };
-    this.slide = null; this.luftDash = null; this.dash = null; this.klettern = null; this.rutscht = false;
+    this.slide = null; this.luftDash = null; this.dash = null; this.klettern = null; this.rutscht = false; this.wand = null; this.gleiten = null; this.gleitSperre = 0.3; this.wandSperre = 0.3;
     this.steigt = false; this.puffer = 0;
     this.kapsel.bodenfang(false);
     if (this.amBoden) this.sprungStart = this.sprungHoechst = this.fuss.y;
@@ -338,8 +474,23 @@ export class Steuerung {
     if (wunsch.lengthSq() > 0.01) vel.addScaledVector(this._hw.copy(wunsch).setY(0).normalize(), W.hakenSchub * dt);
     // Seil als Bedingung: der Griffpunkt bleibt in der Kugel um den Anker (gespannt = auf der Kugel, Tempo nur noch quer zum Seil)
     const P = this._hp.copy(this.fuss); P.y += GRIFF;
+    // Seil am Anschlag: den Teil des Tempos, der vom Anker weg zeigt, herausnehmen. Strafft sich das Seil gerade erst,
+    // wird er zu 90 % in die Schwingrichtung umgelenkt (sauberer Schwung statt Ruck)
+    const rr = this._hd.subVectors(P, H.a), rl = rr.length();
+    if (rl > H.L - 0.05 && rl > 0.01) {
+      rr.multiplyScalar(1 / rl);
+      const vr = vel.dot(rr);
+      if (vr > 0) {
+        const vVor = vel.length();
+        vel.addScaledVector(rr, -vr);
+        const vn = vel.length();
+        if (H.umlenken && vn > 0.5) vel.multiplyScalar(Math.max(1, (H.umlenken > vVor ? H.umlenken : vVor) * 0.9 / vn));
+      }
+      H.umlenken = 0;
+    }
     const Pn = this._hn.copy(P).addScaledVector(vel, dt);
     const d = this._hd.subVectors(Pn, H.a), l = d.length();
+    if (l > H.L && !H.gespannt) H.umlenken = vel.length();   // gerade gestrafft: Tempo merken
     H.gespannt = l > H.L;
     if (H.gespannt) Pn.copy(H.a).addScaledVector(d, H.L / l);
     const soll = { x: Pn.x - P.x, y: Pn.y - P.y, z: Pn.z - P.z };
@@ -405,7 +556,7 @@ export class Steuerung {
   }
 
   zurueck(p, blick) {
-    this.klettern = null; this.haken = null; this.kapsel.halt = null; this.luftSprung = true; this.rutscht = false; this.senke = 0; this.auslauf = 0; this.slide = null; this.dash = null; this.luftDash = null; this.dashNach = 0; this.luftDashPause = 0; this.slidePause = 0;
+    this.klettern = null; this.haken = null; this.wand = null; this.gleiten = null; this.kapsel.halt = null; this.luftSprung = true; this.rutscht = false; this.senke = 0; this.auslauf = 0; this.slide = null; this.dash = null; this.luftDash = null; this.dashNach = 0; this.luftDashPause = 0; this.slidePause = 0;
     this.kapsel.setzen(p);
     this.v.set(0, 0, 0); this.vy = 0;
     this.blick = blick; this.fuss.copy(p);

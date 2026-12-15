@@ -16,7 +16,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- 1. Versionen: jeder Modul-Import trägt dieselbe ?v= ----------
-const VERSION = 'v0.3';
+const VERSION = 'v0.4';
 {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   const falsch = [];
@@ -150,7 +150,7 @@ pruef(vNach > 10, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m
 await p.keyboard.up('KeyW'); await bilder(90);
 // Wackeln aus: keine Strahlen, kein Tempo-Sichtfeld
 await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.3'); ruheSetzen('wackeln', 'aus'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.4'); ruheSetzen('wackeln', 'aus'); });
 await aufBahn(); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
 let liAus = 0, fovAus = 0;
@@ -160,7 +160,7 @@ for (let r = 0; r < 5; r++) {
 }
 await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
 pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Strahlen, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.3'); ruheSetzen('wackeln', 'voll'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.4'); ruheSetzen('wackeln', 'voll'); });
 
 // ---------- 5. Wurfhaken: Haken-Strecke vom Startturm über vier Anker zum Zielturm ----------
 const zielen = i => p.evaluate(i => { const a = __tg.haken.anker[i], k = __tg.kam.k.position, dx = a.x - k.x, dy = a.y - k.y, dz = a.z - k.z;
@@ -183,9 +183,9 @@ for (let i = 0; i < 4; i++) {
   // halten, bis die Figur am Anker vorbei ist und wieder steigt (oder 3 s)
   for (let k = 0; k < 90; k++) {
     await bilder(2);
-    const z = await p.evaluate(i => { const s = __tg.steuerung, a = __tg.haken.anker[i]; return { y: s.fuss.y, v: Math.hypot(s.v.x, s.vy, s.v.z), vorbei: s.fuss.z < a.z - 3, vy: s.vy }; }, i);
+    const z = await p.evaluate(i => { const s = __tg.steuerung, a = __tg.haken.anker[i]; return { y: s.fuss.y, v: Math.hypot(s.v.x, s.vy, s.v.z), vorbei: s.fuss.z < a.z - 3, vy: s.vy, hoch: s.fuss.y > a.y - 6 }; }, i);
     minY = Math.min(minY, z.y); vMaxSeil = Math.max(vMaxSeil, z.v);
-    if (z.vorbei && z.vy > 0) break;
+        if (z.vorbei && (z.vy > 0 || z.hoch)) break;
   }
   await p.keyboard.down('Space'); await bilder(2); await p.keyboard.up('Space'); await p.keyboard.up('KeyE'); await bilder(1);
   losV.push(await p.evaluate(() => { const s = __tg.steuerung; return { v: Math.hypot(s.v.x, s.v.z), haken: !!s.haken, doppel: s.luftSprung }; }));
@@ -209,6 +209,63 @@ if (BILDER) {
   await p.screenshot({ path: join(BILDER, 'haken.png') });
   await p.keyboard.up('KeyE'); await bilder(120);
 }
+
+// ---------- 6. Wandlauf: Gasse mit zwei Lauf-Wänden, Absprung von Wand zu Wand ----------
+const setze = (x, y, z, gier) => p.evaluate(([x, y, z, gier]) => { const s = __tg.steuerung; s.zurueck(s.fuss.clone().set(x, y, z), gier + Math.PI); __tg.kam.gier = gier; __tg.kam.nick = -0.15; }, [x, y, z, gier]);
+const st = () => p.evaluate(() => { const s = __tg.steuerung; return { x: s.fuss.x, y: s.fuss.y, z: s.fuss.z, v: Math.hypot(s.v.x, s.v.z), wand: s.wand ? s.laufwaende.indexOf(s.wand.w) : -1, gleiten: !!s.gleiten, gt: s.gleiten?.tempo || 0, boden: s.amBoden }; });
+await setze(56.4, 0.05, 26, Math.PI); await bilder(10);
+await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await bilder(20);
+await p.keyboard.down('KeyD'); await p.keyboard.down('Space'); await bilder(4); await p.keyboard.up('Space');
+let w1 = -1, wHoch = 99, wT = 0;
+for (let k = 0; k < 40; k++) { await bilder(2); const z = await st(); if (z.wand >= 0) { if (w1 < 0) w1 = z.wand; wT += 2; wHoch = Math.min(wHoch, z.y); } else if (w1 >= 0) break; if (wT >= 40) break; }
+pruef(w1 >= 0 && wT >= 30, 'Wandlauf beginnt und trägt (' + (wT / 60).toFixed(2) + ' s, tiefste Höhe ' + wHoch.toFixed(2) + ' m)');
+const vWand = (await st()).v;
+await p.keyboard.up('KeyD'); await p.keyboard.down('KeyA'); await p.keyboard.down('Space'); await bilder(3); await p.keyboard.up('Space');
+let w2 = -1;
+for (let k = 0; k < 40 && w2 < 0; k++) { await bilder(2); const z = await st(); if (z.wand >= 0 && z.wand !== w1) w2 = z.wand; }
+pruef(w2 >= 0, 'Absprung zur anderen Wand und weiter laufen (Tempo an der Wand ' + vWand.toFixed(1) + ' m/s)');
+await p.keyboard.up('KeyA'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW'); await bilder(90);
+if (BILDER) {
+  await setze(56.4, 0.05, 26, Math.PI); await bilder(10);
+  await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await bilder(20);
+  await p.keyboard.down('KeyD'); await p.keyboard.down('Space'); await bilder(4); await p.keyboard.up('Space'); await bilder(30);
+  await p.screenshot({ path: join(BILDER, 'wandlauf.png') });
+  await p.keyboard.up('KeyD'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW'); await bilder(90);
+}
+
+// ---------- 7. Gleiten: auf die Übungsschiene springen ----------
+await setze(48, 0.05, 12, Math.PI); await bilder(10);
+await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await bilder(40);
+await p.keyboard.down('Space'); await bilder(6); await p.keyboard.up('Space');
+let gl = false, glT = 0, glMin = 99;
+for (let k = 0; k < 200; k++) { await bilder(2); const z = await st(); if (z.gleiten) { gl = true; glT += 2; glMin = Math.min(glMin, z.gt); if (BILDER && glT === 40) await p.screenshot({ path: join(BILDER, 'gleiten.png') }); } else if (gl) break; }
+const glEnde = await st();
+pruef(gl && glMin >= 8.9, 'Gleiten auf der Schiene (' + (glT / 60).toFixed(2) + ' s, mindestens ' + glMin.toFixed(1) + ' m/s)');
+pruef(gl && !glEnde.gleiten && glEnde.z > 49, 'Vom Ende der Schiene weiter (z ' + glEnde.z.toFixed(1) + ', ' + glEnde.v.toFixed(1) + ' m/s)');
+await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW'); await bilder(90);
+
+// ---------- 8. Kette Wand → Haken → Schiene ohne Halt ----------
+await setze(88.1, 0.05, 15, 0); await bilder(10);
+const kette = [];
+await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft');
+for (let k = 0; k < 60; k++) { await bilder(2); if ((await st()).z < 6.5) break; }
+await p.keyboard.down('KeyA'); await p.keyboard.down('Space'); await bilder(4); await p.keyboard.up('Space');
+let anW = false;
+for (let k = 0; k < 60; k++) { await bilder(2); const z = await st(); if (z.wand >= 0) anW = true; if (anW && (z.wand < 0 || z.z < -14)) break; }
+kette.push(anW ? 'Wand' : '-');
+for (let k = 0; k < 30; k++) { if ((await st()).z < -12) break; await bilder(2); }
+await p.keyboard.down('Space'); await bilder(3); await p.keyboard.up('Space'); await p.keyboard.up('KeyA');
+const ankerK = await p.evaluate(() => __tg.haken.anker.findIndex(a => a.x === 88 && a.z === -27));
+let angehakt = false;
+for (let k = 0; k < 40 && !angehakt; k++) { await zielen(ankerK); await bilder(2); if (await p.evaluate(i => __tg.haken.ziel === __tg.haken.anker[i], ankerK)) { await p.keyboard.down('KeyE'); await bilder(2); angehakt = await p.evaluate(() => !!__tg.steuerung.haken); } }
+kette.push(angehakt ? 'Haken' : '-');
+for (let k = 0; k < 90; k++) { await bilder(2); const z = await st(); if (z.z < -36 && z.y > 7.5) break; }
+await p.keyboard.up('KeyE');
+let aufSchiene = false;
+for (let k = 0; k < 90; k++) { await bilder(2); const z = await st(); if (z.gleiten) aufSchiene = true; if (aufSchiene && !z.gleiten) break; if (z.boden) break; }
+kette.push(aufSchiene ? 'Schiene' : '-');
+await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW'); await bilder(90);
+pruef(kette.join(' → ') === 'Wand → Haken → Schiene', 'Kette ohne Halt: ' + kette.join(' → '));
 
 if (BILDER) {
   await p.evaluate(() => __tg.zumStart()); await bilder(30);

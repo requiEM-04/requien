@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vaultline · Testgelände</title>
   <meta name="theme-color" content="#1c1e21">
-  <link rel="stylesheet" href="css/stil.css?v=v0.3">
+  <link rel="stylesheet" href="css/stil.css?v=v0.4">
   <script type="importmap">
     { "imports": {
       "drei": "./vendor/gpu/drei-gpu.js?v=r187",
@@ -29,14 +29,14 @@
       <div class="zeile"><span>Wackeln</span><div class="wahl" data-wahl="wackeln"><button data-wert="voll">Voll</button><button data-wert="halb">Halb</button><button data-wert="aus">Aus</button></div></div>
       <button class="knopf zurueck">Zurück</button>
     </div>
-    <div class="fuss">Vaultline v0.3</div>
+    <div class="fuss">Vaultline v0.4</div>
   </div>
 
   <canvas id="welt" aria-label="Testgelände"></canvas>
   <div id="messwerte" aria-live="off"></div>
   <div id="parkour" hidden></div>
   <div id="tempo" aria-live="off"><b>0,0</b><span>m/s</span><div class="balken"><i></i></div><small>Bestwert 0,0 m/s</small></div>
-  <div id="tasten">WASD laufen · Umschalt rennen, in der Luft Dash · Leertaste springen, in der Luft noch einmal · C Slide (gehalten: Slide beim Landen) · E oder rechte Maus halten: Wurfhaken · X gehen · Tab Regler · T zurück · Esc Maus frei · F3 Messwerte · B Bestwert zurück</div>
+  <div id="tasten">WASD laufen · Umschalt rennen, in der Luft Dash · Leertaste springen, in der Luft noch einmal · C Slide (gehalten: Slide beim Landen) · E oder rechte Maus halten: Wurfhaken · an orangen Wänden: Wandlauf · auf Schienen: Gleiten · X gehen · Tab Regler · T zurück · Esc Maus frei · F3 Messwerte · B Bestwert zurück</div>
 
   <div id="laden" class="tafel">
     <h1>Vaultline</h1>
@@ -48,7 +48,7 @@
   <div id="pause" class="tafel" hidden>
     <div class="pause-seite">
       <h1>Testgelände</h1>
-      <p class="unter">Laufen, Springen, Slide-Kette, Luft-Dash, Wurfhaken, Tempobahn und Parkour</p>
+      <p class="unter">Laufen, Springen, Slide-Kette, Luft-Dash, Wurfhaken, Wandlauf, Gleiten, Tempobahn und Parkour</p>
       <nav class="pause-menue" aria-label="Pause">
         <button id="los" class="knopf haupt">Weiter</button>
         <button class="knopf" data-reiter="einstellungen">Einstellungen</button>
@@ -73,6 +73,8 @@
           <dt>Leertaste</dt><dd>springen (kurz tippen: kleiner Sprung), in der Luft noch einmal: Doppelsprung</dd>
           <dt>C</dt><dd>Slide nach vorn (aus dem Lauf). Sprung aus dem Slide gibt Schwung dazu. C gehalten: beim Landen gleich wieder Slide (Kette bis zum Höchsttempo)</dd>
           <dt>E / rechte Maus</dt><dd>Wurfhaken: halten schwingt am Anker unter dem orangen Ring, loslassen nimmt den Schwung mit, Leertaste am Seil springt ab. Danach sind Doppelsprung und Luft-Dash wieder frei</dd>
+          <dt>Wandlauf</dt><dd>schräg an eine Wand mit orangem Streifen springen und W halten: kurz an der Wand laufen, Leertaste springt zur anderen Seite ab</dd>
+          <dt>Gleiten</dt><dd>auf eine orange Schiene springen: gleitet von selbst, bergab schneller, Leertaste springt ab, am Ende fliegt man weiter</dd>
           <dt>X</dt><dd>gehen ein und aus</dd>
           <dt>Maus</dt><dd>Kamera drehen, Mausrad: näher oder weiter weg</dd>
           <dt>Tab</dt><dd>Regler: Tempo, Sprung, Kamera einstellen</dd>
@@ -91,7 +93,7 @@
     <p class="klein">Ein Bildschirmfoto davon hilft beim Beheben.</p>
   </div>
 
-  <script type="module" src="js/einstieg.js?v=v0.3"></script>
-  <script type="module" src="js/ui_pause.js?v=v0.3"></script>
+  <script type="module" src="js/einstieg.js?v=v0.4"></script>
+  <script type="module" src="js/ui_pause.js?v=v0.4"></script>
 </body>
 </html>
