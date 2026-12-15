@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vaultline · Testgelände</title>
   <meta name="theme-color" content="#1c1e21">
-  <link rel="stylesheet" href="css/stil.css?v=v0.4">
+  <link rel="stylesheet" href="css/stil.css?v=v0.5">
   <script type="importmap">
     { "imports": {
       "drei": "./vendor/gpu/drei-gpu.js?v=r187",
@@ -16,9 +16,10 @@
 <body>
   <!-- Hauptmenü: liegt über allem, bis „Start“ das Spiel lädt -->
   <div id="hauptmenue" hidden>
-    <div class="kopf"><h1>Vaultline</h1><p class="unter">Testgelände</p></div>
+    <div class="kopf"><h1>Vaultline</h1><p class="unter">Hochhäuser</p></div>
     <nav class="menue" aria-label="Hauptmenü">
       <button class="punkt haupt" data-spiel>Start</button>
+      <button class="punkt" data-spiel="test">Testgelände</button>
       <button class="punkt" data-einstellungen>Einstellungen</button>
     </nav>
     <div class="tafel einstellungen" data-tafel="einstellungen" hidden>
@@ -29,12 +30,13 @@
       <div class="zeile"><span>Wackeln</span><div class="wahl" data-wahl="wackeln"><button data-wert="voll">Voll</button><button data-wert="halb">Halb</button><button data-wert="aus">Aus</button></div></div>
       <button class="knopf zurueck">Zurück</button>
     </div>
-    <div class="fuss">Vaultline v0.4</div>
+    <div class="fuss">Vaultline v0.5</div>
   </div>
 
   <canvas id="welt" aria-label="Testgelände"></canvas>
   <div id="messwerte" aria-live="off"></div>
   <div id="parkour" hidden></div>
+  <div id="sammel" hidden aria-live="off"><i></i><b>0</b><span>/ 0</span></div>
   <div id="tempo" aria-live="off"><b>0,0</b><span>m/s</span><div class="balken"><i></i></div><small>Bestwert 0,0 m/s</small></div>
   <div id="tasten">WASD laufen · Umschalt rennen, in der Luft Dash · Leertaste springen, in der Luft noch einmal · C Slide (gehalten: Slide beim Landen) · E oder rechte Maus halten: Wurfhaken · an orangen Wänden: Wandlauf · auf Schienen: Gleiten · X gehen · Tab Regler · T zurück · Esc Maus frei · F3 Messwerte · B Bestwert zurück</div>
 
@@ -93,7 +95,7 @@
     <p class="klein">Ein Bildschirmfoto davon hilft beim Beheben.</p>
   </div>
 
-  <script type="module" src="js/einstieg.js?v=v0.4"></script>
-  <script type="module" src="js/ui_pause.js?v=v0.4"></script>
+  <script type="module" src="js/einstieg.js?v=v0.5"></script>
+  <script type="module" src="js/ui_pause.js?v=v0.5"></script>
 </body>
 </html>

@@ -35,9 +35,9 @@ export const STANDARD = {
   maxfall: 34,           // m/s
   kojote: 0.14,          // s: Springen geht kurz nach dem Verlassen einer Kante noch
   puffer: 0.14,          // s: zu früh gedrückt zählt noch
-  kamAbstand: 3.6,
-  kamHoehe: 1.55,
-  kamSchulter: 0.42,
+  kamAbstand: 5.2,       // v0.5: weiter weg, die Figur wirkt kleiner und man sieht mehr vom Weg (Wunsch 15.12.)
+  kamHoehe: 1.75,
+  kamSchulter: 0.5,
   sichtfeld: 64,
   maus: 1.0,
   mausYUmkehren: false,
@@ -46,8 +46,9 @@ export const STANDARD = {
 
 const SCHLUESSEL = 'vaultline.werte';
 // Stand der Standardwerte: ändern sie sich (neuer Sprung), gelten gespeicherte Bewegungswerte nicht mehr, Kamera und Maus bleiben
-const STAND = 9;
-const BLEIBEN = ['kamAbstand', 'kamHoehe', 'kamSchulter', 'sichtfeld', 'maus', 'mausYUmkehren'];
+const STAND = 10;
+// v0.5: Kamera-Abstand neu (Figur kleiner im Bild), darum bleiben diesmal nur Sichtfeld und Maus
+const BLEIBEN = ['sichtfeld', 'maus', 'mausYUmkehren'];
 export const W = { ...STANDARD };
 try {
   const alt = JSON.parse(localStorage.getItem(SCHLUESSEL) || '{}');

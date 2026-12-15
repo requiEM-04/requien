@@ -2,31 +2,37 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.4';
-import { physikStart, Kapsel } from './physik.js?v=v0.4';
-import * as KARTE from './testgelaende.js?v=v0.4';
-import { Eingabe } from './eingabe.js?v=v0.4';
-import { Verfolger } from './kamera.js?v=v0.4';
-import { Held } from './held.js?v=v0.4';
-import { Steuerung } from './steuerung.js?v=v0.4';
-import { Pruefstand } from './pruefstand.js?v=v0.4';
-import { Regler } from './regler.js?v=v0.4';
-import { W } from './werte.js?v=v0.4';
-import { Staub } from './staub.js?v=v0.4';
-import { Druckwelle } from './druckwelle.js?v=v0.4';
-import { Windschweif } from './windschweif.js?v=v0.4';
-import { Windstreifen } from './windstreifen.js?v=v0.4';
-import { Tempolinien } from './tempolinien.js?v=v0.4';
-import { Haken } from './haken.js?v=v0.4';
-import { GRIFF } from './steuerung.js?v=v0.4';
-import { Funken } from './funken.js?v=v0.4';
-import { Bewegungston } from './bewegungston.js?v=v0.4';
-import { Parkour } from './parkour.js?v=v0.4';
-import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.4';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.4';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.4';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.5';
+import { physikStart, Kapsel } from './physik.js?v=v0.5';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.5';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.5';
+import { Sammeln } from './sammeln.js?v=v0.5';
+import { Laufeffekte } from './laufeffekte.js?v=v0.5';
+import { Eingabe } from './eingabe.js?v=v0.5';
+import { Verfolger } from './kamera.js?v=v0.5';
+import { Held } from './held.js?v=v0.5';
+import { Steuerung } from './steuerung.js?v=v0.5';
+import { Pruefstand } from './pruefstand.js?v=v0.5';
+import { Regler } from './regler.js?v=v0.5';
+import { W } from './werte.js?v=v0.5';
+import { Staub } from './staub.js?v=v0.5';
+import { Druckwelle } from './druckwelle.js?v=v0.5';
+import { Windschweif } from './windschweif.js?v=v0.5';
+import { Windstreifen } from './windstreifen.js?v=v0.5';
+import { Tempolinien } from './tempolinien.js?v=v0.5';
+import { Haken } from './haken.js?v=v0.5';
+import { GRIFF } from './steuerung.js?v=v0.5';
+import { Funken } from './funken.js?v=v0.5';
+import { Bewegungston } from './bewegungston.js?v=v0.5';
+import { Parkour } from './parkour.js?v=v0.5';
+import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.5';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.5';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.5';
 
 const Q = new URLSearchParams(location.search);
+// Karte: Hochhaus-Gelände (Start), mit ?karte=test (oder Menü „Testgelände“) das flache Schachbrett-Testgelände
+const KARTE_NAME = (Q.get('karte') || window.__vlKarte) === 'test' ? 'test' : 'hochhaus';
+const KARTE = KARTE_NAME === 'test' ? TESTGELAENDE : HOCHHAUS;
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
 const $ = s => document.querySelector(s) || (console.warn('Element fehlt:', s), document.createElement('div'));
 const fortschritt = (anteil, text) => { $('#ladeBalken').style.width = Math.round(anteil * 100) + '%'; $('#ladeText').textContent = text; };
@@ -75,10 +81,12 @@ async function start() {
   try { await document.fonts.load('600 64px Figtree'); } catch (e) { /* Schilder nehmen Ersatzschrift */ }
   const loader = new T.GLTFLoader();
   const { START, START_BLICK } = KARTE;
-  const { plattformen, parkour, anker = [], laufwaende = [], schienen = [] } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe });
+  const { plattformen, parkour, anker = [], laufwaende = [], schienen = [], sammel = [] } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
+  const nacht = !!KARTE.NACHT;
+  document.body.classList.toggle('nacht', nacht);
 
   fortschritt(0.45, 'Figur …');
-  const held = await new Held().laden(loader, 'mann');
+  const held = await new Held().laden(loader, 'mann', { groesse: 0.9 });
   puppeFaerben(held);
   grafik.szene.add(held.huelle);
 
@@ -97,8 +105,16 @@ async function start() {
   const pruef = new Pruefstand($('#messwerte'));
   let tastenRest = 25; document.body.classList.add('anfang');
   const staub = new Staub(grafik.szene);
-  const druck = new Druckwelle(grafik.szene, { farbe: NEUTRAL.russ, staerke: 1.5 });
-  const windSchweif = new Windschweif(grafik.szene, held, { farbe: NEUTRAL.russ, staerke: 1.4 });
+  const effektFarbe = NEUTRAL.russ;
+  const druck = new Druckwelle(grafik.szene, { farbe: effektFarbe, staerke: 1.5 });
+  const windSchweif = new Windschweif(grafik.szene, held, { farbe: effektFarbe, staerke: 1.4 });
+  const laufFx = new Laufeffekte(grafik.szene, { staubFarbe: KARTE.STAUB || '#a8a39a' });
+  let tempoStossPause = 0, tempoStossWar = 0;
+  // Sammelsachen (nur im Viertel) und sicherer Punkt: wer ins Wolkenmeer fällt, steht wieder dort, wo er zuletzt fest stand
+  const sammeln = sammel.length ? new Sammeln(grafik.szene, sammel, { karte: KARTE_NAME, anzeige: $('#sammel') }) : null;
+  $('#sammel').hidden = !sammeln;
+  const sicher = { p: START.clone(), blick: START_BLICK + Math.PI, t: 0 };
+  const tiefe = KARTE.TIEFE ?? -30;   // darunter: zurück zum letzten sicheren Punkt (Hochhäuser) bzw. zum Start
   const lauf = parkour ? new Parkour(parkour, $('#parkour')) : null;
   const wind = new Windstreifen();
   const linien = new Tempolinien();
@@ -119,7 +135,7 @@ async function start() {
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, funken, welt, plattformen, eingabe, grafik, druck, windSchweif, wind, linien, bewTon, regler, zumStart };
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, funken, welt, plattformen, eingabe, grafik, druck, windSchweif, wind, linien, bewTon, regler, zumStart, sammeln, sicher, karte: KARTE_NAME, anker, laufwaende, schienen, laufFx };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -204,7 +220,15 @@ async function start() {
     welt.timestep = dt;
     welt.step();
     steuerung.nachher();
-    if (steuerung.fuss.y < -30) zumStart();
+    if (steuerung.amBoden && !steuerung.traeger && !steuerung.slide) {
+      sicher.t += dt;
+      if (sicher.t > 0.35) { sicher.p.copy(steuerung.fuss); sicher.blick = steuerung.blick; }
+    } else sicher.t = 0;
+    if (steuerung.fuss.y < tiefe) {
+      if (KARTE.TIEFE != null) { steuerung.zurueck(sicher.p, sicher.blick); kam.gier = sicher.blick - Math.PI; sicher.t = 0; }
+      else zumStart();
+    }
+    if (sammeln && sammeln.schritt(steuerung.fuss) >= 0) { bewTon.sammeln(sammeln.anzahl === sammel.length); kam.stoss({ sicht: 2 }); }
     lauf?.bild(dt, steuerung.fuss);
     if (steuerung.ereignis === 'doppel') staub.ring(steuerung.fuss, { radius: 0.8, farbe: '#f3f3f3', dauer: 0.25, staerke: 0.18 });
     if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 9 && steuerung.fallTempo <= 13) staub.ring(steuerung.fuss, { radius: Math.min(2.2, steuerung.fallTempo * 0.1) });
@@ -268,15 +292,25 @@ async function start() {
       grund: { welt, ohne: kapsel.collider, fuss: fz }, klettert: !!steuerung.klettern });
     staub.bild(dt); druck.bild(dt);
     // Wind-Schweife: im Flug ab Lauftempo (voll bei Renntempo) und beim Luft-Dash
+    // v0.5: auch am Boden ab gut 9 m/s (schneller Lauf, Slide-Kette), voll ab 15 m/s
     { const vh = Math.hypot(steuerung.v.x, steuerung.v.z), flug = !steuerung.amBoden && !steuerung.klettern;
-      const st = steuerung.luftDash ? 1 : flug ? Math.max(0, Math.min(1, (vh - W.laufen) / Math.max(1, W.rennen - W.laufen))) : 0;
-      windSchweif.bild(dt, st, kam.k, steuerung.fuss.y); }
+      const boden = Math.max(0, Math.min(1, (vh - 9) / 6)) * Math.min(1, RUHE.wackelF + 0.3);
+      const st = steuerung.luftDash ? 1 : flug ? Math.max(0, Math.min(1, (vh - W.laufen) / Math.max(1, W.rennen - W.laufen))) : boden;
+      windSchweif.bild(dt, st, kam.k, steuerung.fuss.y);
+      laufFx.bild(dt, { held, fuss: fz, v: steuerung.v, amBoden: steuerung.amBoden && !steuerung.slide, kamera: grafik.kamera, wackelF: Math.min(1, RUHE.wackelF) });
+      // Tempo-Stoß: einmal beim Überschreiten von 17 m/s (Ring um die Figur, Sichtfeld kurz weiter), dann 2 s Pause
+      tempoStossPause = Math.max(0, tempoStossPause - dt);
+      if (vh > 17 && tempoStossWar <= 17 && tempoStossPause <= 0) {
+        druck.dash(fz, { x: steuerung.v.x / vh, z: steuerung.v.z / vh }); kam.stoss({ sicht: 3 }); tempoStossPause = 2;
+      }
+      tempoStossWar = vh; }
     kam.tempo = Math.hypot(steuerung.v.x, steuerung.v.z); kam.inLuft = !steuerung.amBoden;
     // Am Seil: Seite des Ankers relativ zum Kamerablick (für die Neigung)
     // Wandlauf: Bild neigt sich von der Wand weg (wie beim Seil, andere Richtung)
     kam.wandSeite = steuerung.wand ? -(steuerung.wand.w.n.x * Math.cos(kam.gier) - steuerung.wand.w.n.z * Math.sin(kam.gier)) : null;
     if (steuerung.gleiten) { const G = steuerung.gleiten; G.s.richtung(G.i, gleitR).multiplyScalar(G.dir); }
     funken.bild(dt, !!steuerung.gleiten, fz, gleitR, steuerung.gleiten?.tempo || 0, grafik.kamera);
+    sammeln?.bild(dt, grafik.kamera, RUHE.wackeln === 'aus');
     if (steuerung.haken) { const a = steuerung.haken.a, dx = a.x - fz.x, dz = a.z - fz.z, l = Math.hypot(dx, dz) || 1; kam.seilSeite = (dx * Math.cos(kam.gier) - dz * Math.sin(kam.gier)) / l; }
     else kam.seilSeite = null;
     kam.folgen(dt, fz);

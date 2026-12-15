@@ -2,8 +2,8 @@
 // kurzer Sprung beim frühen Loslassen, stärkere Schwerkraft beim Fallen, Rennen (Umschalt) und Gehen (X), fahrende Plattformen.
 // Die Geschwindigkeit ist die Absicht des Spielers: Hänge, Stufen und Kanten bremsen sie nicht, nur Wände, die wirklich aufhalten.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.4';
-import { STEIG_MAX } from './physik.js?v=v0.4';
+import { W } from './werte.js?v=v0.5';
+import { STEIG_MAX } from './physik.js?v=v0.5';
 
 const klemm01 = x => Math.max(0, Math.min(1, x));
 export const SCHALTER = { rennen: true, gehen: true };
@@ -189,7 +189,8 @@ export class Steuerung {
     if (hat && this.v.lengthSq() > 1 && ziel.dot(this.v) < 0) a = Math.max(a, W.bremsen);
     if (!this.amBoden) a *= W.luftkontrolle;
     if (this.auslauf > 0 && !hat) a *= 0.35;                  // nach dem Rutschen unten auslaufen statt abrupt stehen
-    if (this.dashNach > 0 && !hat && !this.amBoden) a *= 0.08; // nach dem Luft-Dash ohne Eingabe weiterfliegen
+    // In der Luft ohne Eingabe: Schwung bleibt (nur leichter Luftwiderstand), sonst bremst ein Loslassen der Tasten mitten im Flug
+    if (!hat && !this.amBoden) a = Math.min(a, 0.6);
     // Unten gegen einen zu steilen Hang: wie gegen eine Wand, nicht ein Stück hinauf und wieder herunter
     const st = !this.rutscht && this.amBoden ? this.kapsel.steil : null;
     if (st) {

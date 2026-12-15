@@ -8,8 +8,8 @@
 // - Blickführung: alle Strahlen zeigen zum Fluchtpunkt (Bildmitte), die inneren 42 % bleiben leer.
 // - Barrierefreiheit: Stärke × Wackel-Regler (Halb = halb, Aus = nichts). Keine Helligkeitssprünge über das ganze Bild,
 //   Deckkraft höchstens 0,55 (Blitze gedämpft: 0,3), damit der 12er-Takt nie als Lichtblitz wirkt.
-import { FARBEN, rgba } from './farben.js?v=v0.4';
-import { RUHE } from './ruhe.js?v=v0.4';
+import { FARBEN, rgba } from './farben.js?v=v0.5';
+import { RUHE } from './ruhe.js?v=v0.5';
 
 const TAKT = 1 / 12;
 const AB = 11, VOLL = 18;           // m/s: Strahlen beginnen, volle Stärke
