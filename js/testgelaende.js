@@ -2,8 +2,9 @@
 // Rampen, eine Wand für die Kamera, eine Laufbahn mit Metermarken und ein Parkour in acht Abschnitten (Treppe, Lücken,
 // Balken, Säulen, Turm, weiter Sprung, fahrende Plattform, Ziel) mit Kontrollpunkten und Zeit. Jede Fläche hat ihren festen Körper.
 import * as T from 'drei';
-import { schachMaterial } from './grafik.js?v=v0.2';
-import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.2';
+import { schachMaterial } from './grafik.js?v=v0.3';
+import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.3';
+import { ankerBauen } from './haken.js?v=v0.3';
 
 export const START = new T.Vector3(0, 0, 6);
 export const START_BLICK = 0; // Kamera schaut nach -Z, zum Parkour
@@ -209,6 +210,36 @@ export function gelaendeBauen(szene, welt) {
     schild('Tempobahn 300 m', X0 - 1.5, Z + 4.2, -Math.PI / 2);
   }
 
+  // ---------- Haken-Strecke (M1): Rampe auf einen Startturm (10 m), vier Ankermasten (22 m) alle 22 m, Zielturm (8 m) ----------
+  // Lage bei x = -70, Richtung -z. Masten wechseln die Seite (±4 m), damit der Schwung leicht pendelt.
+  const anker = [];
+  {
+    const X = -70, H0 = 10, w = 25 * Math.PI / 180, laenge = H0 / Math.sin(w);
+    const m = netz(new T.BoxGeometry(4, 0.4, laenge), block);
+    const z0 = -2 - Math.cos(w) * laenge / 2;
+    m.position.set(X, H0 / 2 - 0.2 * Math.cos(w), z0); m.rotation.x = w; m.updateMatrixWorld();
+    festerQuader(welt, m.position, { x: 2, y: 0.2, z: laenge / 2 }, m.quaternion);
+    schild('Haken-Strecke · E halten', X + 3.4, -1, 0);
+    const zStart = -2 - Math.cos(w) * laenge - 3;
+    quader(X, zStart, 6, H0, 6);
+    const mastMat = schachMaterial('#d5d5d5', '#8a8a8a', 1);
+    [[X - 4, zStart - 18], [X + 4, zStart - 40], [X - 4, zStart - 62], [X + 4, zStart - 84]].forEach(([x, z]) => {
+      const hM = 21.4, mast = netz(new T.CylinderGeometry(0.3, 0.45, hM, 12), mastMat);
+      mast.position.set(x, hM / 2, z);
+      festeSaeule(welt, mast.position, hM / 2, 0.4);
+      const a = new T.Vector3(x, 22, z);
+      ankerBauen(gruppe, a); anker.push(a);
+    });
+    quader(X, zStart - 106, 14, 8, 14);
+    schild("Ziel Haken", X, zStart - 98.8, 0, false, 8);
+    // zwei freie Anker über dem Boden nahe dem Start zum Ausprobieren
+    for (const [x, z] of [[-24, 30], [-36, 30]]) {
+      const hM = 13.4, mast = netz(new T.CylinderGeometry(0.25, 0.4, hM, 12), mastMat);
+      mast.position.set(x, hM / 2, z); festeSaeule(welt, mast.position, hM / 2, 0.35);
+      const a = new T.Vector3(x, 14, z); ankerBauen(gruppe, a); anker.push(a);
+    }
+  }
+
   // ---------- Schilder ----------
   function schild(text, x, zz, drehY, liegend = false, hoch = 0) {
     const c = document.createElement('canvas');
@@ -236,5 +267,5 @@ export function gelaendeBauen(szene, welt) {
   }
 
   gruppe.updateMatrixWorld(true);
-  return { gruppe, plattformen, parkour };
+  return { gruppe, plattformen, parkour, anker };
 }

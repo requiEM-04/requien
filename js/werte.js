@@ -9,6 +9,11 @@ export const STANDARD = {
   slideSprung: 2.5,      // m/s mehr beim Sprung aus dem Slide (Slide-Sprung-Kette)
   schwungAbbau: 3,       // m/s² am Boden: so langsam sinkt Überschuss-Tempo, solange die Eingabe nach vorn zeigt
   slidePause: 0.25,      // s nach einem Slide bis zum nächsten (Kette Landung → Slide)
+  hakenReichweite: 34,   // m: so weit greift der Wurfhaken (vom Griffpunkt über dem Kopf)
+  hakenWinkel: 32,       // °: so weit darf ein Ankerpunkt neben der Bildmitte liegen
+  hakenZug: 5,           // m: um so viel zieht das Seil beim Einhaken heran (in 0,3 s)
+  hakenSchub: 7,         // m/s²: Schaukeln mit der Eingabe am Seil
+  hakenAbsprung: 6,      // m/s nach oben beim Loslassen mit Leertaste
   rueckwaerts: 1.2,      // m/s rückwärts beim Zielen (Walk_Back passt zu 0,73 m/s)
   beschleunigung: 70,    // m/s² am Boden
   bremsen: 70,           // m/s² am Boden ohne Eingabe
@@ -35,7 +40,7 @@ export const STANDARD = {
 
 const SCHLUESSEL = 'vaultline.werte';
 // Stand der Standardwerte: ändern sie sich (neuer Sprung), gelten gespeicherte Bewegungswerte nicht mehr, Kamera und Maus bleiben
-const STAND = 7;
+const STAND = 8;
 const BLEIBEN = ['kamAbstand', 'kamHoehe', 'kamSchulter', 'sichtfeld', 'maus', 'mausYUmkehren'];
 export const W = { ...STANDARD };
 try {

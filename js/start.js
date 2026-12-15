@@ -2,26 +2,28 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.2';
-import { physikStart, Kapsel } from './physik.js?v=v0.2';
-import * as KARTE from './testgelaende.js?v=v0.2';
-import { Eingabe } from './eingabe.js?v=v0.2';
-import { Verfolger } from './kamera.js?v=v0.2';
-import { Held } from './held.js?v=v0.2';
-import { Steuerung } from './steuerung.js?v=v0.2';
-import { Pruefstand } from './pruefstand.js?v=v0.2';
-import { Regler } from './regler.js?v=v0.2';
-import { W } from './werte.js?v=v0.2';
-import { Staub } from './staub.js?v=v0.2';
-import { Druckwelle } from './druckwelle.js?v=v0.2';
-import { Windschweif } from './windschweif.js?v=v0.2';
-import { Windstreifen } from './windstreifen.js?v=v0.2';
-import { Tempolinien } from './tempolinien.js?v=v0.2';
-import { Bewegungston } from './bewegungston.js?v=v0.2';
-import { Parkour } from './parkour.js?v=v0.2';
-import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.2';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.2';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.2';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.3';
+import { physikStart, Kapsel } from './physik.js?v=v0.3';
+import * as KARTE from './testgelaende.js?v=v0.3';
+import { Eingabe } from './eingabe.js?v=v0.3';
+import { Verfolger } from './kamera.js?v=v0.3';
+import { Held } from './held.js?v=v0.3';
+import { Steuerung } from './steuerung.js?v=v0.3';
+import { Pruefstand } from './pruefstand.js?v=v0.3';
+import { Regler } from './regler.js?v=v0.3';
+import { W } from './werte.js?v=v0.3';
+import { Staub } from './staub.js?v=v0.3';
+import { Druckwelle } from './druckwelle.js?v=v0.3';
+import { Windschweif } from './windschweif.js?v=v0.3';
+import { Windstreifen } from './windstreifen.js?v=v0.3';
+import { Tempolinien } from './tempolinien.js?v=v0.3';
+import { Haken } from './haken.js?v=v0.3';
+import { GRIFF } from './steuerung.js?v=v0.3';
+import { Bewegungston } from './bewegungston.js?v=v0.3';
+import { Parkour } from './parkour.js?v=v0.3';
+import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.3';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.3';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.3';
 
 const Q = new URLSearchParams(location.search);
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
@@ -72,7 +74,7 @@ async function start() {
   try { await document.fonts.load('600 64px Figtree'); } catch (e) { /* Schilder nehmen Ersatzschrift */ }
   const loader = new T.GLTFLoader();
   const { START, START_BLICK } = KARTE;
-  const { plattformen, parkour } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe });
+  const { plattformen, parkour, anker = [] } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe });
 
   fortschritt(0.45, 'Figur …');
   const held = await new Held().laden(loader, 'mann');
@@ -85,6 +87,8 @@ async function start() {
   steuerung.zurueck(START, START_BLICK + Math.PI);
   const eingabe = new Eingabe(canvas);
   const kam = new Verfolger(grafik.kamera, welt, kapsel.collider);
+  const haken = new Haken({ szene: grafik.szene, kamera: grafik.kamera, welt, steuerung, ohne: kapsel.collider, anker });
+  const griffBild = new T.Vector3();
   kam.gier = START_BLICK;
   const pruef = new Pruefstand($('#messwerte'));
   let tastenRest = 25; document.body.classList.add('anfang');
@@ -111,7 +115,7 @@ async function start() {
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, welt, plattformen, eingabe, grafik, druck, windSchweif, wind, linien, bewTon, regler, zumStart };
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, welt, plattformen, eingabe, grafik, druck, windSchweif, wind, linien, bewTon, regler, zumStart };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -189,6 +193,9 @@ async function start() {
       if (eingabe.neu('KeyB')) tempoMax = 0;   // Bestwert der Tempo-Anzeige zurücksetzen
     }
     for (const pl of plattformen) { pl.pAlt = pl.p; pl.bild(dt); }
+    haken.schritt(dt, eingabe, eingabe.gefangen);
+    if (haken.ereignis === 'einhaken') { kam.stoss({ sicht: 4 }); bewTon.einhaken(); }
+    if (haken.ereignis === 'loslassen') bewTon.loslassen(Math.hypot(steuerung.v.x, steuerung.vy, steuerung.v.z));
     tempo = steuerung.bild(dt, eingabe.gefangen ? eingabe : LEER, kam, plattformen);
     welt.timestep = dt;
     welt.step();
@@ -255,6 +262,9 @@ async function start() {
       const st = steuerung.luftDash ? 1 : flug ? Math.max(0, Math.min(1, (vh - W.laufen) / Math.max(1, W.rennen - W.laufen))) : 0;
       windSchweif.bild(dt, st, kam.k, steuerung.fuss.y); }
     kam.tempo = Math.hypot(steuerung.v.x, steuerung.v.z); kam.inLuft = !steuerung.amBoden;
+    // Am Seil: Seite des Ankers relativ zum Kamerablick (für die Neigung)
+    if (steuerung.haken) { const a = steuerung.haken.a, dx = a.x - fz.x, dz = a.z - fz.z, l = Math.hypot(dx, dz) || 1; kam.seilSeite = (dx * Math.cos(kam.gier) - dz * Math.sin(kam.gier)) / l; }
+    else kam.seilSeite = null;
     kam.folgen(dt, fz);
     // Wind-Streifen ab etwa 8 m/s (voll bei 14), Luft-Dash-Stoß dazu; Tempo-Strahlen und Rand-Unschärfe ab 11 bzw. 13 m/s
     const vWaag = Math.hypot(steuerung.v.x, steuerung.v.z);
@@ -269,6 +279,8 @@ async function start() {
         tempoBalken.style.width = Math.min(100, tempoAnz / W.hoechsttempo * 100).toFixed(1) + '%';
         tempoBest.textContent = 'Bestwert ' + tempoMax.toFixed(1).replace('.', ',') + ' m/s';
       } }
+    griffBild.set(fz.x, figurY - steuerung.senke + GRIFF, fz.z);
+    haken.bild(dt, griffBild, innerWidth, innerHeight, eingabe.gefangen);
     grafik.sonneFolgen(fz);
     grafik.bild();
     const fangen = document.body.classList.contains('gefangen');

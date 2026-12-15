@@ -5,7 +5,7 @@
 // - Luft-Dash: scharfer Luftzug, der rasch nach oben zieht, darunter ein dumpfer Windstoß
 // - Slide: Schleifen über den Boden (Erde dumpf und krümelig, Stein heller und rauer), solange er läuft
 // Gleicher Ausgang wie die Datei-Töne (klang.js: Regler, Aus-Schalter, Begrenzer, Raumhall).
-import { ausgang } from './klang.js?v=v0.2';
+import { ausgang } from './klang.js?v=v0.3';
 
 let RAUSCH = null;
 const rauschen = ac => {
@@ -79,6 +79,20 @@ export class Bewegungston {
     stoss(a, t, { typ: 'bandpass', q: 0.9, f0: 450, f1: 3200, att: 0.025, rel: 0.3, gain: 0.09 });
     stoss(a, t + 0.005, { typ: 'lowpass', q: 0.8, f0: 320, f1: 90, att: 0.012, rel: 0.22, gain: 0.07 });
     stoss(a, t + 0.04, { typ: 'highpass', q: 0.7, f0: 2400, f1: 5200, att: 0.04, rel: 0.25, gain: 0.025 });
+  }
+  // Einhaken (M1): Seil schnellt hinaus (Luftzug nach oben), dann ein dumpfer, metallisch-trockener Griff am Anker
+  einhaken() {
+    const a = ausgang(); if (!a || !a.hoerbar) return;
+    const t = a.ac.currentTime;
+    stoss(a, t, { typ: 'bandpass', q: 1.2, f0: 700, f1: 2600, att: 0.01, rel: 0.12, gain: 0.05 });
+    stoss(a, t + 0.07, { typ: 'bandpass', q: 3, f0: 1500, f1: 900, att: 0.002, rel: 0.06, gain: 0.05 });
+    stoss(a, t + 0.07, { typ: 'lowpass', q: 0.9, f0: 300, f1: 140, att: 0.004, rel: 0.14, gain: 0.08 });
+  }
+  // Loslassen: kurzer Luftzug, kräftiger bei mehr Schwung (tempo m/s)
+  loslassen(tempo = 0) {
+    const a = ausgang(); if (!a || !a.hoerbar) return;
+    const t = a.ac.currentTime, st = Math.min(1, tempo / 20);
+    stoss(a, t, { typ: 'bandpass', q: 0.8, f0: 600, f1: 1800 + 1400 * st, att: 0.02, rel: 0.2, gain: 0.03 + 0.04 * st });
   }
   // Landung: fall m/s; auf Erde rieseln Krumen nach (der tiefe Stoß kommt aus der Datei landung_hart)
   landung(fall, boden = 'erde') {
