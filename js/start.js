@@ -2,32 +2,32 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.6';
-import { physikStart, Kapsel } from './physik.js?v=v0.6';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.6';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.6';
-import { Sammeln } from './sammeln.js?v=v0.6';
-import { Laufeffekte } from './laufeffekte.js?v=v0.6';
-import { Eingabe } from './eingabe.js?v=v0.6';
-import { Verfolger } from './kamera.js?v=v0.6';
-import { Held } from './held.js?v=v0.6';
-import { Steuerung } from './steuerung.js?v=v0.6';
-import { Pruefstand } from './pruefstand.js?v=v0.6';
-import { Regler } from './regler.js?v=v0.6';
-import { W } from './werte.js?v=v0.6';
-import { Staub } from './staub.js?v=v0.6';
-import { Druckwelle } from './druckwelle.js?v=v0.6';
-import { Windschweif } from './windschweif.js?v=v0.6';
-import { Windstreifen } from './windstreifen.js?v=v0.6';
-import { Tempolinien } from './tempolinien.js?v=v0.6';
-import { Haken } from './haken.js?v=v0.6';
-import { GRIFF } from './steuerung.js?v=v0.6';
-import { Funken } from './funken.js?v=v0.6';
-import { Bewegungston } from './bewegungston.js?v=v0.6';
-import { Parkour } from './parkour.js?v=v0.6';
-import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.6';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.6';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.6';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.7';
+import { physikStart, Kapsel } from './physik.js?v=v0.7';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.7';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.7';
+import { Sammeln } from './sammeln.js?v=v0.7';
+import { Laufeffekte } from './laufeffekte.js?v=v0.7';
+import { Eingabe } from './eingabe.js?v=v0.7';
+import { Verfolger } from './kamera.js?v=v0.7';
+import { Held } from './held.js?v=v0.7';
+import { Steuerung } from './steuerung.js?v=v0.7';
+import { Pruefstand } from './pruefstand.js?v=v0.7';
+import { Regler } from './regler.js?v=v0.7';
+import { W } from './werte.js?v=v0.7';
+import { Staub } from './staub.js?v=v0.7';
+import { Druckwelle } from './druckwelle.js?v=v0.7';
+import { Windschweif } from './windschweif.js?v=v0.7';
+import { Windstreifen } from './windstreifen.js?v=v0.7';
+import { Tempolinien } from './tempolinien.js?v=v0.7';
+import { Haken } from './haken.js?v=v0.7';
+import { GRIFF } from './steuerung.js?v=v0.7';
+import { Funken } from './funken.js?v=v0.7';
+import { Bewegungston } from './bewegungston.js?v=v0.7';
+import { Parkour } from './parkour.js?v=v0.7';
+import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.7';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.7';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.7';
 
 const Q = new URLSearchParams(location.search);
 // Karte: Hochhaus-Gelände (Start), mit ?karte=test (oder Menü „Testgelände“) das flache Schachbrett-Testgelände
@@ -214,8 +214,13 @@ async function start() {
     }
     for (const pl of plattformen) { pl.pAlt = pl.p; pl.bild(dt); }
     haken.schritt(dt, eingabe, eingabe.gefangen);
-    if (haken.ereignis === 'einhaken') { kam.stoss({ sicht: 4 }); bewTon.einhaken(); }
-    if (haken.ereignis === 'loslassen') bewTon.loslassen(Math.hypot(steuerung.v.x, steuerung.vy, steuerung.v.z));
+    if (haken.ereignis === 'einhaken') { kam.stoss({ sicht: 2.5 }); bewTon.einhaken(); druck.anker(steuerung.haken.a, grafik.kamera.position); }
+    if (haken.ereignis === 'loslassen') {
+      const v3 = Math.hypot(steuerung.v.x, steuerung.vy, steuerung.v.z), vh = Math.hypot(steuerung.v.x, steuerung.v.z);
+      bewTon.loslassen(v3);
+      // Loslassen mit Schwung: Wind-Ring bleibt am Absprungpunkt zurück, Sichtfeld kurz weiter
+      if (v3 > 12 && vh > 1) { druck.dash(steuerung.fuss, { x: steuerung.v.x / vh, z: steuerung.v.z / vh }); kam.stoss({ sicht: 4 }); held.ruck = 0.18; }
+    }
     tempo = steuerung.bild(dt, eingabe.gefangen ? eingabe : LEER, kam, plattformen);
     welt.timestep = dt;
     welt.step();
@@ -231,10 +236,10 @@ async function start() {
     if (sammeln && sammeln.schritt(steuerung.fuss) >= 0) { bewTon.sammeln(sammeln.anzahl === sammel.length); kam.stoss({ sicht: 2 }); }
     lauf?.bild(dt, steuerung.fuss);
     if (steuerung.ereignis === 'doppel') staub.ring(steuerung.fuss, { radius: 0.8, farbe: '#f3f3f3', dauer: 0.25, staerke: 0.18 });
-    if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 9 && steuerung.fallTempo <= 13) staub.ring(steuerung.fuss, { radius: Math.min(2.2, steuerung.fallTempo * 0.1) });
+    if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 8 && steuerung.fallTempo <= 11) staub.ring(steuerung.fuss, { radius: Math.min(2.2, steuerung.fallTempo * 0.1) });
     // Landung aus großer Höhe (ab 13 m/s, etwa 5 m): Druckring und Staub-Strahlen, Kamera sackt kurz ab
-    if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 13) {
-      const st = Math.min(1, (steuerung.fallTempo - 13) / 11);
+    if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 11) {
+      const st = Math.min(1, (steuerung.fallTempo - 11) / 13);
       druck.landung(steuerung.fuss, st); kam.stoss({ delle: 0.08 + 0.12 * st });
     }
     // Luft-Dash: Wind-Ring bleibt zurück, Sichtfeld kurz weiter, Figur kippt nach vorn
@@ -300,8 +305,9 @@ async function start() {
       laufFx.bild(dt, { held, fuss: fz, v: steuerung.v, amBoden: steuerung.amBoden && !steuerung.slide, kamera: grafik.kamera, wackelF: Math.min(1, RUHE.wackelF) });
       // Tempo-Stoß: einmal beim Überschreiten von 17 m/s (Ring um die Figur, Sichtfeld kurz weiter), dann 2 s Pause
       tempoStossPause = Math.max(0, tempoStossPause - dt);
-      if (vh > 17 && tempoStossWar <= 17 && tempoStossPause <= 0) {
-        druck.dash(fz, { x: steuerung.v.x / vh, z: steuerung.v.z / vh }); kam.stoss({ sicht: 3 }); tempoStossPause = 2;
+      const stufe = vh > 24 ? 2 : vh > 17 ? 1 : 0, stufeWar = tempoStossWar > 24 ? 2 : tempoStossWar > 17 ? 1 : 0;
+      if (stufe > stufeWar && tempoStossPause <= 0) {
+        druck.dash(fz, { x: steuerung.v.x / vh, z: steuerung.v.z / vh }); kam.stoss({ sicht: 3 }); tempoStossPause = 1;
       }
       tempoStossWar = vh; }
     kam.tempo = Math.hypot(steuerung.v.x, steuerung.v.z); kam.inLuft = !steuerung.amBoden;
@@ -314,10 +320,14 @@ async function start() {
     if (steuerung.haken) { const a = steuerung.haken.a, dx = a.x - fz.x, dz = a.z - fz.z, l = Math.hypot(dx, dz) || 1; kam.seilSeite = (dx * Math.cos(kam.gier) - dz * Math.sin(kam.gier)) / l; }
     else kam.seilSeite = null;
     kam.folgen(dt, fz);
+    // v0.7: Kamera steil nach oben gedreht liegt sie dicht unter der Figur; dann die Figur ausblenden statt das Bild zu füllen
+    { const k = grafik.kamera.position, dx = k.x - fz.x, dy = k.y - (fz.y + 0.9), dz = k.z - fz.z;
+      held.huelle.visible = dx * dx + dy * dy + dz * dz > 1.3 * 1.3 || !!kam.ego; }
     // Wind-Streifen ab etwa 8 m/s (voll bei 14), Luft-Dash-Stoß dazu; Tempo-Strahlen und Rand-Unschärfe ab 11 bzw. 13 m/s
     const vWaag = Math.hypot(steuerung.v.x, steuerung.v.z);
     wind.bild(dt, eingabe.gefangen ? Math.min(1, Math.max(0, (vWaag - 8) / 6) * Math.min(1, RUHE.wackelF) + (kam.stossSicht || 0) / 8) : 0);
-    linien.bild(dt, steuerung.tempoEcht > 1 ? vWaag : 0, eingabe.gefangen);
+    // am Seil zählt das ganze Tempo (auch senkrecht), sonst das waagrechte
+    linien.bild(dt, steuerung.haken ? Math.hypot(vWaag, steuerung.vy) : steuerung.tempoEcht > 1 ? vWaag : 0, eingabe.gefangen);
     tempoAnz += (vWaag - tempoAnz) * Math.min(1, dt * 10);
     tempoMax = Math.max(tempoMax, vWaag);
     { const t = tempoAnz.toFixed(1).replace('.', ',') + '|' + Math.round(tempoMax * 10);

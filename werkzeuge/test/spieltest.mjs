@@ -16,7 +16,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- 1. Versionen: jeder Modul-Import trägt dieselbe ?v= ----------
-const VERSION = 'v0.6';
+const VERSION = 'v0.7';
 {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   const falsch = [];
@@ -78,11 +78,11 @@ pruef(z0.boden && Math.abs(z0.y) < 0.05, 'Figur steht am Start auf dem Boden');
 // Laufen (nur W): Tempo nach 1 s
 await p.keyboard.down('KeyW'); await bilder(60);
 const zLauf = await zustand();
-pruef(zLauf.v > 5.2 && zLauf.v < 6, 'Laufen ' + zLauf.v.toFixed(2) + ' m/s');
+pruef(zLauf.v > 6.1 && zLauf.v < 6.9, 'Laufen ' + zLauf.v.toFixed(2) + ' m/s');
 // Rennen (Umschalt)
 await p.keyboard.down('ShiftLeft'); await bilder(60);
 const zRenn = await zustand();
-pruef(zRenn.v > 10.2 && zRenn.v < 10.8, 'Rennen ' + zRenn.v.toFixed(2) + ' m/s');
+pruef(zRenn.v > 12.2 && zRenn.v < 12.8, 'Rennen ' + zRenn.v.toFixed(2) + ' m/s');
 await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyW');
 await bilder(60);
 // zurück zum Start, Sprunghöhe im Stand
@@ -92,7 +92,7 @@ await p.keyboard.down('Space');
 let hoch = 0;
 for (let i = 0; i < 50; i++) { await bilder(1); hoch = Math.max(hoch, (await zustand()).y - yStart); }
 await p.keyboard.up('Space');
-pruef(hoch > 2.35 && hoch < 2.8, 'Sprunghöhe ' + hoch.toFixed(2) + ' m');
+pruef(hoch > 2.85 && hoch < 3.35, 'Sprunghöhe ' + hoch.toFixed(2) + ' m');
 await bilder(60);
 // Doppelsprung: zweiter Druck in der Luft
 await p.keyboard.down('Space'); await bilder(20); await p.keyboard.up('Space'); await bilder(2);
@@ -128,7 +128,7 @@ await bilder(90);
   let vHang = 0;
   for (let k = 0; k < 60; k++) { await bilder(2); const z = await zustand(); if (z.boden) vHang = Math.max(vHang, z.v); if (z.z > 44) break; }
   await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await bilder(60);
-  pruef(vHang > 12, 'Bergab rennen gibt Tempo: bis ' + vHang.toFixed(1) + ' m/s (Renntempo 10,5)');
+  pruef(vHang > 14, 'Bergab rennen gibt Tempo: bis ' + vHang.toFixed(1) + ' m/s (Renntempo 12,5)');
   // Landung mit Schwung: im Rennen von 6 m Höhe fallen (in die Luft gesetzt), Tempo vor und nach dem Aufkommen
   await p.evaluate(() => { const s = __tg.steuerung; s.zurueck(s.fuss.clone().set(0, 6, 40), Math.PI); __tg.kam.gier = 0; s.v.set(0, 0, -10.5); });
   await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft');
@@ -162,21 +162,21 @@ for (let r = 0; r < 7; r++) {
   }
   verlauf.push(vKette.toFixed(1));
 }
-pruef(vKette > 21, 'Slide-Sprung-Kette baut Tempo auf: ' + verlauf.join(' → ') + ' m/s');
-pruef(vKette <= 25.01, 'Höchsttempo hält (25 m/s): ' + vKette.toFixed(2));
+pruef(vKette > 25, 'Slide-Sprung-Kette baut Tempo auf: ' + verlauf.join(' → ') + ' m/s');
+pruef(vKette <= 30.01, 'Höchsttempo hält (30 m/s): ' + vKette.toFixed(2));
 pruef(maxFov > 64 + 10 && maxFov <= 64 + 15.01, 'Sichtfeld-Stoß bei hohem Tempo: ' + maxFov.toFixed(1) + '°');
 pruef(maxLinien > 0.6 && unschaerfe, 'Tempo-Strahlen (' + maxLinien.toFixed(2) + ') und Rand-Unschärfe an');
 const anzeige = await p.evaluate(() => document.querySelector('#tempo b').textContent + ' · ' + document.querySelector('#tempo small').textContent);
-pruef(/Bestwert (2[0-5]),\d m\/s/.test(anzeige), 'Tempo-Anzeige: ' + anzeige);
+pruef(/Bestwert (2[4-9]|30),\d m\/s/.test(anzeige), 'Tempo-Anzeige: ' + anzeige);
 if (BILDER) await p.screenshot({ path: join(BILDER, 'tempo.png') });
 // Schwung bleibt: nach der Kette nur W gehalten, Tempo sinkt langsam statt sofort aufs Lauftempo
 await p.keyboard.up('KeyC'); await p.keyboard.up('ShiftLeft'); await bilder(60);
 const vNach = (await zustand()).v;
-pruef(vNach > 12, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m/s');
+pruef(vNach > 14, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m/s');
 await p.keyboard.up('KeyW'); await bilder(90);
 // Wackeln aus: keine Strahlen, kein Tempo-Sichtfeld
 await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.6'); ruheSetzen('wackeln', 'aus'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.7'); ruheSetzen('wackeln', 'aus'); });
 await aufBahn(); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
 let liAus = 0, fovAus = 0;
@@ -186,7 +186,7 @@ for (let r = 0; r < 5; r++) {
 }
 await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
 pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Strahlen, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.6'); ruheSetzen('wackeln', 'voll'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.7'); ruheSetzen('wackeln', 'voll'); });
 
 // ---------- 5. Wurfhaken: Haken-Strecke vom Startturm über vier Anker zum Zielturm ----------
 const zielen = i => p.evaluate(i => { const a = __tg.haken.anker[i], k = __tg.kam.k.position, dx = a.x - k.x, dy = a.y - k.y, dz = a.z - k.z;
@@ -330,7 +330,7 @@ pruef(fxMax >= 6 && schweif > 0.5, `Rennen-Effekte bei ${vFx.toFixed(1)} m/s: bi
 {
   const dach = await p.evaluate(async () => {
     // Dachhöhe des Hauses bei (0, -64): von oben nach unten tasten
-    const m = await import('./js/physik.js?v=v0.6');
+    const m = await import('./js/physik.js?v=v0.7');
     const frei = m.freieStrecke(__tg.welt, { x: 0, y: 400, z: -60 }, { x: 0, y: -1, z: 0 }, 400, null);
     return 400 - frei;
   });
@@ -359,6 +359,30 @@ pruef(fxMax >= 6 && schweif > 0.5, `Rennen-Effekte bei ${vFx.toFixed(1)} m/s: bi
   const ze = await st();
   await p.keyboard.up('KeyW'); await bilder(30);
   pruef(gl2 > 120 && ze.boden && ze.y < 1 && Math.hypot(ze.x, ze.z) < 50, `Schiene vom Dach bis auf den Platz (${(gl2 / 60).toFixed(1)} s gleiten, landet bei ${ze.x.toFixed(0)}, ${ze.z.toFixed(0)})`);
+}
+// Schräge Häuser (v0.7): die Auffahrt vom Platz hinauf rennen, oben abspringen; auf einem schwebenden Haus stehen
+{
+  await setze(-32, 0.05, 2, 0); await bilder(10);
+  await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft');
+  let yMaxB = 0, vAuf = 0;
+  for (let k = 0; k < 320; k++) { await bilder(2); const z = await st(); if (z.boden) { yMaxB = Math.max(yMaxB, z.y); if (z.y > 8) vAuf = Math.max(vAuf, z.v); } if (BILDER && k === 150) await p.screenshot({ path: join(BILDER, "h_schraeg.png") }); if (!z.boden && z.y > 30) break; }
+  await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await bilder(20);
+  pruef(yMaxB > 28 && vAuf > 9, `Schräges Haus hinauf gerannt: bis ${yMaxB.toFixed(1)} m hoch, ${vAuf.toFixed(1)} m/s am Hang`);
+  const s23 = Math.sin(23 * Math.PI / 180), c23 = Math.cos(23 * Math.PI / 180);
+  await setze(96, 42 + 40 * s23 + 0.4, 22 - 40 * c23, 0); await bilder(40);
+  const zS = await st();
+  pruef(zS.boden && zS.y > 55, `Auf schwebendem schrägem Haus stehen (y ${zS.y.toFixed(1)}, am Boden ${zS.boden})`);
+  // hinunter rennen: Hangschub
+  await p.evaluate(() => { __tg.kam.gier = Math.PI; }); await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft');
+  let vAb = 0;
+  for (let k = 0; k < 60; k++) { await bilder(2); const z = await st(); if (!z.boden) break; vAb = Math.max(vAb, z.v); }
+  await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await bilder(10);
+  pruef(vAb > 14, `Schräges Haus hinunter: Hangschub bis ${vAb.toFixed(1)} m/s`);
+}
+// Kamera frei bis fast senkrecht (v0.7)
+{
+  const n = await p.evaluate(() => { __tg.kam.maus(0, -99999); const o = __tg.kam.nick; __tg.kam.maus(0, 199999); const u = __tg.kam.nick; __tg.kam.nick = -0.15; return [o, u]; });
+  pruef(n[0] > 1.5 && n[1] < -1.5, `Kamera bis fast senkrecht: ${(n[0] * 180 / Math.PI).toFixed(0)}° hoch, ${(n[1] * 180 / Math.PI).toFixed(0)}° runter`);
 }
 if (BILDER) {
   await setze(0, 0.05, 30, 0); await p.evaluate(() => { __tg.kam.nick = 0.3; }); await bilder(20);

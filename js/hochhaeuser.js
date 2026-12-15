@@ -4,9 +4,9 @@
 // In der Mitte ein freier Platz zum Starten mit Stufen-Blöcken, Lauf-Wänden unten an den Häusern und Schienen von den
 // Dächern des inneren Rings hinunter. Maße aus den Tempo-Werten: Straßen 30–40 m (Hakenreichweite 34 m), Anker alle ~22 m hoch.
 import * as T from 'drei';
-import { festerQuader, festerBoden } from './physik.js?v=v0.6';
-import { PALETTE } from './farben.js?v=v0.6';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.6';
+import { festerQuader, festerBoden } from './physik.js?v=v0.7';
+import { PALETTE } from './farben.js?v=v0.7';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.7';
 
 export const START = new T.Vector3(0, 0, 10);
 export const START_BLICK = 0;   // Blick nach -z
@@ -104,9 +104,52 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
     const s = new Schiene(kurve([a, m1, m2, e], 60)); schieneBauen(gruppe, s, { stuetzen: false }); schienen.push(s);
   }
 
+  // ---------- Schräge Hochhäuser in der Luft (v0.7, Wunsch 15.12.): gekippte Türme über den Straßen, oben begehbar ----------
+  // a = Mitte der Oberkante am unteren Ende, gier = Richtung nach oben (0 = -z), steig = Neigung (unter STEIG_MAX, also
+  // hinauf zu rennen, hinab mit Hangschub), kipp = leichte Querneigung. Orange Kanten oben = zum Laufen, Anker unten an den
+  // Seiten = zum Hinschwingen. Der erste steht mit dem Fuß im Platz und ist die Auffahrt.
+  const schraegMat = new T.MeshStandardMaterial({ color: '#b9c0c8', roughness: 0.9 });
+  const kanteMat = new T.MeshStandardMaterial({ color: PALETTE.orange[1], emissive: PALETTE.orange[2], emissiveIntensity: 0.5, roughness: 0.7 });
+  const schraeg = [];
+  const kippHaus = ([ax, ay, az], gier, steig, kipp, len, breite = 12, dicke = 10) => {
+    const q = new T.Quaternion().setFromEuler(new T.Euler(steig * Math.PI / 180, gier * Math.PI / 180, kipp * Math.PI / 180, 'YXZ'));
+    const vor = new T.Vector3(0, 0, -1).applyQuaternion(q), hoch = new T.Vector3(0, 1, 0).applyQuaternion(q), quer = new T.Vector3(1, 0, 0).applyQuaternion(q);
+    const a = new T.Vector3(ax, ay, az);
+    const mitte = a.clone().addScaledVector(vor, len / 2).addScaledVector(hoch, -dicke / 2);
+    const m = netz(new T.BoxGeometry(breite, dicke, len), schraegMat);
+    m.position.copy(mitte); m.quaternion.copy(q);
+    festerQuader(welt, mitte, { x: breite / 2, y: dicke / 2, z: len / 2 }, q);
+    for (const sx of [-1, 1]) {
+      const k = new T.Mesh(new T.BoxGeometry(0.35, 0.12, len), kanteMat);
+      k.position.set(sx * (breite / 2 - 0.2), dicke / 2 + 0.04, 0); m.add(k);
+    }
+    // Anker unter den Seitenkanten, alle ~18 m
+    for (let t = 10; t < len - 4; t += 18) for (const sx of [-1, 1])
+      ankerExtra.push(a.clone().addScaledVector(vor, t).addScaledVector(quer, sx * (breite / 2 + 1.6)).addScaledVector(hoch, -dicke - 0.6));
+    const oben = a.clone().addScaledVector(vor, len);
+    schraeg.push({ a, oben, vor, hoch, len, breite, dicke });
+    return { a, oben, vor, hoch };
+  };
+  const ankerExtra = [];
+  const k1 = kippHaus([-32, 0, -10], 0, 24, 0, 84);              // Auffahrt vom Platz nach Norden, endet bei ~34 m in der Luft
+  const k2 = kippHaus([32, 30, 52], 180, 20, -6, 76);            // über der Straße im Süden-Osten, schwebend
+  const k3 = kippHaus([-50, 66, 32], 90, 22, 8, 90);             // nach Westen, hoch
+  const k4 = kippHaus([96, 42, 22], 0, 23, 0, 86);               // Ost-Straße nach Norden
+  const k5 = kippHaus([-20, 108, -96], -90, 18, 10, 96, 14);     // ganz oben quer über die Nordstraße
+  const k6 = kippHaus([-96, 70, 60], 180, 30, -5, 70);           // steil, Süd-West
+  {
+    const geo = new T.OctahedronGeometry(0.42);
+    const mat = new T.MeshStandardMaterial({ color: PALETTE.orange[1], emissive: PALETTE.orange[2], emissiveIntensity: 0.6, roughness: 0.6, flatShading: true });
+    const im = new T.InstancedMesh(geo, mat, ankerExtra.length), o = new T.Object3D();
+    ankerExtra.forEach((p, i) => { o.position.copy(p); o.updateMatrix(); im.setMatrixAt(i, o.matrix); anker.push(p); });
+    gruppe.add(im);
+  }
+
   // ---------- Gold-Splitter als Ziele: auf Dächern, im Schwung zwischen den Häusern, an den Schienen ----------
   for (const H of haeuser.filter(h => h.ring === 1)) sammel.push(new T.Vector3(H.x, H.top + 1.4, H.z));
   for (const [x, y, z] of [[0, 30, -32], [32, 36, 0], [-32, 24, 0], [0, 42, 32]]) sammel.push(new T.Vector3(x, y, z));
+  // oben auf den schrägen Häusern, kurz vor dem Ende
+  for (const k of [k1, k3, k5]) sammel.push(k.oben.clone().addScaledVector(k.vor, -6).addScaledVector(k.hoch, 1.4));
 
-  return { gruppe, plattformen: [], parkour: null, anker, laufwaende, schienen, sammel };
+  return { gruppe, plattformen: [], parkour: null, anker, laufwaende, schienen, sammel, schraeg };
 }

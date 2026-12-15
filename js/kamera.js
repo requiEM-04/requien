@@ -1,9 +1,10 @@
 // Kamera hinter dem Helden, leicht über die rechte Schulter. Die Maus dreht (gefangen), das Mausrad zoomt.
 // Stößt die Kamera an eine Wand, rückt sie sofort heran und gleitet danach weich zurück.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.6';
-import { freieStrecke } from './physik.js?v=v0.6';
-import { RUHE } from './ruhe.js?v=v0.6';
+import { W } from './werte.js?v=v0.7';
+import { freieStrecke } from './physik.js?v=v0.7';
+import { RUHE } from './ruhe.js?v=v0.7';
+const NICK_MAX = 88 * Math.PI / 180;
 
 export class Verfolger {
   constructor(kamera, welt, ohne) {
@@ -59,7 +60,8 @@ export class Verfolger {
     const f = 0.0021 * W.maus * (this.bremse ?? 1);   // bremse: Zielhilfe der Muskete (waffen.js)
     this.gier -= dx * f;
     this.nick -= dy * f * (W.mausYUmkehren ? -1 : 1);
-    this.nick = Math.max(-1.25, Math.min(0.85, this.nick));
+    // frei bis fast senkrecht nach oben und unten (v0.7, Wunsch 15.12.); 88° statt 90°, damit die Blickrichtung eindeutig bleibt
+    this.nick = Math.max(-NICK_MAX, Math.min(NICK_MAX, this.nick));
     if (rad) this.zoom = Math.max(0.5, Math.min(2.4, this.zoom * (rad > 0 ? 1.12 : 1 / 1.12)));
   }
 
@@ -93,7 +95,8 @@ export class Verfolger {
     this.delleT = (this.delleT ?? 9) + dt;
     const gl = x => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
     this.delle = -(this.delleA || 0) * (this.delleT < 0.08 ? gl(this.delleT / 0.08) : 1 - gl((this.delleT - 0.08) / 0.35));
-    const fov = W.sichtfeld - 12 * this.zielIst + this.tempoSicht + this.stossSicht * ruhe * (1 - this.zielIst);
+    // zusammen höchstens +15° über dem eingestellten Sichtfeld (Stil-Blatt 5)
+    const fov = Math.min(W.sichtfeld + 15, W.sichtfeld - 12 * this.zielIst + this.tempoSicht + this.stossSicht * ruhe * (1 - this.zielIst));
     if (Math.abs(this.k.fov - fov) > 0.01) { this.k.fov = fov; this.k.updateProjectionMatrix(); }
     // Drehpunkt über dem Kopf: in der Höhe weich (Stufen und Sprünge wackeln nicht), seitlich mit leichtem Nachziehen
     const ziel = this._ziel.set(fuss.x, fuss.y + W.kamHoehe, fuss.z);
