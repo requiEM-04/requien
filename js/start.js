@@ -1,0 +1,294 @@
+// Vaultline, Testgelände (M0). Startet Grafik und Physik, baut das Schachbrett-Gelände, lädt die Testfigur und läuft dann
+// im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
+// Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
+import * as T from 'drei';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.1';
+import { physikStart, Kapsel } from './physik.js?v=v0.1';
+import * as KARTE from './testgelaende.js?v=v0.1';
+import { Eingabe } from './eingabe.js?v=v0.1';
+import { Verfolger } from './kamera.js?v=v0.1';
+import { Held } from './held.js?v=v0.1';
+import { Steuerung } from './steuerung.js?v=v0.1';
+import { Pruefstand } from './pruefstand.js?v=v0.1';
+import { Regler } from './regler.js?v=v0.1';
+import { W } from './werte.js?v=v0.1';
+import { Staub } from './staub.js?v=v0.1';
+import { Druckwelle } from './druckwelle.js?v=v0.1';
+import { Windschweif } from './windschweif.js?v=v0.1';
+import { Windstreifen } from './windstreifen.js?v=v0.1';
+import { Bewegungston } from './bewegungston.js?v=v0.1';
+import { Parkour } from './parkour.js?v=v0.1';
+import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.1';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.1';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.1';
+
+const Q = new URLSearchParams(location.search);
+// Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
+const $ = s => document.querySelector(s) || (console.warn('Element fehlt:', s), document.createElement('div'));
+const fortschritt = (anteil, text) => { $('#ladeBalken').style.width = Math.round(anteil * 100) + '%'; $('#ladeText').textContent = text; };
+// Neutrale Farben bis zum Stil-Blatt (Effekte deckend auf dem hellen Schachbrett)
+const NEUTRAL = { figur: '#9a9da1', russ: '#4a4d52' };
+
+// Geht mit WebGPU etwas schief (Treiber, Gerät verloren), einmal mit WebGL 2 neu laden statt eine Fehlertafel zu zeigen.
+// Läuft das Spiel schon, ist ein einzelner Skriptfehler kein Grund zum Neuladen. Kommen sehr viele hintereinander, doch die Tafel.
+let spielLaeuft = false, fehlerZeiten = [];
+function fehler(e, { grafikStoerung = false } = {}) {
+  console.error(e);
+  if (spielLaeuft && !grafikStoerung) {
+    const t = performance.now(); fehlerZeiten = fehlerZeiten.filter(x => t - x < 3000); fehlerZeiten.push(t);
+    if (fehlerZeiten.length < 40) return;
+  }
+  const p = new URLSearchParams(location.search);
+  if (!p.has('webgl') && !p.has('ohnerueckfall')) {
+    p.set('webgl', '');
+    verlassenErlauben();
+    location.replace(location.pathname + '?' + p.toString().replace('webgl=', 'webgl') + location.hash);
+    return;
+  }
+  $('#laden').hidden = true; $('#pause').hidden = true;
+  $('#fehler').hidden = false;
+  $('#fehlerText').textContent = (e && (e.stack || e.message)) || String(e);
+}
+addEventListener('error', ev => fehler(ev.error || ev.message));
+addEventListener('unhandledrejection', ev => fehler(ev.reason));
+
+// Testfigur: Körper ohne Kleidung, einheitlich grau wie eine Gliederpuppe (eigene Figur kommt in M3)
+function puppeFaerben(held) {
+  const mat = new T.MeshStandardMaterial({ color: NEUTRAL.figur, roughness: 0.75, metalness: 0 });
+  held.innen.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = true; o.receiveShadow = true; } });
+}
+
+async function start() {
+  const canvas = $('#welt');
+  const { stufe, eigen } = gewaehlteStufe();
+  fortschritt(0.05, 'Grafik …');
+  const grafik = new Grafik();
+  await grafik.start(canvas, stufe);
+  grafik.beiStoerung = grund => fehler(new Error('Grafik gestört (' + grund + ')'), { grafikStoerung: true });
+  fortschritt(0.2, 'Physik …');
+  const welt = await physikStart();
+  fortschritt(0.35, 'Gelände …');
+  try { await document.fonts.load('600 64px Figtree'); } catch (e) { /* Schilder nehmen Ersatzschrift */ }
+  const loader = new T.GLTFLoader();
+  const { START, START_BLICK } = KARTE;
+  const { plattformen, parkour } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe });
+
+  fortschritt(0.45, 'Figur …');
+  const held = await new Held().laden(loader, 'mann');
+  puppeFaerben(held);
+  grafik.szene.add(held.huelle);
+
+  welt.step();
+  const kapsel = new Kapsel(welt, START);
+  const steuerung = new Steuerung(kapsel);
+  steuerung.zurueck(START, START_BLICK + Math.PI);
+  const eingabe = new Eingabe(canvas);
+  const kam = new Verfolger(grafik.kamera, welt, kapsel.collider);
+  kam.gier = START_BLICK;
+  const pruef = new Pruefstand($('#messwerte'));
+  let tastenRest = 25; document.body.classList.add('anfang');
+  const staub = new Staub(grafik.szene);
+  const druck = new Druckwelle(grafik.szene, { farbe: NEUTRAL.russ, staerke: 1.5 });
+  const windSchweif = new Windschweif(grafik.szene, held, { farbe: NEUTRAL.russ, staerke: 1.4 });
+  const lauf = parkour ? new Parkour(parkour, $('#parkour')) : null;
+  const wind = new Windstreifen();
+  const bewTon = new Bewegungston();
+  tonAnwenden(tonLesen());
+  const regler = new Regler(k => { if (k === 'breite' || k === 'alles') held.breiteSetzen(W.breite); });
+
+  // Zurück zum Start (T): Parkour-Kontrollpunkt oder Startpunkt
+  const zumStart = () => {
+    const kp = lauf?.zurueckPunkt();
+    if (kp) { steuerung.zurueck(kp.p, kp.blick); kam.gier = kp.blick - Math.PI; }
+    else { steuerung.zurueck(START, START_BLICK + Math.PI); kam.gier = START_BLICK; }
+    kam.nick = -0.18;
+  };
+
+  // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, welt, plattformen, eingabe, grafik, druck, windSchweif, wind, bewTon, regler, zumStart };
+
+  // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
+  fortschritt(0.8, 'Shader …');
+  welt.step();
+  steuerung.nachher();
+  held.huelle.position.copy(steuerung.fuss);
+  held.huelle.rotation.y = steuerung.blick;
+  held.bild(0.016, { tempo: 0, amBoden: true, steigt: false });
+  kam.folgen(0.016, steuerung.fuss, true);
+  grafik.sonneFolgen(steuerung.fuss);
+  if (grafik.r.compileAsync) { try { await grafik.r.compileAsync(grafik.szene, grafik.kamera); } catch (e) { /* zeichnet dann beim ersten Bild */ } }
+  grafik.bild();
+  staub.vorwaermenEnde?.(); druck.vorwaermenEnde?.();
+  fortschritt(1, 'Fertig');
+  spielLaeuft = true;
+
+  // ---------- Pause-Tafel: Weiter, Einstellungen (Grafik, Töne, Blitze, Wackeln), Steuerung, Hauptmenü ----------
+  const pause = $('#pause');
+  $('#laden').hidden = true;
+  pause.hidden = false;
+  $('#technik').textContent = `Technik: ${grafik.backend} · three.js r${T.REVISION} · Rapier`;
+  const stufenKnoepfe = [...document.querySelectorAll('#pause [data-wahl="grafik"] button')];
+  const stufeZeigen = () => stufenKnoepfe.forEach(b => b.classList.toggle('an', b.dataset.wert === grafik.stufe));
+  stufeZeigen();
+  let eigeneStufe = eigen;
+  stufenKnoepfe.forEach(b => b.onclick = () => { grafik.stufeSetzen(b.dataset.wert); stufeMerken(b.dataset.wert); eigeneStufe = true; stufeZeigen(); });
+  for (const art of ['blitze', 'wackeln']) {
+    const knoepfe = [...document.querySelectorAll(`#pause [data-wahl="${art}"] button`)];
+    const zeigen = () => knoepfe.forEach(b => b.classList.toggle('an', b.dataset.wert === RUHE[art]));
+    knoepfe.forEach(b => b.onclick = () => { ruheSetzen(art, b.dataset.wert); zeigen(); });
+    zeigen();
+  }
+  { const z = document.querySelector('#pause [data-ton]');
+    if (z) tonZeile({ knopf: z.querySelector('[data-ton-aus]'), regler: z.querySelector('[data-ton-regler]'), zahl: z.querySelector('[data-ton-zahl]') }); }
+  $('#los').onclick = () => eingabe.fangen();
+  // Zurück ins Hauptmenü: Seite ohne ?direkt neu laden (Schalter wie ?webgl bleiben)
+  $('#zumMenue').onclick = () => { verlassenErlauben(); const q = new URLSearchParams(location.search); for (const k of ['direkt', 'ohnefang']) q.delete(k); location.search = q.toString().replace(/=(&|$)/g, '$1'); };
+  canvas.addEventListener('click', () => { if (!eingabe.gefangen) eingabe.fangen(); });
+  pause.addEventListener('click', e => { if (e.target === pause) eingabe.fangen(); });
+  eingabe.beiFang = (an, abgelehnt) => {
+    if (an) regler.umschalten(false);
+    pause.hidden = an || regler.offen;
+    if (abgelehnt) $('#los').textContent = 'Maus nicht gefangen, bitte noch einmal klicken';
+  };
+  // Maus-Zurück (browser_tasten.js) wie Esc: Regler zu und weiterspielen, aus der Pause zurück ins Spiel
+  zurueckHaken(() => {
+    if (regler.offen) { eingabe.fangen(); return true; }
+    if (!pause.hidden) { eingabe.fangen(); return true; }
+    return false;
+  });
+  // Regler-Tafel: Tab öffnet sie (Maus wird frei), Tab oder Klick ins Bild spielt weiter
+  addEventListener('keydown', e => {
+    if (e.code !== 'Tab') return;
+    e.preventDefault();
+    if (eingabe.gefangen) { regler.umschalten(true); eingabe.loesen(); if (Q.has('ohnefang')) { eingabe.gefangen = false; document.body.classList.remove('gefangen'); } }
+    else if (regler.offen) eingabe.fangen();
+  });
+
+  // ---------- Schleife ----------
+  // Fester Takt: Steuerung und Physik rechnen immer in Schritten von 1/60 s, egal wie viele Bilder der Bildschirm zeigt
+  // (gleiche Sprunghöhe und gleiches Tempo bei 30, 60 oder 144 Hz). Die Grafik zeigt Figur und Plattformen zwischen den
+  // letzten zwei Schritten, so bleibt es auch bei 144 Hz weich.
+  const DT = 1 / 60;
+  let vorher = performance.now(), rest = 0, tempo = 0;
+  let messStart = 0, messBilder = 0, messDauer = 0;
+  let aufT = 0, aufN = 0, aufRuhe = 0;
+  const fussAlt = steuerung.fuss.clone(), fussZ = new T.Vector3();
+  let figurY = steuerung.fuss.y;
+  for (const pl of plattformen) pl.pAlt = pl.p;
+
+  const schritt = dt => {
+    if (eingabe.gefangen) {
+      if (eingabe.neu('KeyT')) zumStart();
+      if (eingabe.neu('F3')) pruef.umschalten();
+    }
+    for (const pl of plattformen) { pl.pAlt = pl.p; pl.bild(dt); }
+    tempo = steuerung.bild(dt, eingabe.gefangen ? eingabe : LEER, kam, plattformen);
+    welt.timestep = dt;
+    welt.step();
+    steuerung.nachher();
+    if (steuerung.fuss.y < -30) zumStart();
+    lauf?.bild(dt, steuerung.fuss);
+    if (steuerung.ereignis === 'doppel') staub.ring(steuerung.fuss, { radius: 0.8, farbe: '#f3f3f3', dauer: 0.25, staerke: 0.18 });
+    if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 9 && steuerung.fallTempo <= 13) staub.ring(steuerung.fuss, { radius: Math.min(2.2, steuerung.fallTempo * 0.1) });
+    // Landung aus großer Höhe (ab 13 m/s, etwa 5 m): Druckring und Staub-Strahlen, Kamera sackt kurz ab
+    if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 13) {
+      const st = Math.min(1, (steuerung.fallTempo - 13) / 11);
+      druck.landung(steuerung.fuss, st); kam.stoss({ delle: 0.08 + 0.12 * st });
+    }
+    // Luft-Dash: Wind-Ring bleibt zurück, Sichtfeld kurz weiter, Figur kippt nach vorn
+    if (steuerung.ereignis === 'luftdash') {
+      const v = steuerung.luftDash; druck.dash(steuerung.fuss, { x: v.x, z: v.z }); kam.stoss({ sicht: 6 }); held.ruck = 0.24; bewTon.dash();
+    }
+    // Töne (gebaut): Fahrtwind, Absprung, Landung, Slide
+    bewTon.bild(dt, { tempo: Math.hypot(steuerung.v.x, steuerung.v.z), vy: steuerung.vy || 0, luft: !steuerung.amBoden, slide: !!steuerung.slide, boden: 'stein', laufen: W.laufen, rennen: W.rennen, an: eingabe.gefangen });
+    if (steuerung.ereignis === 'sprung' || steuerung.ereignis === 'doppel') bewTon.absprung(steuerung.ereignis === 'doppel');
+    if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 3) bewTon.landung(steuerung.fallTempo, 'stein');
+  };
+
+  grafik.r.setAnimationLoop(() => {
+    const jetzt = performance.now();
+    const dtEcht = Math.max(0.0001, (jetzt - vorher) / 1000);
+    vorher = jetzt;
+    // Automatische Prüfungen (nur mit ?ohnefang): Spielzeit mitzählen; mit festDt läuft je Aufruf genau ein Bild (für Filme)
+    const tg = window.__tg;
+    if (tg && tg.festDt) { if (!(tg.schritte > 0)) return; tg.schritte--; }
+    const dt = tg && tg.festDt ? tg.festDt : Math.min(dtEcht, 0.1);
+    if (tg) tg.zeit = (tg.zeit || 0) + dt;
+
+    if (eingabe.gefangen) { eingabe.rand(dtEcht); kam.maus(eingabe.dx, eingabe.dy, eingabe.rad); }
+    // Feste Schritte nachholen; neue Tasten gelten nur im ersten Schritt
+    rest += dt;
+    let ereignis = null;
+    while (rest >= DT - 1e-6) {
+      rest -= DT;
+      fussAlt.copy(steuerung.fuss);
+      schritt(DT);
+      if (steuerung.ereignis) ereignis = steuerung.ereignis;
+      eingabe.schrittEnde();
+      if (tg) tg.takt = (tg.takt || 0) + 1;
+    }
+    steuerung.ereignis = ereignis;   // was in den Schritten dieses Bildes geschah (für die Figur)
+    if (steuerung.versetzt) { steuerung.versetzt = false; fussAlt.copy(steuerung.fuss); figurY = steuerung.fuss.y; }
+    const alpha = Math.min(1, Math.max(0, rest / DT));
+    const fz = fussZ.lerpVectors(fussAlt, steuerung.fuss, alpha);
+    for (const pl of plattformen) pl.netz.position.set(pl.pAlt.x + (pl.p.x - pl.pAlt.x) * alpha, pl.pAlt.y + (pl.p.y - pl.pAlt.y) * alpha, pl.pAlt.z + (pl.p.z - pl.pAlt.z) * alpha);
+
+    // Die Figur folgt den Füßen; auf Stufen gleitet sie weich hoch statt zu springen
+    const dy = fz.y - figurY;
+    figurY = fz.y;
+    if (steuerung.amBoden && !steuerung.traeger && dy > 0 && dy < 0.5 && !steuerung.klettern && steuerung.senke < 0.01) figurY = fz.y - dy * Math.max(0, 1 - dt * 16);
+    held.huelle.position.set(fz.x, figurY - steuerung.senke, fz.z);
+    const steht = steuerung.amBoden && !steuerung.klettern && steuerung.tempoEcht < 0.3;
+    held.huelle.rotation.y = held.blickFuer(dt, steuerung.blick, steht);
+    held.bild(dt, { tempo: steuerung.tempoEcht, amBoden: steuerung.amBoden || steuerung.rutscht, rutscht: !!steuerung.rutschBild, steigt: steuerung.vy > 0, ereignis: steuerung.ereignis, fall: steuerung.fallTempo, rueck: steuerung.rueck || 0,
+      grund: { welt, ohne: kapsel.collider, fuss: fz }, klettert: !!steuerung.klettern });
+    staub.bild(dt); druck.bild(dt);
+    // Wind-Schweife: im Flug ab Lauftempo (voll bei Renntempo) und beim Luft-Dash
+    { const vh = Math.hypot(steuerung.v.x, steuerung.v.z), flug = !steuerung.amBoden && !steuerung.klettern;
+      const st = steuerung.luftDash ? 1 : flug ? Math.max(0, Math.min(1, (vh - W.laufen) / Math.max(1, W.rennen - W.laufen))) : 0;
+      windSchweif.bild(dt, st, kam.k, steuerung.fuss.y); }
+    kam.tempo = Math.hypot(steuerung.v.x, steuerung.v.z); kam.inLuft = !steuerung.amBoden;
+    kam.folgen(dt, fz);
+    wind.bild(dt, eingabe.gefangen ? Math.min(1, ((kam.tempoSicht || 0) + (kam.stossSicht || 0)) / 8) : 0);
+    grafik.sonneFolgen(fz);
+    grafik.bild();
+    const fangen = document.body.classList.contains('gefangen');
+    // Tastenliste: die ersten 25 s im Spiel, danach nur mit F3
+    if (fangen && tastenRest > 0) { tastenRest -= dtEcht; if (tastenRest <= 0) document.body.classList.remove('anfang'); }
+
+    pruef.bild(dtEcht, {
+      technik: grafik.backend, stufe: grafik.stufe + ((grafik.skala ?? 1) < 0.995 ? ` · Auflösung ${Math.round(grafik.skala * 100)} %` : ''),
+      aufrufe: grafik.r.info.render.drawCalls ?? grafik.r.info.render.calls ?? 0,
+      dreiecke: grafik.r.info.render.triangles ?? 0,
+      tempo, amBoden: steuerung.amBoden, sprung: steuerung.letzterSprung, hoehe: steuerung.fuss.y,
+    });
+    eingabe.bildEnde();
+
+    // Auflösung nachführen: alle 2 s die mittlere Bildrate prüfen (nur im Spiel)
+    if (eingabe.gefangen && dtEcht < 0.25) {
+      aufT += dtEcht; aufN++; aufRuhe -= dtEcht;
+      if (aufT >= 2) {
+        const fps = aufN / aufT, s = grafik.skala ?? 1;
+        if (fps < 40 && s > 0.55) { grafik.aufloesung(s - (fps < 28 ? 0.15 : 0.08)); aufRuhe = 4; }
+        else if (fps > 57 && s < 1 && aufRuhe <= 0) grafik.aufloesung(s + 0.05);
+        aufT = 0; aufN = 0;
+      }
+    }
+    // Grafikstufe automatisch: in den ersten Sekunden messen, bei zu wenig Bildern auf "leicht"
+    if (!eigeneStufe && eingabe.gefangen) {
+      if (!messStart) messStart = jetzt;
+      else if (jetzt - messStart > 1500) {
+        messBilder++; messDauer += dtEcht;
+        if (messDauer > 3) {
+          const fps = messBilder / messDauer;
+          if (fps < 42 && grafik.stufe !== 'leicht') { grafik.stufeSetzen('leicht'); stufeZeigen(); }
+          eigeneStufe = true;
+        }
+      }
+    }
+  });
+}
+
+const LEER = { taste: () => false, neu: () => false, los: () => false };
+
+start().catch(fehler);

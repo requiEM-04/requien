@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vaultline · Testgelände</title>
+  <meta name="theme-color" content="#1c1e21">
+  <link rel="stylesheet" href="css/stil.css?v=v0.1">
+  <script type="importmap">
+    { "imports": {
+      "drei": "./vendor/gpu/drei-gpu.js?v=r187",
+      "rapier": "./vendor/gpu/rapier.js?v=0.21.0"
+    } }
+  </script>
+</head>
+<body>
+  <!-- Hauptmenü: liegt über allem, bis „Start“ das Spiel lädt -->
+  <div id="hauptmenue" hidden>
+    <div class="kopf"><h1>Vaultline</h1><p class="unter">Testgelände</p></div>
+    <nav class="menue" aria-label="Hauptmenü">
+      <button class="punkt haupt" data-spiel>Start</button>
+      <button class="punkt" data-einstellungen>Einstellungen</button>
+    </nav>
+    <div class="tafel einstellungen" data-tafel="einstellungen" hidden>
+      <h2>Einstellungen</h2>
+      <div class="zeile"><span>Grafik</span><div class="wahl" data-wahl="grafik"><button data-wert="leicht">Leicht</button><button data-wert="mittel">Mittel</button><button data-wert="hoch">Hoch</button></div></div>
+      <div class="zeile"><span>Töne</span><div class="wahl laut" data-ton><button data-ton-aus>Aus</button><input class="tonregler" type="range" min="0" max="100" step="1" data-ton-regler aria-label="Lautstärke"><span class="laut-zahl" data-ton-zahl></span></div></div>
+      <div class="zeile"><span>Blitze</span><div class="wahl" data-wahl="blitze"><button data-wert="voll">Voll</button><button data-wert="gedaempft">Gedämpft</button></div></div>
+      <div class="zeile"><span>Wackeln</span><div class="wahl" data-wahl="wackeln"><button data-wert="voll">Voll</button><button data-wert="halb">Halb</button><button data-wert="aus">Aus</button></div></div>
+      <button class="knopf zurueck">Zurück</button>
+    </div>
+    <div class="fuss">Vaultline v0.1</div>
+  </div>
+
+  <canvas id="welt" aria-label="Testgelände"></canvas>
+  <div id="messwerte" aria-live="off"></div>
+  <div id="parkour" hidden></div>
+  <div id="tasten">WASD laufen · Umschalt rennen, in der Luft Dash · Leertaste springen, in der Luft noch einmal · C Slide · X gehen · Tab Regler · T zurück · Esc Maus frei · F3 Messwerte</div>
+
+  <div id="laden" class="tafel">
+    <h1>Vaultline</h1>
+    <p class="unter">Testgelände</p>
+    <div class="balken"><i id="ladeBalken"></i></div>
+    <p id="ladeText">Starte …</p>
+  </div>
+
+  <div id="pause" class="tafel" hidden>
+    <div class="pause-seite">
+      <h1>Testgelände</h1>
+      <p class="unter">Laufen, Springen, Slide, Luft-Dash und Parkour</p>
+      <nav class="pause-menue" aria-label="Pause">
+        <button id="los" class="knopf haupt">Weiter</button>
+        <button class="knopf" data-reiter="einstellungen">Einstellungen</button>
+        <button class="knopf" data-reiter="steuerung">Steuerung</button>
+        <button id="zumMenue" class="knopf">Hauptmenü</button>
+      </nav>
+    </div>
+    <div class="pause-tafel">
+      <section data-reiter-inhalt="einstellungen">
+        <h2>Einstellungen</h2>
+        <div class="zeile"><span>Grafik</span><div class="wahl" data-wahl="grafik"><button data-wert="leicht">Leicht</button><button data-wert="mittel">Mittel</button><button data-wert="hoch">Hoch</button></div></div>
+        <div class="zeile"><span>Töne</span><div class="wahl laut" data-ton><button data-ton-aus>Aus</button><input class="tonregler" type="range" min="0" max="100" step="1" data-ton-regler aria-label="Lautstärke"><span class="laut-zahl" data-ton-zahl></span></div></div>
+        <div class="zeile"><span>Blitze</span><div class="wahl" data-wahl="blitze"><button data-wert="voll">Voll</button><button data-wert="gedaempft">Gedämpft</button></div></div>
+        <div class="zeile"><span>Wackeln</span><div class="wahl" data-wahl="wackeln"><button data-wert="voll">Voll</button><button data-wert="halb">Halb</button><button data-wert="aus">Aus</button></div></div>
+        <p class="klein" id="technik"></p>
+      </section>
+      <section data-reiter-inhalt="steuerung" hidden>
+        <h2>Steuerung</h2>
+        <dl class="liste">
+          <dt>WASD</dt><dd>laufen</dd>
+          <dt>Umschalt</dt><dd>rennen (halten), in der Luft drücken: Luft-Dash nach vorn, einmal je Sprung</dd>
+          <dt>Leertaste</dt><dd>springen (kurz tippen: kleiner Sprung), in der Luft noch einmal: Doppelsprung</dd>
+          <dt>C</dt><dd>Slide nach vorn (aus dem Lauf), Sprung aus dem Slide nimmt den Schwung mit</dd>
+          <dt>X</dt><dd>gehen ein und aus</dd>
+          <dt>Maus</dt><dd>Kamera drehen, Mausrad: näher oder weiter weg</dd>
+          <dt>Tab</dt><dd>Regler: Tempo, Sprung, Kamera einstellen</dd>
+          <dt>T</dt><dd>zum letzten Kontrollpunkt, sonst zum Start</dd>
+          <dt>Esc</dt><dd>Maus wieder frei (Pause)</dd>
+          <dt>F3</dt><dd>Messwerte ein und aus</dd>
+        </dl>
+      </section>
+    </div>
+  </div>
+
+  <div id="fehler" class="tafel" hidden>
+    <h1>Das hat nicht geklappt</h1>
+    <p id="fehlerText"></p>
+    <p class="klein">Ein Bildschirmfoto davon hilft beim Beheben.</p>
+  </div>
+
+  <script type="module" src="js/einstieg.js?v=v0.1"></script>
+  <script type="module" src="js/ui_pause.js?v=v0.1"></script>
+</body>
+</html>
