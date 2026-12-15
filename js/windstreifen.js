@@ -1,7 +1,7 @@
 // Wind-Streifen am Bildrand beim Rennen und im Flug (Bewegung nach Reel 192, Rückmeldung 10.12.).
 // Spitze Keile in Weiß/Eisblau (farben.js, Stil-Blatt 5) ziehen vom Rand nach außen, nie in der Bildmitte. Stärke 0…1 kommt von der Kamera
 // (tempoSicht: hängt schon am Wackel-Regler und ist beim Zielen 0). Eigene 2D-Ebene über dem Spiel, halbe Auflösung.
-import { FARBEN, rgba } from './farben.js?v=v0.6';
+import { FARBEN, rgba } from './farben.js?v=v0.7';
 
 export class Windstreifen {
   constructor() {

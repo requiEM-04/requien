@@ -8,11 +8,11 @@
 // - Blickführung: alle Strahlen zeigen zum Fluchtpunkt (Bildmitte), die inneren 42 % bleiben leer.
 // - Barrierefreiheit: Stärke × Wackel-Regler (Halb = halb, Aus = nichts). Keine Helligkeitssprünge über das ganze Bild,
 //   Deckkraft höchstens 0,55 (Blitze gedämpft: 0,3), damit der 12er-Takt nie als Lichtblitz wirkt.
-import { FARBEN, rgba } from './farben.js?v=v0.6';
-import { RUHE } from './ruhe.js?v=v0.6';
+import { FARBEN, rgba } from './farben.js?v=v0.7';
+import { RUHE } from './ruhe.js?v=v0.7';
 
 const TAKT = 1 / 12;
-const AB = 11, VOLL = 18;           // m/s: Strahlen beginnen, volle Stärke
+const AB = 11, VOLL = 20;           // m/s: Strahlen beginnen, volle Stärke
 const UNSCHAERFE_AB = 13;           // m/s: Rand-Unschärfe beginnt
 const INNEN = 0.42;                 // freier Kreis in der Mitte (Anteil der halben Bilddiagonale)
 
@@ -48,14 +48,14 @@ export class Tempolinien {
     this.t = 0; this.leer = false;
     g.clearRect(0, 0, w, h);
     const mx = w / 2, my = h / 2, R = Math.hypot(mx, my);
-    const n = Math.round(6 + 34 * this.st);
+    const n = Math.round(8 + 44 * this.st);
     const deck = (RUHE.sanft ? 0.3 : 0.55) * Math.min(1, 0.35 + this.st);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
       // außen am Rand (über das Bild hinaus), Spitze zeigt nach innen; Länge wächst mit der Stärke
       const aussen = R * 1.02, spitze = R * (1 - (0.18 + Math.random() * 0.4) * (0.4 + 0.6 * this.st));
       const innen = Math.max(R * INNEN, spitze);
-      const breite = (2 + Math.random() * 5) * (0.6 + 0.6 * this.st);
+      const breite = (2 + Math.random() * 6) * (0.6 + 0.7 * this.st);
       const nx = -sa, ny = ca;
       const keil = (b, r0) => {
         g.beginPath();

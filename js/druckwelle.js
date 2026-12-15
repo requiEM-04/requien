@@ -92,6 +92,13 @@ export class Druckwelle {
     this._neu(m, 0.24, u => { m.scale.setScalar(0.35 + 1.5 * (1 - (1 - u) ** 3)); m.material.opacity = Math.min(1, k * 0.3 * (1 - u) ** 1.7); });
   }
 
+  // Seil greift: kleiner Ring am Anker, zur Kamera gedreht, springt auf und verweht (zeigt, wo das Seil hält)
+  anker(p, kamPos) {
+    const m = this._hole('ring'), k = this.staerke;
+    m.position.copy(p); m.lookAt(kamPos); m.rotateZ(Math.random() * Math.PI * 2);
+    this._neu(m, 0.32, u => { m.scale.setScalar(0.25 + 1.9 * (1 - (1 - u) ** 3)); m.material.opacity = Math.min(1, k * 0.45 * (1 - u) ** 1.5); });
+  }
+
   bild(dt) {
     for (const e of this.liste) {
       e.t += dt;
