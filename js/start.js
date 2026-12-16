@@ -87,11 +87,18 @@ async function start() {
   const { START, START_BLICK } = KARTE;
   const { plattformen, parkour, anker = [], laufwaende = [], schienen = [], sammel = [] } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
   const nacht = !!KARTE.NACHT;
+  // Pause-Tafel und Fenstertitel nach der gewählten Karte (vorher stand überall „Testgelände“, auch im Viertel)
+  { const name = KARTE.NAME || { hochhaus: 'Hochhäuser', test: 'Testgelände' }[KARTE_NAME] || 'Vaultline';
+    const h = document.querySelector('#pause .pause-seite h1'); if (h) h.textContent = name;
+    if (sammel.length) { const u = document.querySelector('#pause .pause-seite .unter'); if (u) u.textContent = 'Laufen, Springen, Slide, Luft-Dash, Wurfhaken, Wandlauf, Gleiten und Gold sammeln'; }
+    document.title = 'Vaultline · ' + name; canvas.setAttribute('aria-label', name); }
   document.body.classList.toggle('nacht', nacht);
 
   fortschritt(0.45, 'Figur …');
   const held = await new Held().laden(loader, 'mann', { groesse: 0.9 });
-  if (nacht) { const m = toon('figur'); held.innen.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = true; o.receiveShadow = true; } }); }
+  // Spielvideo 16.12.: vor dunklen Wänden (Schattenseite, Wandlauf) verschwand die Figur fast ganz; ein leichtes Eigenleuchten
+  // in ihrer Schattenfarbe hält das Ultramarin vom Violett der Häuser ab, ohne den Toon-Look zu glätten
+  if (nacht) { const m = toon('figur', { leucht: 0.9 }); held.innen.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = true; o.receiveShadow = true; } }); }
   else puppeFaerben(held);
   grafik.szene.add(held.huelle);
 
@@ -293,7 +300,9 @@ async function start() {
     if (steuerung.amBoden && !steuerung.traeger && dy > 0 && dy < 0.5 && !steuerung.klettern && steuerung.senke < 0.01) figurY = fz.y - dy * Math.max(0, 1 - dt * 16);
     held.huelle.position.set(fz.x, figurY - steuerung.senke, fz.z);
     const steht = steuerung.amBoden && !steuerung.klettern && steuerung.tempoEcht < 0.3;
-    held.huelle.rotation.y = held.blickFuer(dt, steuerung.blick, steht);
+    // Spielvideo 16.12.: nur .y zu setzen ließ die Wandlauf-Neigung (rotateZ unten) von Bild zu Bild stehen und aufaddieren;
+    // nach einem Wandlauf hing die Figur gekippt bis kopfüber (Körper im Dach, „Figur im Boden“). Jedes Bild ganz neu setzen.
+    held.huelle.rotation.set(0, held.blickFuer(dt, steuerung.blick, steht), 0);
     // Wandlauf: Figur läuft (Gang-Clip) und kippt mit dem Kopf von der Wand weg (bis 28°); Gleiten: Rutsch-Haltung auf der Schiene
     const wandZiel = steuerung.wand ? -steuerung.wand.dir * Math.sign(steuerung.wand.w.n.x * steuerung.wand.w.t.z - steuerung.wand.w.n.z * steuerung.wand.w.t.x) * 0.49 : 0;
     wandNeig += (wandZiel - wandNeig) * Math.min(1, dt * 12);

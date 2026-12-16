@@ -84,6 +84,10 @@ if (soll('nord')) {
   await los(); await bilder(10);
   const z = await st();
   pruef(wand && z.boden && z.z < -22 && Math.abs(z.y - 30) < 0.5, `Wandlauf über die Lücke auf A (Wand ${wand}, landet bei z ${z.z.toFixed(1)}, Höhe ${z.y.toFixed(1)})`);
+  // Spielvideo 16.12.: nach dem Wandlauf blieb die Figur gekippt (auf dem Kopf, Körper im Dach). Nach der Landung muss sie aufrecht stehen
+  await bilder(30);
+  const auf = await p.evaluate(() => { const h = __tg.held.huelle; h.updateMatrixWorld(true); return { y: h.up.clone().set(0, 1, 0).applyQuaternion(h.quaternion).y, x: h.rotation.x, z: h.rotation.z }; });
+  pruef(auf.y > 0.995, `Figur nach dem Wandlauf aufrecht (Hochachse ${auf.y.toFixed(3)}, Kippung x ${auf.x.toFixed(2)} z ${auf.z.toFixed(2)})`);
 }
 
 // ---------- Wand-Gasse Süd: S → Gasse → P ----------

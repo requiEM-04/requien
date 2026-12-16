@@ -134,6 +134,19 @@ export class Verfolger {
     if (sofort || erlaubt < this.abstand) this.abstand = erlaubt;
     else this.abstand += (erlaubt - this.abstand) * Math.min(1, dt * 5);
     this.k.position.copy(s).addScaledVector(rueck, this.abstand);
+    // Spielvideo 16.12.: geprüft war nur der Weg Schulterpunkt → Kamera. Stand die Figur an einer Kante oder neben einem Block,
+    // lag der Block zwischen Figur und Kamera und füllte das ganze Bild. Darum auch Brust → Kamera prüfen und davor rücken.
+    // (Startet der Strahl in einem Körper, Treffer bei 0: dann nicht verschieben.)
+    { const brust = this._b.set(fuss.x, fuss.y + 1.2, fuss.z), zu = this._a.subVectors(this.k.position, brust), l = zu.length();
+      if (l > 0.5) {
+        zu.divideScalar(l);
+        const frei3 = freieStrecke(this.welt, brust, zu, l + 0.25, this.ohne);
+        if (frei3 > 0.05 && frei3 - 0.25 < l) {
+          const neu = Math.max(0.3, frei3 - 0.25);
+          this.k.position.copy(brust).addScaledVector(zu, neu);
+          this.abstand = Math.min(this.abstand, Math.max(0.35, this.abstand - (l - neu)));
+        }
+      } }
     this.k.position.y += (this.delle || 0) * ruhe;
     // Mitneigen (Reel 192): beim schnellen Kurvenlauf und im Flug neigt sich das Bild leicht in die Kurve, höchstens 2,5°;
     // folgt dem Wackel-Regler, nicht beim Zielen
