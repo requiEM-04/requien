@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Vaultline · Testgelände</title>
-  <meta name="theme-color" content="#1c1e21">
-  <link rel="stylesheet" href="css/stil.css?v=v0.8">
+  <title>Vaultline</title>
+  <meta name="theme-color" content="#070B22">
+  <link rel="stylesheet" href="css/stil.css?v=v0.9">
+  <link rel="stylesheet" href="css/menue.css?v=v0.9">
   <script type="importmap">
     { "imports": {
       "drei": "./vendor/gpu/drei-gpu.js?v=r187",
@@ -14,24 +15,28 @@
   </script>
 </head>
 <body>
-  <!-- Hauptmenü: liegt über allem, bis „Start“ das Spiel lädt -->
+  <!-- Kulisse: gezeichnete Turm-Stadt bei Nacht hinter Hauptmenü und Ladebildschirm (kulisse.js) -->
+  <canvas id="kulisse" aria-hidden="true"></canvas>
+
+  <!-- Hauptmenü: liegt über allem, bis „Spielen“ das Spiel lädt -->
   <div id="hauptmenue" hidden>
-    <div class="kopf"><h1>Vaultline</h1><p class="unter">Glockenhof</p></div>
+    <div class="marke"><svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path class="bahn" d="M6 30 Q32 64 58 30"/><path class="v" d="M10 12h11l11 30 11-30h11L38 56H26z"/><circle class="ring" cx="32" cy="9" r="5"/><path class="seil" d="M32 14v12"/></svg><h1>Vaultline</h1><p class="unter">Glockenhof bei Nacht</p></div>
     <nav class="menue" aria-label="Hauptmenü">
-      <button class="punkt haupt" data-spiel>Start</button>
-      <button class="punkt" data-spiel="hochhaus">Hochhäuser</button>
-      <button class="punkt" data-spiel="test">Testgelände</button>
-      <button class="punkt" data-einstellungen>Einstellungen</button>
+      <button class="punkt" data-spiel><span class="raute l"></span>Spielen<span class="raute r"></span></button>
+      <div class="trenner"></div>
+      <button class="punkt" data-spiel="hochhaus"><span class="raute l"></span>Hochhäuser<span class="raute r"></span></button>
+      <button class="punkt" data-spiel="test"><span class="raute l"></span>Testgelände<span class="raute r"></span></button>
+      <button class="punkt" data-einstellungen><span class="raute l"></span>Einstellungen<span class="raute r"></span></button>
     </nav>
-    <div class="tafel einstellungen" data-tafel="einstellungen" hidden>
+    <div class="glas einstellungen" data-tafel="einstellungen" hidden>
       <h2>Einstellungen</h2>
       <div class="zeile"><span>Grafik</span><div class="wahl" data-wahl="grafik"><button data-wert="leicht">Leicht</button><button data-wert="mittel">Mittel</button><button data-wert="hoch">Hoch</button></div></div>
       <div class="zeile"><span>Töne</span><div class="wahl laut" data-ton><button data-ton-aus>Aus</button><input class="tonregler" type="range" min="0" max="100" step="1" data-ton-regler aria-label="Lautstärke"><span class="laut-zahl" data-ton-zahl></span></div></div>
       <div class="zeile"><span>Blitze</span><div class="wahl" data-wahl="blitze"><button data-wert="voll">Voll</button><button data-wert="gedaempft">Gedämpft</button></div></div>
       <div class="zeile"><span>Wackeln</span><div class="wahl" data-wahl="wackeln"><button data-wert="voll">Voll</button><button data-wert="halb">Halb</button><button data-wert="aus">Aus</button></div></div>
-      <button class="knopf zurueck">Zurück</button>
+      <button class="zurueck">Zurück</button>
     </div>
-    <div class="fuss">Vaultline v0.8</div>
+    <div class="fuss">Vaultline · v0.9 · Prototyp</div>
   </div>
 
   <canvas id="welt" aria-label="Testgelände"></canvas>
@@ -41,11 +46,19 @@
   <div id="tempo" aria-live="off"><b>0,0</b><span>m/s</span><div class="balken"><i></i></div><small>Bestwert 0,0 m/s</small></div>
   <div id="tasten">WASD laufen · Umschalt rennen, in der Luft Dash · Leertaste springen, in der Luft noch einmal · C Slide (gehalten: Slide beim Landen) · E oder rechte Maus halten: Wurfhaken · an orangen Wänden: Wandlauf · auf Schienen: Gleiten · X gehen · Tab Regler · T zurück · Esc Maus frei · F3 Messwerte · B Bestwert zurück</div>
 
+  <!-- Laden: Schriftzug, Band, Tafel mit Balken und wechselnde Tipps unten, über der Kulisse -->
   <div id="laden" class="tafel">
-    <h1>Vaultline</h1>
-    <p class="unter">Testgelände</p>
-    <div class="balken"><i id="ladeBalken"></i></div>
-    <p id="ladeText">Starte …</p>
+    <div class="mitte">
+      <div class="marke"><svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path class="bahn" d="M6 30 Q32 64 58 30"/><path class="v" d="M10 12h11l11 30 11-30h11L38 56H26z"/><circle class="ring" cx="32" cy="9" r="5"/><path class="seil" d="M32 14v12"/></svg><h1>Vaultline</h1></div>
+      <div class="band"><span>Schwingen · Laufen · Erkunden</span></div>
+      <div class="lade-tafel">
+        <div class="lade-zeile"><span id="ladeText">Starte …</span><b id="ladeProzent">0 %</b></div>
+        <div class="balken"><i id="ladeBalken"></i></div>
+        <p id="ladeHinweis" hidden>Dauert länger als sonst. <button type="button" id="ladeNeu">Neu laden</button></p>
+      </div>
+    </div>
+    <div class="tipp" id="ladeTipp" aria-live="off"></div>
+    <div class="fuss">Vaultline · v0.9 · Prototyp</div>
   </div>
 
   <div id="pause" class="tafel" hidden>
@@ -96,7 +109,7 @@
     <p class="klein">Ein Bildschirmfoto davon hilft beim Beheben.</p>
   </div>
 
-  <script type="module" src="js/einstieg.js?v=v0.8"></script>
-  <script type="module" src="js/ui_pause.js?v=v0.8"></script>
+  <script type="module" src="js/einstieg.js?v=v0.9"></script>
+  <script type="module" src="js/ui_pause.js?v=v0.9"></script>
 </body>
 </html>

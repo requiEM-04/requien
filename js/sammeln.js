@@ -2,7 +2,7 @@
 // Lichtstrahl nach oben sichtbar. Einsammeln im Vorbeilaufen, Zähler oben links, Fortschritt bleibt im Browser gespeichert
 // (vaultline.sammel.<karte>). Beim Einsammeln: kurzer goldener Ring, der aufgeht (gezeichnet, 12 Bilder/s), und ein heller Ton.
 import * as T from 'drei';
-import { PALETTE, FARBEN } from './farben.js?v=v0.8';
+import { PALETTE, FARBEN } from './farben.js?v=v0.9';
 
 const RADIUS = 1.5;     // Abstand Brustmitte → Splitter, ab dem er eingesammelt wird
 const FPS = 12;
