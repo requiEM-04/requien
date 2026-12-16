@@ -1,0 +1,174 @@
+/* Vaultline v0.9: Hauptmenü und Ladebildschirm über der Kulisse (kulisse.js), Stil-Blatt „Turm-Stadt bei Nacht“.
+   Oberfläche: Grund #15132B, Schrift #F4EFE6, Akzent Signalorange. Keine runden Ecken, sondern 45°-Fasen (clip-path).
+   Ruhige Punkte leuchten im Mondlicht, „Spielen“ und alles Laufende in Signalorange. Gold bleibt den Sammelsachen. */
+
+:root {
+  --ui-grund: #15132B; --ui-schrift: #F4EFE6; --ui-leise: rgba(244, 239, 230, .62);
+  --signal: #FF7A1A; --signal-hell: #FFA352; --signal-tief: #B3401A;
+  --mond: #E6ECFF; --mondlicht: #B8C8FF; --tief: #070B22; --figur-tief: #161C58;
+  --fase: polygon(var(--f) 0, calc(100% - var(--f)) 0, 100% var(--f), 100% calc(100% - var(--f)), calc(100% - var(--f)) 100%, var(--f) 100%, 0 calc(100% - var(--f)), 0 var(--f));
+}
+
+/* ---------- Kulisse ---------- */
+#kulisse { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 9; display: block; background: var(--tief); transition: opacity .7s ease; }
+#kulisse.weg { opacity: 0; pointer-events: none; }
+html:has(#kulisse:not(.weg)) { background: var(--tief); }
+
+/* ---------- Zeichen und Schriftzug (Menü und Laden) ---------- */
+.marke { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.marke .zeichen { width: clamp(40px, 4.4vw, 64px); height: auto; margin-bottom: .55rem; overflow: visible;
+  filter: drop-shadow(0 4px 0 var(--figur-tief)) drop-shadow(0 0 16px rgba(184, 200, 255, .35)); }
+.zeichen .v { fill: var(--ui-schrift); }
+.zeichen .bahn { fill: none; stroke: var(--signal); stroke-width: 4; stroke-linecap: square; }
+.zeichen .ring { fill: none; stroke: var(--signal); stroke-width: 3; }
+.zeichen .seil { stroke: var(--signal-hell); stroke-width: 2; }
+.marke h1 { margin: 0; font: 600 clamp(34px, min(5.2vw, 9vh), 76px)/1 var(--schrift); letter-spacing: .12em; text-transform: uppercase; color: var(--ui-schrift);
+  transform: skewX(-8deg); padding-left: .12em;
+  text-shadow: 3px 0 0 var(--figur-tief), -3px 0 0 var(--figur-tief), 0 3px 0 var(--figur-tief), 0 -3px 0 var(--figur-tief),
+    3px 3px 0 var(--figur-tief), -3px 3px 0 var(--figur-tief), 3px -3px 0 var(--figur-tief), -3px -3px 0 var(--figur-tief),
+    0 8px 0 #2A2848, 5px 11px 0 var(--tief), 0 0 42px rgba(184, 200, 255, .35); }
+.marke h1::first-letter { color: var(--signal-hell); }
+.marke .unter { margin: .9rem 0 0; font: 600 12px/1 var(--schrift); letter-spacing: .32em; text-transform: uppercase; color: var(--mondlicht); opacity: .85; text-shadow: 0 1px 8px rgba(7, 11, 34, .9); }
+
+/* ---------- Hauptmenü ---------- */
+#hauptmenue { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  width: min(26rem, 92vw); left: max(2vw, calc(21.5vw - 13rem)); right: auto; gap: 0; color: var(--ui-schrift); }
+#hauptmenue[hidden] { display: none; }
+/* Abdunklung zum Rand, damit Schrift vor jeder Stelle der Kulisse steht */
+#hauptmenue::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 24% 44% at 21.5vw 52%, rgba(7, 11, 34, .62), transparent 100%), radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(7, 11, 34, .5)); }
+#hauptmenue .marke { margin-bottom: 2.4rem; opacity: 0; transform: translateY(-8px); transition: opacity .9s ease, transform .9s ease; }
+body.menue-da #hauptmenue .marke { opacity: 1; transform: none; }
+
+#hauptmenue .menue { display: flex; flex-direction: column; align-items: stretch; gap: .45rem; width: min(17rem, 80vw); }
+#hauptmenue .menue .punkt {
+  --f: 8px; position: relative; display: block; width: 100%; padding: .8rem 2.4rem; text-align: center; cursor: pointer;
+  font: 600 clamp(14px, 1.1vw, 19px)/1 var(--schrift); letter-spacing: .2em; text-transform: uppercase;
+  color: rgba(244, 239, 230, .8); background: transparent; border: 0; text-shadow: 0 1px 8px rgba(7, 11, 34, .95);
+  opacity: 0; transform: translateY(6px); transition: opacity .6s ease, transform .6s ease, color .2s ease;
+}
+/* Rahmen mit Fasen, erscheint beim Darüberfahren */
+#hauptmenue .menue .punkt::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; clip-path: var(--fase);
+  background: linear-gradient(90deg, rgba(21, 19, 43, .2), rgba(21, 19, 43, .78) 18%, rgba(21, 19, 43, .78) 82%, rgba(21, 19, 43, .2));
+  box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .32); opacity: 0; transition: opacity .2s ease; }
+/* Lichtstrich, wächst von der Mitte aus */
+#hauptmenue .menue .punkt::after { content: ""; position: absolute; left: 50%; right: 50%; bottom: 0; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--mondlicht) 30%, #fff 50%, var(--mondlicht) 70%, transparent);
+  box-shadow: 0 0 10px 1px rgba(184, 200, 255, .5); opacity: 0; transition: left .3s cubic-bezier(.2, .8, .2, 1), right .3s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+#hauptmenue .menue .punkt .raute { position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: var(--mondlicht);
+  transform: rotate(45deg) scale(.3); opacity: 0; transition: opacity .2s, transform .25s; }
+#hauptmenue .menue .punkt .raute.l { left: .95rem; }
+#hauptmenue .menue .punkt .raute.r { right: .95rem; }
+#hauptmenue .menue .punkt:hover, #hauptmenue .menue .punkt:focus-visible { color: #fff; outline: none; }
+#hauptmenue .menue .punkt:hover::before, #hauptmenue .menue .punkt:focus-visible::before { opacity: 1; }
+#hauptmenue .menue .punkt:hover::after, #hauptmenue .menue .punkt:focus-visible::after { left: 8%; right: 8%; opacity: 1; }
+#hauptmenue .menue .punkt:hover .raute, #hauptmenue .menue .punkt:focus-visible .raute { opacity: 1; transform: rotate(45deg) scale(1); }
+/* „Spielen“: größer, Signalorange */
+#hauptmenue .menue .punkt[data-spiel=""] { font-size: clamp(17px, 1.4vw, 24px); color: var(--ui-schrift); padding-top: 1rem; padding-bottom: 1rem; }
+#hauptmenue .menue .punkt[data-spiel=""]:hover, #hauptmenue .menue .punkt[data-spiel=""]:focus-visible { color: var(--signal-hell); }
+#hauptmenue .menue .punkt[data-spiel=""]::before { box-shadow: inset 0 0 0 1px rgba(255, 122, 26, .7); background: linear-gradient(90deg, rgba(179, 64, 26, .12), rgba(21, 19, 43, .82) 18%, rgba(21, 19, 43, .82) 82%, rgba(179, 64, 26, .12)); }
+#hauptmenue .menue .punkt[data-spiel=""]::after { background: linear-gradient(90deg, transparent, var(--signal) 30%, #FFE3B0 50%, var(--signal) 70%, transparent); box-shadow: 0 0 12px 1px rgba(255, 122, 26, .75); }
+#hauptmenue .menue .punkt[data-spiel=""] .raute { background: var(--signal); }
+#hauptmenue .menue .trenner { height: 1px; margin: .3rem 2.4rem; background: linear-gradient(90deg, transparent, rgba(184, 200, 255, .35), transparent); opacity: 0; transition: opacity .8s; }
+body.menue-da #hauptmenue .menue .punkt { opacity: 1; transform: none; }
+body.menue-da #hauptmenue .menue .trenner { opacity: 1; }
+body.menue-da #hauptmenue .menue > :nth-child(1) { transition-delay: .15s; }
+body.menue-da #hauptmenue .menue > :nth-child(3) { transition-delay: .23s; }
+body.menue-da #hauptmenue .menue > :nth-child(4) { transition-delay: .31s; }
+body.menue-da #hauptmenue .menue > :nth-child(5) { transition-delay: .39s; }
+body.menue-da #hauptmenue .menue .punkt:hover { transition-delay: 0s; }
+/* Aufbruch: „Spielen“ gedrückt, das Menü weicht, die Kulisse rückt näher (kulisse.js) */
+body.aufbruch #hauptmenue :is(.menue .punkt, .menue .trenner, .marke, .fuss) { opacity: 0 !important; transition: opacity .35s ease !important; transition-delay: 0s !important; }
+
+#hauptmenue .fuss { position: fixed; left: 18px; bottom: 14px; font: 400 11px/1.3 var(--schrift); letter-spacing: .08em; color: var(--ui-leise); opacity: 0; transition: opacity 1.2s; }
+body.menue-da #hauptmenue .fuss { opacity: .85; }
+body.einstellungen-offen #hauptmenue .menue { display: none; }
+
+/* ---------- Glastafel (Einstellungen) ---------- */
+.glas { --f: 12px; position: relative; padding: 1.3rem 1.5rem 1.1rem; clip-path: var(--fase);
+  background: linear-gradient(180deg, rgba(21, 19, 43, .74), rgba(14, 15, 42, .62));
+  -webkit-backdrop-filter: blur(10px) saturate(1.1); backdrop-filter: blur(10px) saturate(1.1);
+  box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .16), inset 0 0 30px rgba(7, 11, 34, .4); }
+/* Lichtlinie oben in Signalorange, klingt zu den Ecken aus */
+.glas::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 122, 26, .5) 22%, var(--signal-hell) 50%, rgba(255, 122, 26, .5) 78%, transparent); }
+/* Winkel in den Ecken (Mondlicht), innen an den Fasen */
+.glas::after { content: ""; position: absolute; inset: 6px; pointer-events: none; --w: rgba(184, 200, 255, .45);
+  background:
+    linear-gradient(var(--w), var(--w)) 10px 0 / 12px 1px no-repeat, linear-gradient(var(--w), var(--w)) 0 10px / 1px 12px no-repeat,
+    linear-gradient(var(--w), var(--w)) calc(100% - 10px) 0 / 12px 1px no-repeat, linear-gradient(var(--w), var(--w)) 100% 10px / 1px 12px no-repeat,
+    linear-gradient(var(--w), var(--w)) 10px 100% / 12px 1px no-repeat, linear-gradient(var(--w), var(--w)) 0 calc(100% - 10px) / 1px 12px no-repeat,
+    linear-gradient(var(--w), var(--w)) calc(100% - 10px) 100% / 12px 1px no-repeat, linear-gradient(var(--w), var(--w)) 100% calc(100% - 10px) / 1px 12px no-repeat; }
+.glas h2 { display: flex; align-items: center; justify-content: center; gap: .8rem; margin: 0 0 1rem; font: 600 14px/1 var(--schrift); letter-spacing: .26em; text-transform: uppercase; color: var(--ui-schrift); }
+.glas h2::before, .glas h2::after { content: ""; flex: 0 1 3.2rem; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 163, 82, .75)); }
+.glas h2::after { transform: scaleX(-1); }
+#hauptmenue .einstellungen { width: min(30rem, 92vw); }
+#hauptmenue .einstellungen .zeile { margin: .65rem 0; }
+#hauptmenue .einstellungen .zeile > span { font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: rgba(244, 239, 230, .85); }
+#hauptmenue .wahl button { --f: 5px; clip-path: var(--fase); border: 0; box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .25); background: rgba(7, 11, 34, .35); color: var(--ui-leise); font-size: 13px; letter-spacing: .06em; }
+#hauptmenue .wahl button:hover:not(:disabled), #hauptmenue .wahl button:focus-visible { color: var(--ui-schrift); box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .6); }
+#hauptmenue .wahl button.an, #hauptmenue .wahl button.an:hover:not(:disabled) { color: var(--signal-hell); background: rgba(255, 122, 26, .14); box-shadow: inset 0 0 0 1px var(--signal); }
+#hauptmenue .tonregler { accent-color: var(--signal); }
+#hauptmenue .einstellungen .zurueck { --f: 7px; display: block; margin: 1.1rem auto 0; padding: .6rem 1.8rem; cursor: pointer; clip-path: var(--fase);
+  font: 600 13px/1 var(--schrift); letter-spacing: .22em; text-transform: uppercase; color: rgba(244, 239, 230, .85); background: transparent; border: 0; }
+#hauptmenue .einstellungen .zurueck:hover, #hauptmenue .einstellungen .zurueck:focus-visible { color: #fff; outline: none; box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .55); background: rgba(21, 19, 43, .6); }
+
+/* Handy hochkant: alles mittig */
+@media (max-aspect-ratio: 17/20) {
+  #hauptmenue { left: 4vw; width: 92vw; }
+  #hauptmenue::before { background: radial-gradient(ellipse 90% 60% at 50% 50%, rgba(7, 11, 34, .55), transparent 75%); }
+  #hauptmenue .menue { width: min(19rem, 86vw); }
+}
+/* Handy quer: dichter */
+@media (orientation: landscape) and (max-height: 560px) {
+  #hauptmenue .marke { margin-bottom: 1rem; }
+  #hauptmenue .marke .zeichen { display: none; }
+  #hauptmenue .menue { gap: .1rem; }
+  #hauptmenue .menue .punkt { padding-top: .55rem; padding-bottom: .55rem; }
+  #hauptmenue .einstellungen { padding: .8rem 1.1rem .7rem; }
+  #hauptmenue .einstellungen .zeile { margin: .35rem 0; }
+}
+
+/* ---------- Ladebildschirm ---------- */
+#laden { position: fixed; inset: 0; z-index: 10; display: block; background: transparent; color: var(--ui-schrift); overflow: hidden; }
+#laden::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 36% 30% at 50% 32%, rgba(7, 11, 34, .45), transparent 100%), radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(7, 11, 34, .6)); }
+#laden .mitte { position: absolute; left: 0; right: 0; top: 0; height: 60%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2vh, 18px); padding: 0 16px; }
+#laden .marke h1 { font-size: clamp(34px, min(8vw, 12vh), 104px); }
+#laden .marke .zeichen { width: clamp(44px, 5.4vw, 78px); animation: zeichenSchwung 3.2s ease-in-out infinite; transform-origin: 50% 14%; }
+@keyframes zeichenSchwung { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+#laden .band span { --f: 6px; display: inline-block; clip-path: var(--fase); padding: 7px 18px 6px; background: var(--signal); color: var(--ui-grund);
+  font: 600 clamp(10px, 1vw, 12px)/1 var(--schrift); letter-spacing: .3em; text-transform: uppercase; box-shadow: inset 0 -2px 0 var(--signal-tief); }
+#laden .lade-tafel { --f: 10px; margin-top: clamp(6px, 2vh, 18px); width: min(460px, 86vw); padding: 13px 16px 15px; clip-path: var(--fase);
+  background: rgba(21, 19, 43, .84); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  box-shadow: inset 0 0 0 1px rgba(255, 163, 82, .3), inset 0 0 26px rgba(7, 11, 34, .5); display: flex; flex-direction: column; gap: 10px; }
+#laden .lade-zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font: 600 12px/1 var(--schrift); letter-spacing: .18em; text-transform: uppercase; }
+#ladeText { margin: 0; color: var(--ui-schrift); font-size: inherit; }
+#ladeProzent { font: 600 13px/1 var(--mono); color: var(--signal-hell); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+#laden .balken { --f: 4px; position: relative; width: 100%; height: 14px; clip-path: var(--fase); background: #0E0F2A; box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .18); }
+#laden .balken i { position: absolute; left: 0; top: 0; bottom: 0; width: 2%; display: block; transition: width .35s ease;
+  background: linear-gradient(#FFE3B0, var(--signal-hell) 30%, var(--signal) 62%, var(--signal-tief)); box-shadow: 0 0 12px rgba(255, 122, 26, .8); }
+/* Lichtkante oben und Teilstriche (10 Abschnitte) */
+#laden .balken::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 2px; z-index: 1; background: rgba(255, 255, 255, .22); }
+#laden .balken::after { content: ""; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgba(14, 15, 42, .85) calc(10% - 2px) 10%); }
+/* läuft: ein heller Schimmer zieht über die Füllung */
+#laden .balken i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 246, 214, .55) 50%, transparent 65%) 0 0 / 200% 100%; animation: balkenSchimmer 1.4s linear infinite; }
+@keyframes balkenSchimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+#ladeHinweis { margin: 0; font-size: 12px; color: var(--ui-leise); text-align: center; }
+#ladeHinweis button { --f: 4px; clip-path: var(--fase); margin-left: .4em; padding: .3rem .8rem; border: 0; cursor: pointer; background: var(--signal); color: var(--ui-grund); font-weight: 600; }
+/* Tipp unten: dunkle Tafel, Text tippt sich ein, Pfeil blinkt */
+#laden .tipp { --f: 10px; position: absolute; left: 50%; bottom: clamp(14px, 4vh, 40px); transform: translateX(-50%); width: min(640px, 90vw); min-height: 3.6em;
+  padding: 13px 34px 13px 22px; clip-path: var(--fase); background: rgba(21, 19, 43, .9);
+  box-shadow: inset 3px 0 0 var(--signal), inset 0 0 0 1px rgba(244, 239, 230, .14);
+  font: 400 clamp(14px, 1.5vw, 17px)/1.45 var(--schrift); color: var(--ui-schrift); }
+#laden .tipp:empty { visibility: hidden; }
+#laden .tipp::before { content: "Tipp"; display: block; margin-bottom: 3px; font: 600 10px/1 var(--schrift); letter-spacing: .3em; text-transform: uppercase; color: var(--signal-hell); }
+#laden .tipp::after { content: "▼"; position: absolute; right: 14px; bottom: 9px; font-size: 10px; color: var(--signal); animation: tippBlink .8s steps(2) infinite; }
+@keyframes tippBlink { 50% { opacity: 0; } }
+#laden .fuss { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font: 400 11px/1 var(--schrift); letter-spacing: .1em; color: rgba(244, 239, 230, .45); }
+@media (max-aspect-ratio: 1/1) { #laden .mitte { height: 55%; } }
+@media (orientation: landscape) and (max-height: 560px) { #laden .marke .zeichen { display: none; } #laden .mitte { height: 70%; } #laden .tipp { min-height: 0; padding-top: 9px; padding-bottom: 9px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #laden .marke .zeichen, #laden .balken i::after, #laden .tipp::after { animation: none; }
+}

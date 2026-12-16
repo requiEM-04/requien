@@ -4,10 +4,10 @@
 // Wandlauf 1,4 s (etwa 12 m). Gold = Sammelsachen, Orange = alles, was die Bewegung nutzt.
 // Gibt dieselbe Form zurück wie das Testgelände, dazu die Sammel-Punkte und die Höhe, unter der man zurückgesetzt wird.
 import * as T from 'drei';
-import { festerQuader } from './physik.js?v=v0.8';
-import { ankerBauen } from './haken.js?v=v0.8';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.8';
-import { PALETTE } from './farben.js?v=v0.8';
+import { festerQuader } from './physik.js?v=v0.9';
+import { ankerBauen } from './haken.js?v=v0.9';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.9';
+import { PALETTE } from './farben.js?v=v0.9';
 
 export const START = new T.Vector3(0, 30.05, 6);
 export const START_BLICK = 0;   // Blick nach -z, zum Glockenturm

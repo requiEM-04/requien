@@ -2,7 +2,7 @@
 // Gezeichnet statt Standard-Partikel: kurze, spitze Keile mit weißem Kern und orangem Rand, die nach hinten und oben wegspritzen
 // und in drei harten Stufen kürzer werden (12 Bilder/s). Farben aus farben.js. Kein Leuchten über das ganze Bild (keine Blitze).
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.8';
+import { PALETTE } from './farben.js?v=v0.9';
 
 const N = 48, TAKT = 1 / 12;
 

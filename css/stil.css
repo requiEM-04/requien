@@ -76,21 +76,7 @@ body.gefangen #tempo { display: block; }
 .tonregler.stumm { opacity: .4; }
 .laut-zahl { min-width: 3.2em; text-align: right; color: var(--leise); font-variant-numeric: tabular-nums; }
 
-/* ---------- Hauptmenü ---------- */
-#hauptmenue { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-  padding: 0 0 0 clamp(24px, 9vw, 160px); background: linear-gradient(115deg, #24272b 0%, #1a1c1f 60%, #141518 100%); }
-#hauptmenue .kopf h1 { margin: 0; font: 600 clamp(40px, 6vw, 84px)/1 var(--schrift); letter-spacing: .16em; text-transform: uppercase; }
-#hauptmenue .menue { display: flex; flex-direction: column; gap: 6px; width: min(22rem, 80vw); margin-top: 2.4rem; }
-#hauptmenue .einstellungen { position: static; width: min(30rem, 90vw); margin-top: 2.4rem; padding: 1.2rem 1.4rem; background: var(--tafel); border: 1px solid var(--rand); }
-#hauptmenue .einstellungen .zurueck { margin-top: 1.4rem; text-align: center; }
-#hauptmenue .fuss { position: absolute; left: clamp(24px, 9vw, 160px); bottom: 18px; font-size: 12px; color: var(--leise); letter-spacing: .08em; }
-
-/* ---------- Laden ---------- */
-#laden { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--grund); }
-#laden .unter { margin-bottom: 1.6rem; }
-#laden .balken { width: min(22rem, 70vw); height: 2px; background: rgba(255, 255, 255, .12); }
-#laden .balken i { display: block; height: 100%; width: 0; background: var(--akzent); transition: width .2s; }
-#ladeText { margin-top: .8rem; font-size: 13px; color: var(--leise); }
+/* Hauptmenü und Laden: css/menue.css */
 
 /* ---------- Pause ---------- */
 #pause { inset: 0; background: rgba(18, 19, 21, .55); }
