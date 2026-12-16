@@ -2,37 +2,41 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.7';
-import { physikStart, Kapsel } from './physik.js?v=v0.7';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.7';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.7';
-import { Sammeln } from './sammeln.js?v=v0.7';
-import { Laufeffekte } from './laufeffekte.js?v=v0.7';
-import { Eingabe } from './eingabe.js?v=v0.7';
-import { Verfolger } from './kamera.js?v=v0.7';
-import { Held } from './held.js?v=v0.7';
-import { Steuerung } from './steuerung.js?v=v0.7';
-import { Pruefstand } from './pruefstand.js?v=v0.7';
-import { Regler } from './regler.js?v=v0.7';
-import { W } from './werte.js?v=v0.7';
-import { Staub } from './staub.js?v=v0.7';
-import { Druckwelle } from './druckwelle.js?v=v0.7';
-import { Windschweif } from './windschweif.js?v=v0.7';
-import { Windstreifen } from './windstreifen.js?v=v0.7';
-import { Tempolinien } from './tempolinien.js?v=v0.7';
-import { Haken } from './haken.js?v=v0.7';
-import { GRIFF } from './steuerung.js?v=v0.7';
-import { Funken } from './funken.js?v=v0.7';
-import { Bewegungston } from './bewegungston.js?v=v0.7';
-import { Parkour } from './parkour.js?v=v0.7';
-import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.7';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.7';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.7';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.8';
+import { physikStart, Kapsel } from './physik.js?v=v0.8';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.8';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.8';
+import * as VIERTEL from './viertel.js?v=v0.8';
+import { toon } from './viertel.js?v=v0.8';
+import { Sammeln } from './sammeln.js?v=v0.8';
+import { Laufeffekte } from './laufeffekte.js?v=v0.8';
+import { Eingabe } from './eingabe.js?v=v0.8';
+import { Verfolger } from './kamera.js?v=v0.8';
+import { Held } from './held.js?v=v0.8';
+import { Steuerung } from './steuerung.js?v=v0.8';
+import { Pruefstand } from './pruefstand.js?v=v0.8';
+import { Regler } from './regler.js?v=v0.8';
+import { W } from './werte.js?v=v0.8';
+import { Staub } from './staub.js?v=v0.8';
+import { Druckwelle } from './druckwelle.js?v=v0.8';
+import { Windschweif } from './windschweif.js?v=v0.8';
+import { Windstreifen } from './windstreifen.js?v=v0.8';
+import { Tempolinien } from './tempolinien.js?v=v0.8';
+import { Haken } from './haken.js?v=v0.8';
+import { GRIFF } from './steuerung.js?v=v0.8';
+import { Funken } from './funken.js?v=v0.8';
+import { Bewegungston } from './bewegungston.js?v=v0.8';
+import { Parkour } from './parkour.js?v=v0.8';
+import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.8';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.8';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.8';
 
 const Q = new URLSearchParams(location.search);
-// Karte: Hochhaus-Gelände (Start), mit ?karte=test (oder Menü „Testgelände“) das flache Schachbrett-Testgelände
-const KARTE_NAME = (Q.get('karte') || window.__vlKarte) === 'test' ? 'test' : 'hochhaus';
-const KARTE = KARTE_NAME === 'test' ? TESTGELAENDE : HOCHHAUS;
+// Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
+// ?karte=test (Menü „Testgelände“) das flache Schachbrett-Testgelände
+const KARTEN = { viertel: VIERTEL, hochhaus: HOCHHAUS, test: TESTGELAENDE };
+const KARTE_NAME = KARTEN[Q.get('karte') || window.__vlKarte] ? (Q.get('karte') || window.__vlKarte) : 'viertel';
+const KARTE = KARTEN[KARTE_NAME];
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
 const $ = s => document.querySelector(s) || (console.warn('Element fehlt:', s), document.createElement('div'));
 const fortschritt = (anteil, text) => { $('#ladeBalken').style.width = Math.round(anteil * 100) + '%'; $('#ladeText').textContent = text; };
@@ -87,7 +91,8 @@ async function start() {
 
   fortschritt(0.45, 'Figur …');
   const held = await new Held().laden(loader, 'mann', { groesse: 0.9 });
-  puppeFaerben(held);
+  if (nacht) { const m = toon('figur'); held.innen.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = true; o.receiveShadow = true; } }); }
+  else puppeFaerben(held);
   grafik.szene.add(held.huelle);
 
   welt.step();
@@ -105,7 +110,7 @@ async function start() {
   const pruef = new Pruefstand($('#messwerte'));
   let tastenRest = 25; document.body.classList.add('anfang');
   const staub = new Staub(grafik.szene);
-  const effektFarbe = NEUTRAL.russ;
+  const effektFarbe = KARTE.STAUB && nacht ? KARTE.STAUB : NEUTRAL.russ;
   const druck = new Druckwelle(grafik.szene, { farbe: effektFarbe, staerke: 1.5 });
   const windSchweif = new Windschweif(grafik.szene, held, { farbe: effektFarbe, staerke: 1.4 });
   const laufFx = new Laufeffekte(grafik.szene, { staubFarbe: KARTE.STAUB || '#a8a39a' });

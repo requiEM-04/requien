@@ -4,7 +4,7 @@
 // - Tempo-Stoß: wer über 17 m/s kommt, bekommt einmal einen Ring und einen kleinen Sichtfeld-Stoß (start.js)
 // Folgt dem Wackel-Regler (aus = keine Boden-Striche, weniger Staub).
 import * as T from 'drei';
-import { FARBEN } from './farben.js?v=v0.7';
+import { FARBEN } from './farben.js?v=v0.8';
 
 const FPS = 12, POOL = 72;
 const STUFEN = [0.7, 0.42, 0.18];   // Deckkraft je Stufe (hart, kein weicher Verlauf)
