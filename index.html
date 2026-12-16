@@ -39,7 +39,7 @@
     <div class="fuss">Vaultline · v0.9 · Prototyp</div>
   </div>
 
-  <canvas id="welt" aria-label="Testgelände"></canvas>
+  <canvas id="welt" aria-label="Spielwelt"></canvas>
   <div id="messwerte" aria-live="off"></div>
   <div id="parkour" hidden></div>
   <div id="sammel" hidden aria-live="off"><i></i><b>0</b><span>/ 0</span></div>
@@ -49,7 +49,7 @@
   <!-- Laden: Schriftzug, Band, Tafel mit Balken und wechselnde Tipps unten, über der Kulisse -->
   <div id="laden" class="tafel">
     <div class="mitte">
-      <div class="marke"><svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path class="bahn" d="M6 30 Q32 64 58 30"/><path class="v" d="M10 12h11l11 30 11-30h11L38 56H26z"/><circle class="ring" cx="32" cy="9" r="5"/><path class="seil" d="M32 14v12"/></svg><h1>Vaultline</h1></div>
+      <div class="marke"><svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path class="bahn" d="M6 30 Q32 64 58 30"/><path class="v" d="M10 12h11l11 30 11-30h11L38 56H26z"/><circle class="ring" cx="32" cy="9" r="5"/><path class="seil" d="M32 14v12"/></svg><h1>Vaultline</h1><p class="unter" id="ladeOrt">Glockenhof</p></div>
       <div class="band"><span>Schwingen · Laufen · Erkunden</span></div>
       <div class="lade-tafel">
         <div class="lade-zeile"><span id="ladeText">Starte …</span><b id="ladeProzent">0 %</b></div>
@@ -63,8 +63,8 @@
 
   <div id="pause" class="tafel" hidden>
     <div class="pause-seite">
-      <h1>Testgelände</h1>
-      <p class="unter">Laufen, Springen, Slide-Kette, Luft-Dash, Wurfhaken, Wandlauf, Gleiten, Tempobahn und Parkour</p>
+      <h1 id="pauseTitel">Glockenhof</h1>
+      <p class="unter" id="pauseUnter">Laufen, Springen, Slide-Kette, Luft-Dash, Wurfhaken, Wandlauf, Gleiten, Tempobahn und Parkour</p>
       <nav class="pause-menue" aria-label="Pause">
         <button id="los" class="knopf haupt">Weiter</button>
         <button class="knopf" data-reiter="einstellungen">Einstellungen</button>

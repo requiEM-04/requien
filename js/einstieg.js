@@ -25,6 +25,19 @@ function vorausLaden() {
   for (const u of VORAUS) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = new URL(u, import.meta.url).href; document.head.appendChild(l); }
 }
 
+// ---------- Ort je Karte (Ladebildschirm und Pause) ----------
+const ORTE = {
+  viertel: ['Glockenhof', 'Dächer, Glockenturm, Wandläufe, Anker, Schienen und Gold-Splitter bei Nacht'],
+  hochhaus: ['Hochhäuser', 'Übungsgelände: Anker, schräge Hochhäuser, Lauf-Wände und Schienen'],
+  test: ['Testgelände', 'Laufen, Springen, Slide-Kette, Luft-Dash, Wurfhaken, Wandlauf, Gleiten, Tempobahn und Parkour'],
+};
+function ortSetzen() {
+  const [name, unter] = ORTE[P.get('karte') || window.__vlKarte] || ORTE.viertel;
+  $('#ladeOrt').textContent = name;
+  $('#pauseTitel').textContent = name;
+  $('#pauseUnter').textContent = unter;
+}
+
 // ---------- Ladebildschirm ----------
 const TIPPS = [
   'Halte E oder die rechte Maus, solange ein oranger Ring zu sehen ist: Du schwingst am Anker.',
@@ -41,6 +54,7 @@ const TIPPS = [
   'Tab öffnet die Regler: Tempo, Sprung und Kamera nach deinem Geschmack.',
 ];
 function ladenZeigen() {
+  ortSetzen();
   const laden = $('#laden'), tipp = $('#ladeTipp'), balken = $('#ladeBalken'), prozent = $('#ladeProzent'), text = $('#ladeText');
   laden.hidden = false;
   if (text.textContent === 'Starte …') text.textContent = 'Lade Spiel …';
@@ -135,7 +149,7 @@ if (!P.has('ohnefang')) {
   try { kulisse = kulisseStarten($('#kulisse'), { ruhig: RUHIG }); } catch (e) { console.warn('Kulisse:', e); }
   kulisseBeimSpielWeg();
 } else $('#kulisse').classList.add('weg');
-if (P.has('ohnefang')) spiel();
+if (P.has('ohnefang')) { ortSetzen(); spiel(); }
 else if (P.has('direkt')) { ladenZeigen(); spiel(); }
 else menue();
 

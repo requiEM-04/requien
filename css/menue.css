@@ -135,6 +135,7 @@ body.einstellungen-offen #hauptmenue .menue { display: none; }
   background: radial-gradient(ellipse 36% 30% at 50% 32%, rgba(7, 11, 34, .45), transparent 100%), radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(7, 11, 34, .6)); }
 #laden .mitte { position: absolute; left: 0; right: 0; top: 0; height: 60%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2vh, 18px); padding: 0 16px; }
 #laden .marke h1 { font-size: clamp(34px, min(8vw, 12vh), 104px); }
+#laden .marke .unter { margin-top: .8rem; font-size: 13px; }
 #laden .marke .zeichen { width: clamp(44px, 5.4vw, 78px); animation: zeichenSchwung 3.2s ease-in-out infinite; transform-origin: 50% 14%; }
 @keyframes zeichenSchwung { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
 #laden .band span { --f: 6px; display: inline-block; clip-path: var(--fase); padding: 7px 18px 6px; background: var(--signal); color: var(--ui-grund);
