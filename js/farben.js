@@ -12,6 +12,15 @@ export const PALETTE = {
   orange: ['#FFA352', '#FF7A1A', '#B3401A'],
   gold: ['#FFF6D6', '#FFC83A', '#B07A1E'],
   fensterAn: ['#FFE3B0', '#F2C88A'], fensterAus: '#1B1A36',
+  // Abwandlungen aus denselben Tönen (v0.10), damit nicht jedes Haus gleich aussieht: kühler Schieferstein, warmer Ziegelstein,
+  // Schieferdach, Eisen (Kräne, Rohre, Geländer), Holz, Bewuchs und Glut (Laternenlicht)
+  stein2: ['#8E9DC2', '#55628C', '#1E2847'],
+  stein3: ['#B08E9C', '#6F5068', '#2C1F3C'],
+  schiefer: ['#7A88BC', '#414B7E', '#191F44'],
+  eisen: ['#737CA6', '#3A4069', '#151833'],
+  holz: ['#9C7A72', '#5D4552', '#241B35'],
+  gruen: ['#5FA590', '#2B625F', '#112E3B'],
+  lampe: ['#FFE6B4', '#F5B062', '#8A4A3C'],
   mond: '#E6ECFF', mondlicht: '#B8C8FF', fuell: '#3A4A8A', stern: '#DCE4FF',
 };
 export const FARBEN = {

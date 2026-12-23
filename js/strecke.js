@@ -2,7 +2,10 @@
 // Look (Stil-Blatt 1, 5): beides trägt Signalorange, weil die Bewegung es nutzt. Lauf-Wände mit orangem Markierungsstreifen,
 // Schienen als Rohr mit dunklem Rand und orangem Kern (wie das Seil).
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.9';
+import { PALETTE } from './farben.js?v=v0.10';
+import { WELT, toon, dunst } from './stoffe.js?v=v0.10';
+import { rauschKarte } from './rauschbild.js?v=v0.10';
+import { Bau } from './baukasten.js?v=v0.10';
 
 // Lauf-Wand: senkrechte Fläche von a nach b (waagrecht, x/z), Normale n zeigt zur Läuferseite, Höhe y0 … y1
 export class Laufwand {
@@ -72,36 +75,93 @@ export function kurve(stuetzen, n = 32) {
   return c.getSpacedPoints(n);
 }
 
-// Bild der Schiene: Rohr mit dunklem Rand und orangem Kern, auf Stützen alle ~8 m (nur Bild, ohne Collider)
-export function schieneBauen(gruppe, schiene, { stuetzen = true } = {}) {
-  const kurveObj = new T.CatmullRomCurve3(schiene.p, false, 'catmullrom', 0);
-  const n = Math.max(8, schiene.p.length * 3);
-  const rand = new T.Mesh(new T.TubeGeometry(kurveObj, n, 0.075, 6, false), new T.MeshStandardMaterial({ color: PALETTE.orange[2], roughness: 0.7 }));
-  const kern = new T.Mesh(new T.TubeGeometry(kurveObj, n, 0.045, 6, false), new T.MeshBasicMaterial({ color: PALETTE.orange[0] }));
-  kern.position.y = 0.04; rand.castShadow = true;
-  gruppe.add(rand, kern);
-  if (stuetzen) {
-    const mat = new T.MeshStandardMaterial({ color: PALETTE.metall[2], roughness: 0.8 });
-    let weg = 0, naechste = 0;
-    for (let i = 0; i < schiene.p.length - 1; i++) {
-      while (naechste <= weg + schiene.l[i]) {
-        const p = schiene.punkt(i, (naechste - weg) / schiene.l[i]);
-        if (p.y > 0.6) { const s = new T.Mesh(new T.BoxGeometry(0.12, p.y - 0.08, 0.12), mat); s.position.set(p.x, (p.y - 0.08) / 2, p.z); s.castShadow = true; gruppe.add(s); }
-        naechste += 8;
-      }
-      weg += schiene.l[i];
-    }
+// ---------- Bilder (v0.10) ----------
+const { Fn, abs, attribute, clamp, color, dFdx, dFdy, float, fract, length, max, mix, positionLocal, positionWorld, rotate, sin, smoothstep, step, texture, uv, varying, vec2, vec3, vec4 } = T.TSL;
+const C = h => color(h);
+
+// Schienen-Kern: glühende Linie, über die ruhig Lichtpulse laufen (zeigt die Richtung bergab)
+let kernStoff = null;
+function schienenKern() {
+  if (kernStoff) return kernStoff;
+  const m = kernStoff = new T.NodeMaterial(); m.lights = false; m.fog = false;
+  m.colorNode = Fn(() => {
+    const u = uv().x, puls = smoothstep(0.80, 0.97, fract(u.mul(0.09).sub(WELT.zeit.mul(0.55))));
+    return vec4(dunst(mix(C(PALETTE.orange[1]).mul(1.25), C(PALETTE.orange[0]).mul(2.1), puls), positionWorld), 1);
+  })();
+  return m;
+}
+// Bild einer Schiene: glühender Kern auf einem dunklen Träger mit Schwellen; masten = Liste von [x, y, z, yUnten], die sie tragen
+export function schieneBauen(gruppe, schiene, { bau = null, masten = [], fussBis = null } = {}) {
+  const P = schiene.p, eigen = bau || new Bau(), metall = toon('eisen', { ton: true });
+  // Kern mit Länge in Metern als u
+  const n = P.length, S = 6, r = 0.07, pos = [], uvs = [], nor = [], idx = [];
+  let s = 0;
+  for (let i = 0; i < n; i++) {
+    if (i) s += P[i].distanceTo(P[i - 1]);
+    const d = new T.Vector3().subVectors(P[Math.min(n - 1, i + 1)], P[Math.max(0, i - 1)]).normalize(), q = new T.Vector3().crossVectors(d, new T.Vector3(0, 1, 0)).normalize(), h = new T.Vector3().crossVectors(q, d);
+    for (let k = 0; k <= S; k++) { const w = k / S * Math.PI * 2, x = Math.cos(w), y = Math.sin(w); nor.push(q.x * x + h.x * y, q.y * x + h.y * y, q.z * x + h.z * y); pos.push(P[i].x + nor.at(-3) * r, P[i].y - 0.03 + nor.at(-2) * r, P[i].z + nor.at(-1) * r); uvs.push(s, k / S); }
   }
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < S; k++) { const a = i * (S + 1) + k, b = a + S + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
+  gruppe.add(new T.Mesh(g, schienenKern()));
+  // Träger und Schwellen
+  const ab = v => new T.Vector3(v.x, v.y - 0.2, v.z);
+  for (let i = 0; i < n - 1; i++) eigen.balken(metall, ab(P[i]), ab(P[i + 1]), 0.16, 0.2, { fase: 0.03 });
+  s = 0;
+  for (let i = 1; i < n - 1; i++) {
+    s += P[i].distanceTo(P[i - 1]); if (s < 1.6) continue; s = 0;
+    const d = schiene.richtung(i, new T.Vector3()), q = new T.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(0.34);
+    eigen.balken(metall, ab(P[i]).add(q), ab(P[i]).sub(q), 0.12, 0.1, { fase: 0.02 });
+  }
+  for (const [x, y, z, yu] of masten) {
+    eigen.rund(metall, x, z, 0.34, 0.2, yu, y - 0.35, { seiten: 8 });
+    eigen.kiste(metall, x, z, 0.8, 0.8, y - 0.55, y - 0.3, { fase: 0.06 });
+  }
+  if (fussBis != null) for (let i = Math.round(n / 5); i < n - 2; i += Math.round(n / 4)) eigen.rund(metall, P[i].x, P[i].z, 0.3, 0.16, fussBis, P[i].y - 0.28, { seiten: 8 });
+  if (!bau) eigen.backen(gruppe);
 }
 
-// Markierungsstreifen auf einer Lauf-Wand (Signalorange): zwei waagrechte Bänder auf der Läuferseite
-export function wandMarkieren(gruppe, w) {
-  const mat = new T.MeshBasicMaterial({ color: PALETTE.orange[1] });
-  for (const h of [w.y0 + 1.1, w.y0 + 2.4]) {
-    if (h > w.y1 - 0.2) continue;
-    const m = new T.Mesh(new T.PlaneGeometry(w.len - 0.4, 0.14), mat);
-    m.position.set(w.a.x + w.t.x * w.len / 2 + w.n.x * 0.012, h, w.a.z + w.t.z * w.len / 2 + w.n.z * 0.012);
-    m.rotation.y = Math.atan2(w.n.x, w.n.z);
-    gruppe.add(m);
+// Lauf-Wand: aufgemalter Streifen mit zwei leuchtenden Kanten und schrägen, abgelaufenen Pinselstrichen dazwischen
+let wandStoff = null;
+function laufwandStoff() {
+  if (wandStoff) return wandStoff;
+  const m = wandStoff = new T.NodeMaterial(); m.lights = false; m.fog = false; m.alphaTest = 0.5; m.side = T.DoubleSide;
+  m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
+  const q = uv(), h = float(3.2);
+  const r = texture(rauschKarte(), q.mul(vec2(0.05, 0.09))).r, fein = texture(rauschKarte(), q.mul(vec2(0.31, 0.05))).b;
+  const pix = max(length(dFdx(q)), length(dFdy(q)));
+  const kante = step(q.y, 0.09).add(step(h.sub(0.09), q.y)).clamp(0, 1);
+  // schmale Winkel, die in Laufrichtung zeigen, je zwei als Paar
+  const w = fract(q.x.add(abs(q.y.sub(h.mul(0.5))).mul(0.62)).div(2.4)).mul(2.4);
+  const strich = step(w, 0.3).add(step(0.62, w).mul(step(w, 0.8))).mul(step(0.55, q.y)).mul(step(q.y, h.sub(0.55)));
+  const alt = step(0.38, r.mul(0.75).add(fein.mul(0.35)));
+  m.colorNode = Fn(() => vec4(dunst(mix(mix(C(PALETTE.orange[2]), C(PALETTE.orange[1]), 0.45).mul(0.85), C(PALETTE.orange[1]).mul(1.35), kante), positionWorld), 1))();
+  m.opacityNode = max(kante, strich.mul(alt));
+  return m;
+}
+export function wandMarkieren(gruppe, w, { hoehe = null } = {}) {
+  const y = hoehe ?? w.y0 + 1.3, g = new T.PlaneGeometry(1, 1), H = 3.2;
+  const a = w.a, b = { x: w.a.x + w.t.x * w.len, z: w.a.z + w.t.z * w.len }, o = 0.03;
+  const p = g.attributes.position, u = g.attributes.uv;
+  [[a, 1], [b, 1], [a, 0], [b, 0]].forEach(([q, oben], i) => { p.setXYZ(i, q.x + w.n.x * o, y + oben * H, q.z + w.n.z * o); u.setXY(i, i % 2 ? w.len : 0, oben * H); });
+  g.computeBoundingSphere();
+  const m = new T.Mesh(g, laufwandStoff()); gruppe.add(m);
+  return m;
+}
+
+// Anker: glühender Ring um einen Kern, dreht sich langsam; alle Anker der Karte in zwei Zeichenaufrufen
+export function ankerFeld(gruppe, punkte, lichter = null) {
+  if (!punkte.length) return;
+  const drehen = m => { const w = WELT.zeit.mul(0.9).add(positionLocal.x.mul(0)); return rotate(positionLocal, vec3(0, w, 0)); };
+  const ringG = new T.TorusGeometry(0.62, 0.075, 6, 20), kernG = new T.OctahedronGeometry(0.27, 0);
+  const o = new T.Object3D();
+  for (const [g, farbe, kraft] of [[ringG, PALETTE.orange[1], 1.5], [kernG, PALETTE.orange[0], 1.9]]) {
+    const m = new T.NodeMaterial(); m.lights = false; m.fog = false;
+    m.colorNode = Fn(() => vec4(dunst(C(farbe).mul(kraft), positionWorld), 1))();
+    g.rotateY(0);
+    const im = new T.InstancedMesh(g, m, punkte.length);
+    punkte.forEach((p, i) => { o.position.copy(p); o.rotation.set(0, (p.x * 1.3 + p.z * 0.7) % 3.14, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.frustumCulled = false; gruppe.add(im);
   }
+  if (lichter) for (const p of punkte) lichter.schein(p, 1.7, PALETTE.orange[1], 0.55);
 }

@@ -3,7 +3,7 @@
 // Schichten (von hinten): Himmel mit Sternen → Mond → ferne Türme → mittlere Türme mit Ankern → Schwinger am Seil →
 // nahe Türme mit Laufwand und Schiene → Wolkenmeer → Wind-Streifen. Die Türme werden einmal je Größe vorgezeichnet,
 // je Bild nur verschoben (Maus-Parallaxe). Ruhig (prefers-reduced-motion): ein stehendes Bild.
-import { PALETTE, FARBEN, rgba } from './farben.js?v=v0.9';
+import { PALETTE, FARBEN, rgba } from './farben.js?v=v0.10';
 
 const P = PALETTE;
 const RAND = 48;   // Zugabe links/rechts je Schicht (CSS-px) für die Parallaxe

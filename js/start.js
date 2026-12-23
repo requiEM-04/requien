@@ -2,34 +2,35 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.9';
-import { physikStart, Kapsel } from './physik.js?v=v0.9';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.9';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.9';
-import * as VIERTEL from './viertel.js?v=v0.9';
-import { toon } from './viertel.js?v=v0.9';
-import { Sammeln } from './sammeln.js?v=v0.9';
-import { Laufeffekte } from './laufeffekte.js?v=v0.9';
-import { Eingabe } from './eingabe.js?v=v0.9';
-import { Verfolger } from './kamera.js?v=v0.9';
-import { Held } from './held.js?v=v0.9';
-import { Steuerung } from './steuerung.js?v=v0.9';
-import { Pruefstand } from './pruefstand.js?v=v0.9';
-import { Regler } from './regler.js?v=v0.9';
-import { W } from './werte.js?v=v0.9';
-import { Staub } from './staub.js?v=v0.9';
-import { Druckwelle } from './druckwelle.js?v=v0.9';
-import { Windschweif } from './windschweif.js?v=v0.9';
-import { Windstreifen } from './windstreifen.js?v=v0.9';
-import { Tempolinien } from './tempolinien.js?v=v0.9';
-import { Haken } from './haken.js?v=v0.9';
-import { GRIFF } from './steuerung.js?v=v0.9';
-import { Funken } from './funken.js?v=v0.9';
-import { Bewegungston } from './bewegungston.js?v=v0.9';
-import { Parkour } from './parkour.js?v=v0.9';
-import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.9';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.9';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.9';
+import { Nachbild } from './nachbild.js?v=v0.10';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.10';
+import { physikStart, Kapsel } from './physik.js?v=v0.10';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.10';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.10';
+import * as VIERTEL from './viertel.js?v=v0.10';
+import { toon } from './stoffe.js?v=v0.10';
+import { Sammeln } from './sammeln.js?v=v0.10';
+import { Laufeffekte } from './laufeffekte.js?v=v0.10';
+import { Eingabe } from './eingabe.js?v=v0.10';
+import { Verfolger } from './kamera.js?v=v0.10';
+import { Held } from './held.js?v=v0.10';
+import { Steuerung } from './steuerung.js?v=v0.10';
+import { Pruefstand } from './pruefstand.js?v=v0.10';
+import { Regler } from './regler.js?v=v0.10';
+import { W } from './werte.js?v=v0.10';
+import { Staub } from './staub.js?v=v0.10';
+import { Druckwelle } from './druckwelle.js?v=v0.10';
+import { Windschweif } from './windschweif.js?v=v0.10';
+import { Windstreifen } from './windstreifen.js?v=v0.10';
+import { Tempolinien } from './tempolinien.js?v=v0.10';
+import { Haken } from './haken.js?v=v0.10';
+import { GRIFF } from './steuerung.js?v=v0.10';
+import { Funken } from './funken.js?v=v0.10';
+import { Bewegungston } from './bewegungston.js?v=v0.10';
+import { Parkour } from './parkour.js?v=v0.10';
+import { tonLesen, tonAnwenden, tonZeile } from './ton_einstellung.js?v=v0.10';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.10';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.10';
 
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
@@ -85,7 +86,7 @@ async function start() {
   try { await document.fonts.load('600 64px Figtree'); } catch (e) { /* Schilder nehmen Ersatzschrift */ }
   const loader = new T.GLTFLoader();
   const { START, START_BLICK } = KARTE;
-  const { plattformen, parkour, anker = [], laufwaende = [], schienen = [], sammel = [] } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
+  const { plattformen, parkour, anker = [], laufwaende = [], schienen = [], sammel = [], bild: weltBild = null } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
   const nacht = !!KARTE.NACHT;
   // Pause-Tafel und Fenstertitel nach der gewählten Karte (vorher stand überall „Testgelände“, auch im Viertel)
   { const name = KARTE.NAME || { hochhaus: 'Hochhäuser', test: 'Testgelände' }[KARTE_NAME] || 'Vaultline';
@@ -93,12 +94,13 @@ async function start() {
     if (sammel.length) { const u = document.querySelector('#pause .pause-seite .unter'); if (u) u.textContent = 'Laufen, Springen, Slide, Luft-Dash, Wurfhaken, Wandlauf, Gleiten und Gold sammeln'; }
     document.title = 'Vaultline · ' + name; canvas.setAttribute('aria-label', name); }
   document.body.classList.toggle('nacht', nacht);
+  if (nacht) grafik.nachbild = new Nachbild(grafik);
 
   fortschritt(0.45, 'Figur …');
   const held = await new Held().laden(loader, 'mann', { groesse: 0.9 });
   // Spielvideo 16.12.: vor dunklen Wänden (Schattenseite, Wandlauf) verschwand die Figur fast ganz; ein leichtes Eigenleuchten
   // in ihrer Schattenfarbe hält das Ultramarin vom Violett der Häuser ab, ohne den Toon-Look zu glätten
-  if (nacht) { const m = toon('figur', { leucht: 0.9 }); held.innen.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = true; o.receiveShadow = true; } }); }
+  if (nacht) { const m = toon('figur', { figur: true }); held.innen.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = true; o.receiveShadow = true; o.layers.enable(2); } }); }
   else puppeFaerben(held);
   grafik.szene.add(held.huelle);
 
@@ -158,6 +160,7 @@ async function start() {
   held.bild(0.016, { tempo: 0, amBoden: true, steigt: false });
   kam.folgen(0.016, steuerung.fuss, true);
   grafik.sonneFolgen(steuerung.fuss);
+  weltBild?.(0, grafik.kamera, steuerung.fuss);
   if (grafik.r.compileAsync) { try { await grafik.r.compileAsync(grafik.szene, grafik.kamera); } catch (e) { /* zeichnet dann beim ersten Bild */ } }
   grafik.bild();
   staub.vorwaermenEnde?.(); druck.vorwaermenEnde?.();
@@ -354,7 +357,9 @@ async function start() {
     griffBild.set(fz.x, figurY - steuerung.senke + GRIFF, fz.z);
     haken.bild(dt, griffBild, innerWidth, innerHeight, eingabe.gefangen);
     grafik.sonneFolgen(fz);
-    grafik.bild();
+    weltBild?.(dt, grafik.kamera, fz);
+    grafik.nachbild?.bild(linien.zug || 0);
+    if (!tg?.ohneBild) grafik.bild();   // Prüfungen ohne Bilder rechnen nur die Bewegung
     const fangen = document.body.classList.contains('gefangen');
     // Tastenliste: die ersten 25 s im Spiel, danach nur mit F3
     if (fangen && tastenRest > 0) { tastenRest -= dtEcht; if (tastenRest <= 0) document.body.classList.remove('anfang'); }
