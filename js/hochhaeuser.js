@@ -168,7 +168,7 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
     const a = i / 48 * Math.PI * 2, c = (i + (r0 > 20 ? 0.72 : 1)) / 48 * Math.PI * 2, P = (w, r) => [Math.sin(w) * r, 0.03, Math.cos(w) * r];
     B.flaeche(linien, [P(a, r1), P(c, r1), P(c, r0), P(a, r0)], [h, h, h * 1.05]);
   }
-  for (const [x, z] of [[25, -24], [25, -8], [-25, 8], [-25, 25], [8, 26], [-8, 26], [26, 6], [8, -27]]) { H.laterne(x, 0, z, { h: 4.6, r: 13 }); festeSaeule(welt, V(x, 2.2, z), 2.2, 0.12); }
+  for (const [x, z] of [[25, -24], [25, -8], [-25, 8], [-25, 25], [8, 26], [-8, 26], [26, 6], [8, -27], [12, 1], [-12, 1], [9, -15], [-9, -14], [9, 17], [-10, 17]]) { H.laterne(x, 0, z, { h: 4.6, r: 13 }); festeSaeule(welt, V(x, 2.2, z), 2.2, 0.12); }
   for (const [x, z, dreh] of [[25, -16, Math.PI / 2], [-25, 16.5, Math.PI / 2], [0, 27, 0]]) { H.kuebel(x, z, 0, { b: 7, t: 1.3, dreh }); fest(x, z, dreh ? 1.3 : 7, dreh ? 7 : 1.3, 0, 0.6); }
 
   // Lauf-Wände unten an den vier Häusern, die zum Platz zeigen

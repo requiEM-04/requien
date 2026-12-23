@@ -279,16 +279,16 @@ function zimmer(q, w, h0, z, an, n) {
   const ti = float(0.7).div(d.z), hm = vec2(q.x.add(d.x.mul(ti)).add(w1.mul(0.6)), q.y.add(d.y.mul(ti)).add(hh));
   const person = max(step(length(hm.sub(vec2(0, 1.5)).mul(vec2(1.15, 1))), 0.15), step(length(hm.sub(vec2(0, 0.72)).mul(vec2(2.3, 1))), 0.66));
   c.assign(mix(c, C('#4A2E46'), person.mul(step(0.89, fract(z.mul(17.9)))).mul(step(ti, tt))));
-  // Vorhänge an der Scheibe
+  const pix = max(length(dFdx(positionWorld)), length(dFdy(positionWorld)));
+  // Vorhänge an der Scheibe (Falten nur aus der Nähe, sonst flimmern sie)
   const vor = step(w.mul(0.5).sub(fract(z.mul(23.1)).mul(0.34).mul(w)), abs(q.x)).mul(step(0.35, fract(z.mul(11.9))));
-  c.assign(mix(c, warm.mul(mix(vec3(0.78, 0.5, 0.42), vec3(0.62, 0.38, 0.36), step(0.5, fract(q.x.mul(7))))), vor.mul(0.8)));
+  c.assign(mix(c, warm.mul(mix(vec3(0.78, 0.5, 0.42), vec3(0.62, 0.38, 0.36), mix(float(0.5), step(0.5, fract(q.x.mul(7))), smoothstep(0.07, 0.03, pix)))), vor.mul(0.8)));
   c.mulAssign(fract(z.mul(41.3)).mul(0.45).add(0.8));
   // dunkle Scheibe: Himmel in schrägen harten Streifen
   const R = reflect(V, n), glas = mix(C(PALETTE.fensterAus), himmelGrund(vec3(R.x, abs(R.y).mul(0.7).add(0.06), R.z)), 0.42).toVar();
   const streif = fract(q.x.mul(0.55).add(q.y.mul(0.4)).add(z.mul(9)).add(dot(V, t).mul(0.6)));
   glas.assign(mix(glas, C(PALETTE.himmel[2]), step(0.62, streif).mul(step(streif, 0.8)).mul(0.38)));
   // Sprossen
-  const pix = max(length(dFdx(positionWorld)), length(dFdy(positionWorld)));
   const sp = min(abs(q.x), abs(q.y.sub(h0.mul(0.16)))), innen = mix(glas, c, an);
   innen.assign(mix(innen, mix(C(PALETTE.fensterAus), C(PALETTE.holz[2]), 0.5), float(1).sub(smoothstep(0.03, float(0.03).add(pix), sp))));
   return innen;
