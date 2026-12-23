@@ -142,11 +142,3 @@ export class Haken {
     }
   }
 }
-
-// Anker als Körper der Welt: oranges Achteck (Signalorange, Stil-Blatt) mit dunklem Fuß; nur Bild, ohne Collider
-export function ankerBauen(gruppe, p) {
-  const kopf = new T.Mesh(new T.OctahedronGeometry(0.42), new T.MeshStandardMaterial({ color: PALETTE.orange[1], emissive: PALETTE.orange[2], emissiveIntensity: 0.6, roughness: 0.6, flatShading: true }));
-  kopf.position.copy(p); kopf.castShadow = true;
-  gruppe.add(kopf);
-  return kopf;
-}

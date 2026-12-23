@@ -65,7 +65,7 @@ export class Grafik {
   // Nacht (v0.10): das Mondlicht ist ein weißes Richtungslicht (die Farben stecken in den Stoffen, stoffe.js). Der Schatten der
   // unbewegten Stadt wird einmal in eine große Karte gerechnet (feld = halbe Kantenlänge in m um mitte), danach kostet er je
   // Bild nichts mehr. Die Figur hat ihr eigenes kleines Schattenlicht (Schicht 2), das ihr folgt: scharf und billig.
-  nachtLicht(richtung, { mitte = new T.Vector3(), feld = 140, zahlen = null } = {}) {
+  nachtLicht(richtung, { mitte = new T.Vector3(), feld = 140, zahlen = null, weit = 300 } = {}) {
     this.nacht = true; this.nachtFeld = feld; this.lampenUniform = zahlen;
     this.szene.fog = null; this.szene.background = null;
     this.r.toneMapping = T.NoToneMapping;
@@ -73,9 +73,9 @@ export class Grafik {
     this.sonnenRichtung = richtung;
     const s = this.sonne, k = s.shadow.camera, w = STUFEN[this.stufe];
     s.color.set('#ffffff'); s.intensity = 1;
-    k.left = -feld; k.right = feld; k.top = feld; k.bottom = -feld; k.near = 1; k.far = 620; k.layers.set(1); k.updateProjectionMatrix();
+    k.left = -feld; k.right = feld; k.top = feld; k.bottom = -feld; k.near = 1; k.far = weit * 2 + 20; k.layers.set(1); k.updateProjectionMatrix();
     s.shadow.mapSize.set(w.welt, w.welt); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.09;
-    s.target.position.copy(mitte); s.position.copy(mitte).addScaledVector(richtung, 300);
+    s.target.position.copy(mitte); s.position.copy(mitte).addScaledVector(richtung, weit);
     s.shadow.autoUpdate = false; s.shadow.needsUpdate = true;
     const f = this.figurLicht = new T.DirectionalLight('#ffffff', 1);
     f.userData.nurFigur = true; f.castShadow = true; f.shadow.mapSize.set(1024, 1024); f.shadow.bias = -0.002; f.shadow.normalBias = 0.01;

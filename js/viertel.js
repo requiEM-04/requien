@@ -19,7 +19,6 @@ import { uhrBauen } from './uhr.js?v=v0.10';
 export const START = new T.Vector3(0, 30.05, 6);
 export const START_BLICK = 0;   // Blick nach -z, zum Glockenturm
 export const NAME = 'Glockenhof', UNTER = 'Finde die goldenen Splitter';
-export const NACHT = true;
 export const TIEFE = 9;          // darunter (Wolkenmeer): zurück zum letzten sicheren Punkt
 export const STAUB = PALETTE.wolke[0];
 const SOCKEL = -70;              // feste Formen reichen bis unter das Wolkenmeer
@@ -283,7 +282,7 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
 
   // ================= Himmel, Wolken, ferne Stadt, Licht =================
   H.ferne(gruppe, { innen: 128, mitte: 330, aussen: 1050 });
-  ankerFeld(gruppe, anker, lichter);
+  ankerFeld(gruppe, anker, { lichter });
   H.fertig(gruppe);
   lichter.bauen(gruppe);
   rauchBauen(gruppe, H.rauch);

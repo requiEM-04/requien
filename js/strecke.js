@@ -76,7 +76,7 @@ export function kurve(stuetzen, n = 32) {
 }
 
 // ---------- Bilder (v0.10) ----------
-const { Fn, abs, attribute, clamp, color, dFdx, dFdy, float, fract, length, max, mix, positionLocal, positionWorld, rotate, sin, smoothstep, step, texture, uv, varying, vec2, vec3, vec4 } = T.TSL;
+const { Fn, abs, attribute, cameraPosition, color, cos, dFdx, dFdy, float, fract, length, max, mix, positionLocal, positionWorld, sin, smoothstep, step, texture, uv, vec2, vec3, vec4 } = T.TSL;
 const C = h => color(h);
 
 // Schienen-Kern: glühende Linie, über die ruhig Lichtpulse laufen (zeigt die Richtung bergab)
@@ -150,18 +150,21 @@ export function wandMarkieren(gruppe, w, { hoehe = null } = {}) {
 }
 
 // Anker: glühender Ring um einen Kern, dreht sich langsam; alle Anker der Karte in zwei Zeichenaufrufen
-export function ankerFeld(gruppe, punkte, lichter = null) {
+// lichter = Lichthof je Anker, weit = Sichtweite: dahinter schrumpfen sie weg (Karten mit tausenden Ankern)
+export function ankerFeld(gruppe, punkte, { lichter = null, weit = 0 } = {}) {
   if (!punkte.length) return;
-  const drehen = m => { const w = WELT.zeit.mul(0.9).add(positionLocal.x.mul(0)); return rotate(positionLocal, vec3(0, w, 0)); };
-  const ringG = new T.TorusGeometry(0.62, 0.075, 6, 20), kernG = new T.OctahedronGeometry(0.27, 0);
-  const o = new T.Object3D();
-  for (const [g, farbe, kraft] of [[ringG, PALETTE.orange[1], 1.5], [kernG, PALETTE.orange[0], 1.9]]) {
+  const viele = punkte.length > 400, o = new T.Object3D(), mitten = new Float32Array(punkte.length * 3);
+  punkte.forEach((p, i) => mitten.set([p.x, p.y, p.z], i * 3));
+  const mitte = attribute('mitte', 'vec3'), d = positionLocal.sub(mitte), w = WELT.zeit.mul(0.7).add(mitte.x.mul(1.3)).add(mitte.z.mul(0.7)), c = cos(w), s = sin(w);
+  const g0 = weit ? smoothstep(weit, weit * 0.7, length(cameraPosition.sub(mitte))) : 1;
+  for (const [g, farbe, kraft] of [[new T.TorusGeometry(0.62, 0.075, viele ? 4 : 6, viele ? 12 : 20), PALETTE.orange[1], 1.5], [new T.OctahedronGeometry(0.27, 0), PALETTE.orange[0], 1.9]]) {
     const m = new T.NodeMaterial(); m.lights = false; m.fog = false;
     m.colorNode = Fn(() => vec4(dunst(C(farbe).mul(kraft), positionWorld), 1))();
-    g.rotateY(0);
+    m.positionNode = mitte.add(vec3(d.x.mul(c).add(d.z.mul(s)), d.y, d.z.mul(c).sub(d.x.mul(s))).mul(g0));
+    g.setAttribute('mitte', new T.InstancedBufferAttribute(mitten, 3));
     const im = new T.InstancedMesh(g, m, punkte.length);
-    punkte.forEach((p, i) => { o.position.copy(p); o.rotation.set(0, (p.x * 1.3 + p.z * 0.7) % 3.14, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    punkte.forEach((p, i) => { o.position.copy(p); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
     im.frustumCulled = false; gruppe.add(im);
   }
-  if (lichter) for (const p of punkte) lichter.schein(p, 1.7, PALETTE.orange[1], 0.55);
+  if (lichter) for (const p of punkte) lichter.schein(p, 1.7, PALETTE.orange[1], 0.55, weit);
 }
