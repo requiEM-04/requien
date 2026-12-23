@@ -127,7 +127,9 @@ export class Verfolger {
       s.addScaledVector(weg, Math.max(0, Math.min(Math.abs(this.wandAus), frei2)));
     }
     // Abstand nach hinten, gegen Wände
-    const soll = W.kamAbstand * this.zoom * (1 - 0.45 * this.zielIst);
+    // bei hohem Tempo und am Seil rückt die Kamera bis 1,3 m zurück: mehr Weg im Bild, mehr Zug beim Beschleunigen (v0.10)
+    this.weit = (this.weit || 0) + ((0.7 * hoch + 0.6 * this.seilIst) * ruhe - (this.weit || 0)) * Math.min(1, dt * 2.2);
+    const soll = (W.kamAbstand + this.weit) * this.zoom * (1 - 0.45 * this.zielIst);
     const rueck = d.clone().negate();
     const frei = freieStrecke(this.welt, s, rueck, soll + 0.3, this.ohne) - 0.25;
     const erlaubt = Math.max(0.35, Math.min(soll, frei));
