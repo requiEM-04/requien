@@ -4,7 +4,7 @@ import * as T from 'drei';
 import { PALETTE } from './farben.js?v=v0.10';
 import { WELT, LAMPEN_MAX, glut } from './stoffe.js?v=v0.10';
 
-const { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, color, exp, float, length, max, mix, positionGeometry, sin, smoothstep, varying, vec3, vec4 } = T.TSL;
+const { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, exp, float, length, max, positionGeometry, sin, smoothstep, varying, vec3, vec4 } = T.TSL;
 
 // Lichthöfe: Flächen, die sich im Vertex-Schritt zur Kamera drehen. orte = [{ p: Vector3, r, farbe, kraft, weit }]
 export function hoefeBauen(gruppe, orte) {

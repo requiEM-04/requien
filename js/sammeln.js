@@ -4,12 +4,12 @@
 // Alle Splitter sind zusammen zwei Zeichenaufrufe (v0.10, vorher über 200).
 import * as T from 'drei';
 import { PALETTE } from './farben.js?v=v0.10';
-import { WELT, dunst } from './stoffe.js?v=v0.10';
+import { WELT } from './stoffe.js?v=v0.10';
 
 const RADIUS = 2.0;     // Abstand Brustmitte → Splitter, ab dem er eingesammelt wird
 const FLUG = 0.16;      // s: so lange fliegt er zur Figur
 const KETTE = 4;        // s: so lange zählt der nächste Splitter zur selben Tonfolge
-const { Fn, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, color, cos, cross, dot, float, fract, length, max, mix, normalize, normalGeometry, positionGeometry, sin, smoothstep, step, uniform, varying, vec2, vec3, vec4 } = T.TSL;
+const { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, color, cos, cross, dot, float, length, max, mix, normalize, normalGeometry, positionGeometry, sin, smoothstep, step, uniform, varying, vec3, vec4 } = T.TSL;
 
 // Splitter (teil 0) und drei Scherben (teil 1 … 3) als eine Form mit harten Flächen
 function form() {

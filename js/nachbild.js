@@ -7,7 +7,7 @@
 import * as T from 'drei';
 import { bloom } from '../vendor/gpu/bloom.js?v=v0.10';
 
-const { Fn, abs, clamp, color, dot, float, length, max, mix, pass, perspectiveDepthToViewZ, screenSize, screenUV, smoothstep, uniform, vec2, vec3, vec4 } = T.TSL;
+const { Fn, dot, float, length, max, mix, pass, perspectiveDepthToViewZ, screenSize, screenUV, smoothstep, uniform, vec2, vec3, vec4 } = T.TSL;
 
 export class Nachbild {
   constructor(grafik) {

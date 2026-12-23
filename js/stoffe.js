@@ -10,8 +10,7 @@ import * as T from 'drei';
 import { PALETTE } from './farben.js?v=v0.10';
 import { rauschKarte } from './rauschbild.js?v=v0.10';
 
-const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, cos, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView,
-  normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
+const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
 
 export const LAMPEN_MAX = 8;
 // Licht kommt etwas steiler, als der Mond am Himmel steht: so bleibt er im Bild und die Dächer bekommen trotzdem Licht

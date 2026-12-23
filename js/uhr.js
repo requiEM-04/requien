@@ -3,7 +3,7 @@ import * as T from 'drei';
 import { PALETTE } from './farben.js?v=v0.10';
 import { dunst } from './stoffe.js?v=v0.10';
 
-const { Fn, PI2, abs, atan, color, dFdx, dFdy, float, fract, length, max, mix, min, positionWorld, smoothstep, step, uniform, uv, vec2, vec4 } = T.TSL;
+const { Fn, PI2, abs, atan, color, float, fract, length, max, mix, min, positionWorld, smoothstep, step, uv, vec4 } = T.TSL;
 
 let stoff = null;
 function blatt() {

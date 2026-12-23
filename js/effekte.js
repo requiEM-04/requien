@@ -11,7 +11,7 @@ import { FARBEN, PALETTE } from './farben.js?v=v0.10';
 import { rauschKarte } from './rauschbild.js?v=v0.10';
 import { RUHE } from './ruhe.js?v=v0.10';
 
-const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, float, length, max, mix, normalize, positionGeometry, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } = T.TSL;
+const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, float, length, max, mix, normalize, positionGeometry, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } = T.TSL;
 const farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 const F = { weiss: farbe(FARBEN.wind.kern), eis: farbe(FARBEN.wind.rand), orange: farbe(PALETTE.orange[1]), glut: farbe(PALETTE.orange[0]), gold: farbe(PALETTE.gold[1]), goldHell: farbe(PALETTE.gold[0]) };
 const zuf = (a, b) => a + Math.random() * (b - a);
@@ -140,7 +140,7 @@ export class Effekte {
     this.ringe = new Feld(szene, 24, ['ra', 'rb', 'rc', 'rd'], flaeche(), ringStoff(), 2); this.R = Array.from({ length: 24 }, () => ({ an: false, p: new T.Vector3(), q: new T.Quaternion(), v: new T.Vector3(), t: 0, d: 1, r0: 0, r1: 1, dicke: 0.1, a: 1, s: 0, f: F.weiss, glut: 0 })); this.ri = 0;
     this.linien = new Feld(szene, 170, ['la', 'lb', 'lc'], flaeche(10, 1), linienStoff(), 4); this.L = Array.from({ length: 170 }, () => ({ an: false, x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 1, l: 1, b: 0.02, t: 0, d: 1, a: 1, s: 0, c: 0 })); this.li = 0;
     this.baender = new Baender(szene, ['WristL', 'WristR', 'FootL', 'FootR']);
-    this.linienRest = 0; this.staubRest = 0; this.funkenRest = 0; this.st = 0; this.fussAlt = { FootL: 1, FootR: 1 }; this._p = new T.Vector3();
+    this.linienRest = 0; this.staubRest = 0; this.funkenRest = 0; this.st = 0; this.seilT = 0; this.fussAlt = { FootL: 1, FootR: 1 }; this._p = new T.Vector3();
   }
   get zahl() { return this.T.reduce((n, t) => n + (t.an ? 1 : 0), 0); }
 
@@ -249,7 +249,8 @@ export class Effekte {
       while (this.funkenRest >= 1) { this.funkenRest -= 1; const s = zuf(-3.4, 3.4), h = zuf(2, 7); this.keil(f.x + zuf(-0.1, 0.1), f.y + 0.02, f.z + zuf(-0.1, 0.1), r.x * (t * 0.45 - h) - r.z * s, r.y * t * 0.4 + zuf(0.6, 4), r.z * (t * 0.45 - h) + r.x * s, zuf(0.012, 0.026), zuf(0.1, 0.3), zuf(0.2, 0.5), { f: Math.random() < 0.3 ? F.glut : F.orange, glut: 1.1, g: 13, zieh: 0.8 }); }
     }
     // Bänder: im Flug, am Seil, an der Wand und beim Dash; am Boden erst bei hohem Tempo
-    const flug = !z.boden, bz = z.dash ? 1 : z.seil ? Math.min(1, v3 / 16) : flug ? Math.max(0, Math.min(1, (v3 - 7) / 9)) : Math.max(0, Math.min(1, (vh - 12) / 8));
+    const flug = !z.boden; this.seilT = z.seil ? this.seilT + dt : 0;   // beim Wurf rudert der Arm: erst danach ziehen Bänder
+    const bz = z.dash ? 1 : z.seil ? Math.max(0, Math.min(1, (v3 - 8) / 9)) * Math.min(1, Math.max(0, this.seilT - 0.25) * 4) : flug ? Math.max(0, Math.min(1, (v3 - 7) / 9)) : Math.max(0, Math.min(1, (vh - 12) / 8));
     this.baender.bild(dt, z.an === false ? 0 : bz * (0.4 + 0.6 * ruhe), z.kamera, z.held, z.seil || z.dash ? 0.26 : 0.17);
     this.rechnen(dt);
   }

@@ -1,6 +1,6 @@
 // Malt das Bild für Hauptmenü und Ladebildschirm aus der echten Stadt: Farbbild und Tiefenbild (kulisse.js bewegt damit die Ebenen).
 // Neu laufen lassen, wenn sich das Viertel oder die Figur sichtbar ändert.
-// Aufruf im Repo-Ordner: node werkzeuge/kulisse.mjs [--ziel ordner]   → stadt.jpg, stadt_tiefe.png (danach nach bilder/ als WebP bzw. JPG)
+// Aufruf im Repo-Ordner: node werkzeuge/kulisse.mjs [--ziel ordner]   → bilder/stadt.webp und bilder/stadt_tiefe.webp
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -25,10 +25,19 @@ await p.evaluate(() => { __tg.festDt = 1 / 60; __tg.schritte = 0; __tg.ohneBild 
 const bilder = n => p.evaluate(n => new Promise(r => { __tg.schritte = n; const t = () => __tg.schritte > 0 ? requestAnimationFrame(t) : r(); t(); }), n);
 await p.evaluate(f => { const s = __tg.steuerung; s.zurueck(s.fuss.clone().set(...f.p), f.blick); }, FIGUR); await bilder(40);
 const stellen = v => { const k = __tg.grafik.kamera; k.position.set(...v.p); k.rotation.order = 'YXZ'; k.rotation.set(v.nick, v.gier, 0); k.fov = v.fov; k.updateProjectionMatrix(); k.updateMatrixWorld(); };
-const hole = async (name, art, g) => { const u = await p.evaluate(([art, g]) => document.querySelector('#welt').toDataURL(art, g), [art, g]); writeFileSync(join(ZIEL, name), Buffer.from(u.split(',')[1], 'base64')); };
-const malen = async (name, art, g) => { const u = await p.evaluate(([art, g]) => { __tg.grafik.bild(); return document.querySelector('#welt').toDataURL(art, g); }, [art, g]); writeFileSync(join(ZIEL, name), Buffer.from(u.split(',')[1], 'base64')); };
+// Bild zeichnen und als WebP ablegen; Tiefe halb so groß, Kanten der nahen Dinge zwei Bildpunkte breiter und leicht weich,
+// sonst reißen beim Verschieben Löcher auf
+const malen = async (name, guete, tiefe = false) => {
+  const u = await p.evaluate(([guete, tiefe]) => {
+    __tg.grafik.bild(); const q = document.querySelector('#welt'); if (!tiefe) return q.toDataURL('image/webp', guete);
+    const flaeche = () => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720; return c; }, a = flaeche(), g = a.getContext('2d'), e = flaeche(), h = e.getContext('2d');
+    g.imageSmoothingQuality = 'high'; g.globalCompositeOperation = 'lighten'; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) g.drawImage(q, x, y, 1280, 720);
+    h.fillRect(0, 0, 1280, 720); h.filter = 'blur(0.8px)'; h.drawImage(a, 0, 0); return e.toDataURL('image/webp', guete);
+  }, [guete, tiefe]);
+  writeFileSync(join(ZIEL, name), Buffer.from(u.split(',')[1], 'base64'));
+};
 await p.evaluate(stellen, BLICK);
-await malen('stadt.png', 'image/png');
+await malen('stadt.webp', 0.86);
 // Tiefe: alles mit festem Stoff in Grau (nah hell, fern dunkel, logarithmisch), Durchsichtiges und Himmel aus
 await p.evaluate(async () => {
   const T = await import('drei'), { TSL } = T, g = __tg.grafik, m = new T.NodeMaterial(); m.lights = false; m.fog = false; m.side = T.DoubleSide; m.toneMapped = false;
@@ -36,5 +45,5 @@ await p.evaluate(async () => {
   g.szene.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isSprite) return; const q = o.material; if (!q || Array.isArray(q) || q.transparent || q.vertexNode || o.geometry?.isInstancedBufferGeometry || q.depthWrite === false || (o.geometry?.boundingSphere?.radius || 0) > 1200) o.visible = false; });
   g.szene.overrideMaterial = m; g.szene.background = new T.Color(0); g.szene.backgroundNode = null; g.nachbild = null; g.r.toneMapping = T.NoToneMapping;
 });
-await malen('stadt_tiefe.png', 'image/png');
+await malen('stadt_tiefe.webp', 0.9, true);
 console.log('fertig', ZIEL); await b.close();

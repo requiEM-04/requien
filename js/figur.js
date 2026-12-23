@@ -1,4 +1,4 @@
-// Die Figur des Spielers: eigenes Modell (modelle/figur/laeufer.glb) mit 41 eigenen Bewegungen, ersetzt held.js und fuss_ik.js.
+// Die Figur des Spielers: eigenes Modell (modelle/figur/laeufer.glb) mit 41 eigenen Bewegungen.
 // Regie-Blatt:
 // - Der eine Moment: aus dem Sprint abspringen, der Körper streckt sich lang durch die Luft, der Schal zieht nach.
 // - Aufbau: jeder Zustand (Boden, Luft, Seil, Wand, Schiene, Slide, Kante) liefert genau eine Haltung. Beim Wechsel wird nicht

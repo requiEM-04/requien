@@ -4,7 +4,7 @@ import * as T from 'drei';
 import { PALETTE } from './farben.js?v=v0.10';
 import { WELT, dunst } from './stoffe.js?v=v0.10';
 
-const { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, color, cos, exp, float, fract, length, max, mix, positionGeometry, sin, smoothstep, step, varying, vec2, vec3, vec4 } = T.TSL;
+const { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, color, cos, exp, float, fract, length, mix, positionGeometry, sin, smoothstep, step, varying, vec2, vec3, vec4 } = T.TSL;
 
 function flaechen(n, werte) {
   const g = new T.InstancedBufferGeometry(), e = new T.PlaneGeometry(2, 2);

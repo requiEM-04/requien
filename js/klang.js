@@ -42,12 +42,6 @@ const STARK_G = 1 / Math.pow(0.8, 1.5);
 const GEBAUT_G = Math.pow(10, 15 / 20);
 const GRENZE_AUSGLEICH = Math.pow(10, -0.6 * (1.5 - 1.5 / 20) / 20);
 const pegel = () => stark ? Math.pow(Math.max(0, Math.min(1, laut)), 1.5) * STARK_G : Math.pow(Math.max(0, Math.min(1, laut)), 1.7) * 1.1;
-// Weiche Sättigung (tanh), Spitze knapp unter voll
-export function weichKurve(h = 1.5, n = 2048) {
-  const k = new Float32Array(n), t = Math.tanh(h);
-  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; k[i] = 0.94 * Math.tanh(x * h) / t; }
-  return k;
-}
 function kette() {
   if (!komp) return;
   // kräftig: Kompressor neutral (Verhältnis 1, keine Nachverstärkung), nur der Sicherheits-Begrenzer greift, wenn viele laute Töne

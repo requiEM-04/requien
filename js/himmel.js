@@ -6,7 +6,7 @@ import { PALETTE } from './farben.js?v=v0.10';
 import { rauschKarte } from './rauschbild.js?v=v0.10';
 import { WELT, himmelGrund, dunst } from './stoffe.js?v=v0.10';
 
-const { Fn, abs, cameraPosition, color, dot, exp, float, floor, fract, length, max, min, mix, normalize, positionGeometry, positionLocal, positionWorld, pow, sin, smoothstep, step, texture, textureLevel, vec2, vec3, vec4, varying, cross, normalLocal } = T.TSL;
+const { Fn, abs, cameraPosition, color, dot, exp, float, floor, fract, length, max, mix, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, step, texture, textureLevel, vec2, vec3, vec4, cross } = T.TSL;
 const C = h => color(h);
 const rausch = uvN => texture(rauschKarte(), uvN);
 
