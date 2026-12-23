@@ -102,9 +102,9 @@ export class Verfolger {
     const ziel = this._ziel.set(fuss.x, fuss.y + W.kamHoehe, fuss.z);
     if (sofort || !this.dreh.lengthSq()) this.dreh.copy(ziel);
     // Kamera zieht nach (Reel 279): je schneller, desto weicher folgt der Drehpunkt und desto weiter bleibt er zurück
-    // (bis 1,3 m beim Höchsttempo); am Wackel-Regler, Aus = wie bisher
+    // (bis 0,8 m beim Höchsttempo); am Wackel-Regler, Aus = wie bisher
     const zug = hoch * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
-    const kx = Math.min(1, dt * (16 - 10 * zug)), lagMax = 0.6 + 0.7 * zug;
+    const kx = Math.min(1, dt * (16 - 10 * zug)), lagMax = 0.5 + 0.3 * zug;
     this.dreh.x += (ziel.x - this.dreh.x) * kx; this.dreh.z += (ziel.z - this.dreh.z) * kx;
     // nie zu weit zurückbleiben (schnelle Plattformen, Zurücksetzen)
     const ab = Math.hypot(ziel.x - this.dreh.x, ziel.z - this.dreh.z);
@@ -127,8 +127,8 @@ export class Verfolger {
       s.addScaledVector(weg, Math.max(0, Math.min(Math.abs(this.wandAus), frei2)));
     }
     // Abstand nach hinten, gegen Wände
-    // bei hohem Tempo und am Seil rückt die Kamera bis 1,3 m zurück: mehr Weg im Bild, mehr Zug beim Beschleunigen (v0.10)
-    this.weit = (this.weit || 0) + ((0.7 * hoch + 0.6 * this.seilIst) * ruhe - (this.weit || 0)) * Math.min(1, dt * 2.2);
+    // bei hohem Tempo und am Seil rückt die Kamera bis 0,8 m zurück: mehr Weg im Bild, mehr Zug beim Beschleunigen (v0.10)
+    this.weit = (this.weit || 0) + ((0.3 * hoch + 0.5 * this.seilIst) * ruhe - (this.weit || 0)) * Math.min(1, dt * 2.2);
     const soll = (W.kamAbstand + this.weit) * this.zoom * (1 - 0.45 * this.zielIst);
     const rueck = d.clone().negate();
     const frei = freieStrecke(this.welt, s, rueck, soll + 0.3, this.ohne) - 0.25;

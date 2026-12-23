@@ -196,11 +196,13 @@ function faerben(o, k0) {
       w.assign(max(w, a));
     });
     w.addAssign(rausch(p.xz.add(p.y.mul(0.7)).mul(0.045)).r.sub(0.5).mul(0.10).mul(step(0.02, w)));
-    const warm = mix(mix(M, L, 0.5), C('#FFE2A8'), 0.30).mul(C('#FFB867')).mul(1.25);
-    const st = smoothstep(0.33, 0.338, w).mul(0.36).add(smoothstep(0.6, 0.608, w).mul(0.36)).mul(o.figur ? 0.22 : 1);
-    // äußerster Ring tönt nur warm (Mischen gäbe auf dem violetten Stein Rosa), innen liegt Laternenlicht darüber
-    c.mulAssign(mix(vec3(1), vec3(1.16, 1.0, 0.76), smoothstep(0.10, 0.108, w).mul(o.figur ? 0.4 : 1)));
-    c.assign(mix(c, max(c, warm).add(warm.mul(0.18)), st.mul(mu.y.mul(-0.5).add(1))));
+    // Laternenlicht nimmt dem Stein das Violett (Mischen gäbe Rosa) und färbt nach der Helligkeit der Fläche: außen Bernstein, innen hell
+    const hellig = dot(c, vec3(0.2126, 0.7152, 0.0722)), stark = o.figur ? 0.16 : 1;
+    const aussen = smoothstep(0.10, 0.108, w).mul(0.42 * stark), mittel = smoothstep(0.33, 0.338, w).mul(0.62 * stark), innen = smoothstep(0.6, 0.608, w).mul(0.5 * stark);
+    const bernstein = C('#FFB765').mul(hellig.mul(1.55).add(0.03));
+    c.assign(mix(c, bernstein, aussen));
+    c.assign(mix(c, C('#FFBE6C').mul(hellig.mul(1.9).add(0.09)), mittel.mul(mu.y.mul(-0.5).add(1))));
+    c.assign(mix(c, C('#FFD08A').mul(hellig.mul(1.8).add(0.16)), innen.mul(mu.y.mul(-0.5).add(1))));
   }
   const V = normalize(cameraPosition.sub(p));
   // Nasse Stellen: der Himmel spiegelt sich, hart begrenzt

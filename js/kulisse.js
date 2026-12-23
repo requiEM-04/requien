@@ -1,400 +1,76 @@
-// Kulisse für Hauptmenü und Ladebildschirm: „Turm-Stadt bei Nacht“ als gezeichnete 2D-Szene (Canvas, ohne drei.js,
-// damit sie sofort steht, während das Spiel im Hintergrund lädt). Farben nur aus farben.js.
-// Schichten (von hinten): Himmel mit Sternen → Mond → ferne Türme → mittlere Türme mit Ankern → Schwinger am Seil →
-// nahe Türme mit Laufwand und Schiene → Wolkenmeer → Wind-Streifen. Die Türme werden einmal je Größe vorgezeichnet,
-// je Bild nur verschoben (Maus-Parallaxe). Ruhig (prefers-reduced-motion): ein stehendes Bild.
-import { PALETTE, FARBEN, rgba } from './farben.js?v=v0.10';
+// Kulisse hinter Hauptmenü und Ladebildschirm (v0.10): ein Bild der echten Stadt (bilder/stadt.webp, gemalt von werkzeuge/kulisse.mjs)
+// mit Tiefenkarte. Ein kleiner Shader verschiebt nahe und ferne Ebenen gegeneinander (Maus und ruhiges Schwanken), dazu ziehen
+// Nebelbänke zwischen den Türmen, Sterne funkeln, die Uhr und die Laternen atmen, Lichter steigen auf, selten fällt eine Sternschnuppe.
+// Ohne WebGL oder mit „Bewegung reduzieren“ steht das Bild still. Lädt kein drei.js.
+const BILD = new URL('../bilder/stadt.webp?v=v0.10', import.meta.url).href, TIEFE = new URL('../bilder/stadt_tiefe.webp?v=v0.10', import.meta.url).href;
 
-const P = PALETTE;
-const RAND = 48;   // Zugabe links/rechts je Schicht (CSS-px) für die Parallaxe
-
-// Fester Zufall: jede Seite zeigt dieselbe Stadt
-function zufall(saat) {
-  let s = saat >>> 0;
-  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-const mix = (a, b, t) => {
-  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
-  const k = (s) => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t);
-  return '#' + ((1 << 24) | (k(16) << 16) | (k(8) << 8) | k(0)).toString(16).slice(1);
-};
-const leinwand = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
-
-// ---------- Turm ----------
-// Eckiger, leicht verjüngter Turm mit Absätzen, Mondseite rechts heller (3 harte Stufen), Fensterreihen, Dach.
-// t: { x (Mitte), fuss (y unten), w, h, stufen, dach, fenster, licht, mitte, schatten, dachFarben, gerust }
-function turm(g, t, r, ebene) {
-  const teile = [];
-  let w = t.w, y = t.fuss, rest = t.h;
-  const n = t.stufen;
-  for (let i = 0; i < n; i++) {
-    const h = i === n - 1 ? rest : rest * (0.45 + r() * 0.2);
-    teile.push({ x: t.x - w / 2, y: y - h, w, h });
-    y -= h; rest -= h; w *= 0.72 + r() * 0.12;
-  }
-  for (const s of teile) {
-    const f = Math.max(2, s.w * 0.06);   // Fase an den oberen Ecken (keine Klötze ohne Fase)
-    const verj = s.w * 0.04;
-    g.beginPath();
-    g.moveTo(s.x, s.y + s.h + 2); g.lineTo(s.x + verj, s.y + f); g.lineTo(s.x + verj + f, s.y);
-    g.lineTo(s.x + s.w - verj - f, s.y); g.lineTo(s.x + s.w - verj, s.y + f); g.lineTo(s.x + s.w, s.y + s.h + 2); g.closePath();
-    g.fillStyle = t.mitte; g.fill();
-    // Mondseite rechts (Licht), Schattenkante links
-    g.save(); g.clip();
-    g.fillStyle = t.licht; g.fillRect(s.x + s.w * 0.68, s.y, s.w * 0.4, s.h + 2);
-    g.fillStyle = t.schatten; g.fillRect(s.x, s.y, s.w * 0.12, s.h + 2);
-    // Gesims-Band unter dem Absatz
-    g.fillStyle = t.schatten; g.fillRect(s.x, s.y + f + 1, s.w, Math.max(1.5, s.w * 0.035));
-    // Fenster: jedes dritte etwa an, warm; aus = tiefes Blauviolett
-    if (t.fenster) {
-      const fw = t.fenster, fh = fw * 1.6, sp = fw * 2.3, zs = fh * 2.2;
-      for (let yy = s.y + f + fh * 1.8; yy < s.y + s.h - fh; yy += zs) {
-        for (let xx = s.x + s.w * 0.16; xx < s.x + s.w * 0.86 - fw; xx += sp) {
-          const an = r() < t.lichtAnteil;
-          if (!an && ebene === 'fern') continue;
-          g.fillStyle = an ? (r() < 0.6 ? P.fensterAn[0] : P.fensterAn[1]) : P.fensterAus;
-          g.fillRect(Math.round(xx), Math.round(yy), Math.ceil(fw), Math.ceil(fh));
-        }
-      }
-    }
-    g.restore();
-  }
-  const oben = teile[teile.length - 1];
-  const mx = oben.x + oben.w / 2;
-  // Dach: Spitze, Stufen-Dach oder flach mit Gerüst
-  if (t.dach === 'spitze') {
-    const dh = oben.w * (0.9 + r() * 0.6);
-    g.beginPath(); g.moveTo(oben.x + oben.w * 0.02, oben.y + 1); g.lineTo(mx, oben.y - dh); g.lineTo(oben.x + oben.w * 0.98, oben.y + 1); g.closePath();
-    g.fillStyle = t.dachFarben[1]; g.fill();
-    g.beginPath(); g.moveTo(mx, oben.y - dh); g.lineTo(oben.x + oben.w * 0.98, oben.y + 1); g.lineTo(mx + oben.w * 0.12, oben.y + 1); g.closePath();
-    g.fillStyle = t.dachFarben[0]; g.fill();
-    g.fillStyle = t.schatten; g.fillRect(mx - 0.6, oben.y - dh - oben.w * 0.25, 1.2, oben.w * 0.25);
-    oben.spitze = oben.y - dh;
-  } else if (t.dach === 'stufe') {
-    const dw = oben.w * 0.5, dh = oben.w * 0.32;
-    g.fillStyle = t.dachFarben[1]; g.fillRect(mx - dw / 2, oben.y - dh, dw, dh + 1);
-    g.fillStyle = t.dachFarben[0]; g.fillRect(mx + dw * 0.12, oben.y - dh, dw * 0.38, dh + 1);
-    oben.spitze = oben.y - dh;
-  } else {
-    oben.spitze = oben.y;
-  }
-  // Patina-Gerüst an der Seite (Metall, gekreuzte Streben)
-  if (t.gerust) {
-    const s = teile[0], gx = s.x + s.w - 1, gw = Math.max(4, s.w * 0.18), top = s.y + s.h * 0.15;
-    g.strokeStyle = t.gerust; g.lineWidth = Math.max(1, gw * 0.12);
-    g.beginPath();
-    g.moveTo(gx + gw, top); g.lineTo(gx + gw, s.y + s.h);
-    for (let yy = top; yy < s.y + s.h - gw; yy += gw) { g.moveTo(gx, yy); g.lineTo(gx + gw, yy); g.moveTo(gx, yy); g.lineTo(gx + gw, yy + gw); }
-    g.stroke();
-  }
-  return { oben, teile };
-}
-
-// Dunst von unten nach oben über eine Schicht legen (nur auf schon Gezeichnetes): Höhe = Klarheit
-function dunst(g, w, h, von, farbe, staerke) {
-  g.save(); g.globalCompositeOperation = 'source-atop';
-  const v = g.createLinearGradient(0, von, 0, h);
-  v.addColorStop(0, rgba(farbe, 0)); v.addColorStop(1, rgba(farbe, staerke));
-  g.fillStyle = v; g.fillRect(0, 0, w, h);
-  g.restore();
-}
-
-// ---------- Szene bauen ----------
-function bauen(W, H, dpr) {
-  const r = zufall(1574);
-  const breit = W + RAND * 2;
-  const horizont = H * 0.70;
-  const skala = Math.min(1.25, Math.max(0.55, Math.min(W / 1500, H / 900)));
-  const hoch = W / H < 0.85;
-
-  const neu = () => { const c = leinwand(breit * dpr, H * dpr); const g = c.getContext('2d'); g.scale(dpr, dpr); return [c, g]; };
-
-  // Himmel
-  const [himmel, hg] = neu();
-  const v = hg.createLinearGradient(0, 0, 0, horizont);
-  v.addColorStop(0, P.himmel[0]); v.addColorStop(0.55, P.himmel[1]); v.addColorStop(1, P.himmel[2]);
-  hg.fillStyle = v; hg.fillRect(0, 0, breit, H);
-  const u = hg.createLinearGradient(0, horizont, 0, H);
-  u.addColorStop(0, P.himmel[2]); u.addColorStop(1, P.tiefe[2]);
-  hg.fillStyle = u; hg.fillRect(0, horizont, breit, H - horizont);
-
-  const sterne = [];
-  const nSterne = Math.round(breit * horizont / 5200);
-  for (let i = 0; i < nSterne; i++) {
-    const y = Math.pow(r(), 1.6) * horizont * 0.95;
-    sterne.push({ x: r() * breit, y, g: r() < 0.08 ? 2 : (r() < 0.35 ? 1.4 : 0.9), a: 0.35 + r() * 0.6, p: r() * 6.28, f: 0.6 + r() * 2.2, funkeln: r() < 0.25 });
-  }
-
-  // Mond: oben rechts (hochkant mittig rechts)
-  const mond = { x: W * (hoch ? 0.74 : 0.80) + RAND, y: H * (hoch ? 0.17 : 0.2), r: Math.max(26, Math.min(W, H) * 0.06) };
-
-  // Türme je Ebene
-  const schichten = [];
-  const ebene = (name, tiefe, anzahl, hMin, hMax, wMin, wMax, farben, opt = {}) => {
-    const [c, g] = neu();
-    const tuerme = [];
-    let x = -wMax * 0.4;
-    for (let i = 0; i < anzahl && x < breit + wMax; i++) {
-      const w = (wMin + r() * (wMax - wMin)) * skala;
-      // Mitte des Bilds bleibt etwas niedriger, damit Menü und Schriftzug frei stehen
-      // Platz fürs Menü links (Mitte der Spalte bei 21,5 % der Breite): dort bleiben die mittleren Türme niedriger
-      const frei = opt.mitteFrei && !hoch ? 1 - opt.mitteFrei * Math.exp(-Math.pow((x - RAND - W * 0.2) / (W * 0.14), 2)) : 1;
-      const mitte = frei;
-      const h = (hMin + r() * (hMax - hMin)) * H * mitte;
-      x += w * (opt.dicht ?? 0.9) + r() * w * (opt.luecke ?? 0.5);
-      const t = {
-        x, fuss: H + 4, w, h, stufen: 1 + Math.floor(r() * 3),
-        dach: r() < 0.45 ? 'spitze' : (r() < 0.5 ? 'stufe' : 'flach'),
-        fenster: opt.fenster ? opt.fenster * skala : 0, lichtAnteil: opt.lichtAnteil ?? 0.33,
-        licht: farben[0], mitte: farben[1], schatten: farben[2], dachFarben: opt.dach || [farben[0], farben[1]],
-        gerust: opt.gerust && r() < 0.3 ? opt.gerust : null,
-      };
-      tuerme.push({ ...t, ...turm(g, t, r, name) });
-    }
-    // ferne Schichten in die Luft tauchen (Luftperspektive)
-    if (opt.toenung) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = rgba(opt.toenung[0], opt.toenung[1]); g.fillRect(0, 0, breit, H); g.restore(); }
-    dunst(g, breit, H, H * (opt.dunstVon ?? 0.45), opt.dunstFarbe || P.tiefe[2], opt.dunstStaerke ?? 0.9);
-    schichten.push({ name, c, tiefe, tuerme });
-    return { c, g, tuerme };
-  };
-
-  // fern: blass in die Horizontfarbe getaucht, nur Lichtpunkte
-  const fernFarben = [mix(P.stein[2], P.himmel[2], 0.55), mix(P.stein[2], P.himmel[1], 0.45), mix(P.stein[2], P.himmel[1], 0.2)];
-  ebene('fern', 0.25, 60, 0.32, 0.58, 22, 46, fernFarben, { fenster: 1.6, lichtAnteil: 0.14, mitteFrei: 0.25, toenung: [P.himmel[2], 0.42], dach: [mix(P.dach[2], P.himmel[2], 0.4), mix(P.dach[2], P.himmel[1], 0.4)], dunstVon: 0.5, dunstFarbe: P.tiefe[1], dunstStaerke: 0.85, dicht: 0.75, luecke: 0.6 });
-  // mitte: Stein-Schatten mit Mondkante, Dächer in Ziegel, Gerüste, Anker
-  const mitteFarben = [mix(P.stein[1], P.stein[2], 0.1), mix(P.stein[2], P.himmel[1], 0.2), mix(P.stein[2], P.tiefe[2], 0.5)];
-  const m = ebene('mitte', 0.55, 30, 0.38, 0.64, 40, 78, mitteFarben, { fenster: 2.4, lichtAnteil: 0.2, dach: [P.dach[1], P.dach[2]], gerust: P.metall[1], mitteFrei: 0.4, dunstVon: 0.42, dunstStaerke: 0.92, dicht: 1.05, luecke: 0.9 });
-  // Anker (Signalorange) auf einigen mittleren Dächern
-  const anker = [];
-  for (const t of m.tuerme) {
-    if (t.x < RAND + 20 || t.x > breit - RAND - 20) continue;
-    if (r() < 0.55) anker.push({ x: t.oben.x + t.oben.w / 2, y: t.oben.spitze - 10 * skala, p: r() * 6.28 });
-  }
-
-  // nah: große dunkle Türme am Rand (rahmen das Bild), eine Laufwand mit orangen Streifen, eine Schiene dazwischen
-  const [nahC, nahG] = neu();
-  const nahFarben = [mix(P.stein[1], P.stein[2], 0.55), P.stein[2], mix(P.stein[2], P.tiefe[2], 0.6)];
-  const links = { x: RAND + W * (hoch ? 0.0 : 0.01), fuss: H + 4, w: 130 * skala, h: H * 0.5, stufen: 2, dach: 'stufe', fenster: 3.2 * skala, lichtAnteil: 0.3, licht: nahFarben[0], mitte: nahFarben[1], schatten: nahFarben[2], dachFarben: [P.dach[1], P.dach[2]], gerust: P.metall[2] };
-  const rechts = { x: RAND + W * (hoch ? 0.98 : 0.95), fuss: H + 4, w: 175 * skala, h: H * 0.56, stufen: 2, dach: 'spitze', fenster: 3.2 * skala, lichtAnteil: 0.3, licht: nahFarben[0], mitte: nahFarben[1], schatten: nahFarben[2], dachFarben: [P.dach[1], P.dach[2]], gerust: null };
-  turm(nahG, links, r, 'nah'); const tr = turm(nahG, rechts, r, 'nah');
-  // Laufwand: orange Streifen auf der Mondseite des rechten Turms
-  {
-    const s = tr.teile[0], x0 = s.x + s.w * 0.02, y0 = s.y + s.h * 0.18;
-    nahG.fillStyle = P.orange[1];
-    for (let i = 0; i < 3; i++) nahG.fillRect(x0 + i * 6 * skala, y0, 3 * skala, s.h * 0.4);
-  }
-  dunst(nahG, breit, H, H * 0.55, P.tiefe[2], 0.95);
-  // Schiene zwischen den nahen Türmen (wird je Bild mit Funkeln nachgezeichnet, hier nur die Bahn)
-  // Schiene vom rechten nahen Turm abwärts nach links, endet frei in der Luft (am Ende fliegt man weiter)
-  const sr = tr.teile[0];
-  const schiene = { b: { x: sr.x, y: sr.y + sr.h * 0.2 }, a: { x: RAND + W * (hoch ? 0.2 : 0.5), y: H * 0.69 } };
-  schiene.k = { x: (schiene.a.x + schiene.b.x) / 2 + W * 0.05, y: schiene.a.y + H * 0.01 };
-  schichten.push({ name: 'nah', c: nahC, tiefe: 1, tuerme: [] });
-
-  // Wolkenmeer: drei Bänder mit harten Stufen, als Kachel (wird verschoben)
-  const wolken = [];
-  const band = (y, hoehe, farben, tempo, dichte) => {
-    const kw = Math.ceil(breit * 1.0);
-    const c = leinwand(kw * dpr, (hoehe * 2.2) * dpr); const g = c.getContext('2d'); g.scale(dpr, dpr);
-    const kreise = [];
-    for (let x = -hoehe; x < kw + hoehe; x += hoehe * (0.35 + r() * 0.35) * dichte) kreise.push({ x, r: hoehe * (0.45 + r() * 0.55) });
-    // Wrap: Kreise am Rand auf der anderen Seite wiederholen
-    const male = (dy, farbe, rs) => {
-      g.fillStyle = farbe;
-      for (const k of kreise) for (const off of [-kw, 0, kw]) { g.beginPath(); g.arc(k.x + off, hoehe * 1.2 + dy, k.r * rs, 0, 6.283); g.fill(); }
-    };
-    male(0, farben[0], 1);         // Licht oben (Mond)
-    male(hoehe * 0.12, farben[1], 0.98);
-    male(hoehe * 0.32, farben[2], 0.95);
-    g.fillStyle = farben[2]; g.fillRect(0, hoehe * 1.2 + hoehe * 0.3, kw, hoehe);
-    wolken.push({ c, kw, y: y - hoehe * 1.2, tempo, tiefe: 0.4 + (y / H) * 0.6 });
-  };
-  band(H * 0.80, 40 * skala, [mix(P.wolke[0], P.himmel[2], 0.35), mix(P.wolke[1], P.himmel[2], 0.2), mix(P.wolke[2], P.tiefe[2], 0.2)], 4, 1);
-  band(H * 0.89, 55 * skala, [P.wolke[0], P.wolke[1], P.wolke[2]], 9, 1.1);
-  band(H * 1.00, 70 * skala, [mix(P.wolke[1], P.wolke[0], 0.3), P.wolke[2], P.tiefe[2]], 16, 1.2);
-
-  return { W, H, breit, horizont, skala, himmel, sterne, mond, schichten, anker, schiene, wolken };
-}
-
-// ---------- Schwinger: kleine Figur am Seil zwischen zwei Ankern (zeigt, worum es geht) ----------
-function schwingerBahn(sz) {
-  const kandidaten = sz.anker.filter(a => a.x > sz.breit * 0.3 && a.x < sz.breit * 0.75);
-  if (!kandidaten.length) return null;
-  return kandidaten[Math.floor(kandidaten.length / 2)];
-}
+const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+const FS = `precision highp float;
+varying vec2 v;uniform sampler2D bild,tiefe;uniform vec2 mass,schub;uniform float zeit,zoom,da,dunkel;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){return n(p)*.55+n(p*2.1+7.)*.3+n(p*4.3+3.)*.15;}
+void main(){
+  // Bild deckend einpassen (16:9), auf schmalen Schirmen rückt der Ausschnitt zu Mond und Uhr
+  float a=mass.x/mass.y,b=16./9.;vec2 g=a>b?vec2(1.,b/a):vec2(a/b,1.);
+  vec2 m=vec2(mix(.54,.5,clamp(g.x,0.,1.)*step(.999,g.x)),.5);
+  vec2 q=(v-.5)*g/1.07;vec2 ziel=vec2(.62,.52);
+  vec2 u=m+q;float t=0.;
+  // Tiefe in vier Schritten suchen: nahe Teile verschieben sich mehr, beim Aufbruch wachsen sie schneller
+  for(int i=0;i<4;i++){t=texture2D(tiefe,vec2(u.x,1.-u.y)).r;vec2 z=(m+q-ziel)/(1.+zoom*(.8+t*.55))+ziel;u=z-schub*(t-.42);}
+  vec3 c=texture2D(bild,vec2(u.x,1.-u.y)).rgb;
+  float hell=max(c.r,max(c.g,c.b)),warm=smoothstep(.12,.4,c.r-c.b)*smoothstep(.6,.95,hell);
+  // Sterne funkeln (was am Himmel heller ist als seine Umgebung), Lichter atmen
+  float himmel=step(t,.015);vec2 o=vec2(.0032,0.),uu=vec2(u.x,1.-u.y);
+  vec3 um=(texture2D(bild,uu+o.xy).rgb+texture2D(bild,uu-o.xy).rgb+texture2D(bild,uu+o.yx*1.7).rgb+texture2D(bild,uu-o.yx*1.7).rgb)*.25;
+  float stern=himmel*smoothstep(.10,.3,c.b-um.b)*step(c.r,c.b+.02);vec2 zelle=floor(u*vec2(90.,50.));
+  c=mix(c,um,stern*.8*(.5+.5*sin(zeit*(1.+3.*h(zelle))+h(zelle+3.)*40.)));
+  c+=c*warm*(.09*sin(zeit*1.3+u.x*30.)+.05*sin(zeit*7.1+u.x*90.));
+  // Nebelbänke: vor dem Fernen, hinter dem Nahen, nur unten
+  vec2 w=u*vec2(16./9.,1.);
+  for(int i=0;i<3;i++){float f=float(i),e=.1+f*.19;float s=fbm(vec2(w.x*(1.7+f*.6)-zeit*(.012+f*.011)+f*9.,w.y*(5.+f)+f*4.));
+    float d=smoothstep(.46,.62,s)*smoothstep(.40-f*.07,.12-f*.02,u.y)*step(t,e);c=mix(c,vec3(.31,.31,.56)*(1.-f*.12),d*.34);}
+  // aufsteigende Lichter (Himmelslaternen und Funken über den Dächern)
+  for(int i=0;i<16;i++){float f=float(i),r=h(vec2(f,2.7)),y=fract(r+zeit*(.008+.012*h(vec2(f,5.1)))),x=h(vec2(f,9.3))+.012*sin(zeit*.4+f);float e=.05+.6*h(vec2(f,1.9));
+    float l=length((u-vec2(x,y))*vec2(16./9.,1.)),gr=.0009+.0022*e;c+=vec3(1.,.66,.3)*(smoothstep(gr,gr*.45,l)+.16*smoothstep(gr*5.,0.,l))*step(t,e+.02)*sin(y*3.1416);}
+  // Sternschnuppe etwa alle 11 s
+  {float k=floor(zeit/11.),z=fract(zeit/11.)*11.;vec2 s=vec2(.12+.75*h(vec2(k,3.)),.97-.12*h(vec2(k,8.))),r=normalize(vec2(-.9,-.42));vec2 d=(u-(s+r*z*.34))*vec2(16./9.,1.);float l=dot(d,-r),o=abs(dot(d,vec2(r.y,-r.x)));
+    c+=vec3(.9,.95,1.)*himmel*smoothstep(.0016,0.,o)*step(0.,l)*smoothstep(.16,0.,l)*step(z,.9)*smoothstep(.9,.4,z);}
+  vec2 r=(v-.5)*vec2(1.05,1.);c*=1.-.55*smoothstep(.35,.95,length(r)*1.35);
+  c=mix(vec3(.027,.043,.133),c*(1.-dunkel),da);
+  gl_FragColor=vec4(c,1.);
+}`;
 
 export function kulisseStarten(canvas, { ruhig = false } = {}) {
-  const g = canvas.getContext('2d');
-  let sz = null, dpr = 1, lauf = true, raf = 0;
-  const maus = { x: 0, y: 0, zx: 0, zy: 0 };
-  let aufbruch = -1, t0 = performance.now();
-  const spur = [];
-  const winde = [];
-
-  function groesse() {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const W = canvas.clientWidth || innerWidth, H = canvas.clientHeight || innerHeight;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    sz = bauen(W, H, dpr);
-    sz.schwingAnker = schwingerBahn(sz);
-  }
-
-  function wind(t, viele) {
-    if (ruhig) return;
-    const chance = viele ? 0.5 : 0.025;
-    if (Math.random() < chance) winde.push({ x: -80 - Math.random() * 200, y: Math.random() * sz.H * 0.85, l: 60 + Math.random() * 160, v: 700 + Math.random() * 900, d: 1 + Math.random() * 1.6, t });
-  }
-
-  function schwinger(t, ox, oy) {
-    const a = sz.schwingAnker; if (!a) return;
-    const s = sz.skala, L = 120 * s, Z = 7.5;   // Seillänge, Zyklus (s)
-    const z = ((t / 1000) % Z);
-    // 0–2.6 s: schwingt am Seil von links oben durch den tiefsten Punkt nach rechts, dann löst sie und fliegt im Bogen weiter
-    const ax = a.x + ox, ay = a.y + oy;
-    let x, y, seil = false;
-    const T1 = 2.4;
-    if (z < T1) {
-      const k = z / T1, w = -1.25 + k * 2.15;      // Winkel von -72° bis +52°
-      x = ax + Math.sin(w) * L; y = ay + Math.cos(w) * L; seil = true;
-    } else {
-      const w = 0.9, vt = 2.15 / T1, v = vt * L;      // Bahngeschwindigkeit beim Lösen
-      const x0 = ax + Math.sin(w) * L, y0 = ay + Math.cos(w) * L;
-      const vx = Math.cos(w) * v, vy = -Math.sin(w) * v, dt = z - T1, gr = 260 * s;
-      x = x0 + vx * dt * 1.15; y = y0 + vy * dt * 1.15 + 0.5 * gr * dt * dt;
-    }
-    spur.push({ x, y }); if (spur.length > 9) spur.shift();
-    if (z < 0.05) spur.length = 0;
-    // Seil: gezeichnete Linie mit orangem Kern
-    if (seil) {
-      g.strokeStyle = rgba(P.orange[2], 0.9); g.lineWidth = 2.2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(x, y); g.stroke();
-      g.strokeStyle = P.orange[0]; g.lineWidth = 0.9; g.beginPath(); g.moveTo(ax, ay); g.lineTo(x, y); g.stroke();
-    }
-    // Tuch: orange Spur hinter der Figur
-    if (spur.length > 2) {
-      g.strokeStyle = P.orange[1]; g.lineWidth = 2.4 * s; g.lineCap = 'round'; g.beginPath();
-      spur.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke(); g.lineCap = 'butt';
-    }
-    // Figur: Ultramarin mit heller Mondkante
-    g.fillStyle = P.figur[1]; g.beginPath(); g.ellipse(x, y, 3.2 * s, 5.4 * s, 0, 0, 6.283); g.fill();
-    g.fillStyle = P.figur[0]; g.beginPath(); g.ellipse(x + 1.1 * s, y - 0.6 * s, 1.6 * s, 4 * s, 0, 0, 6.283); g.fill();
-    g.fillStyle = P.figur[1]; g.beginPath(); g.arc(x, y - 7.6 * s, 2.4 * s, 0, 6.283); g.fill();
-  }
-
-  function bild(jetzt) {
-    if (!sz) return;
-    const t = jetzt - t0;
-    const { W, H, schichten } = sz;
-    maus.x += (maus.zx - maus.x) * 0.05; maus.y += (maus.zy - maus.y) * 0.05;
-    const drift = ruhig ? 0 : Math.sin(t / 7000) * 6;
-    // Aufbruch (Start gedrückt): Kamera rückt sanft näher, mehr Wind
-    let zoom = 1;
-    if (aufbruch >= 0) { const k = Math.min(1, (jetzt - aufbruch) / 1100); zoom = 1 + 0.06 * (1 - Math.pow(1 - k, 3)); }
-
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.translate(W / 2, H * 0.55); g.scale(zoom, zoom); g.translate(-W / 2, -H * 0.55);
-    const ver = tiefe => -RAND + (maus.x * 34 + drift) * tiefe;
-    const verY = tiefe => maus.y * 10 * tiefe;
-
-    // Himmel und Sterne
-    g.drawImage(sz.himmel, ver(0.08), verY(0.08), sz.breit, H);
-    const ox0 = ver(0.08), oy0 = verY(0.08);
-    for (const s of sz.sterne) {
-      const a = s.funkeln && !ruhig ? s.a * (0.55 + 0.45 * Math.sin(t / 1000 * s.f + s.p)) : s.a;
-      g.fillStyle = rgba(P.stern, a);
-      g.fillRect(s.x + ox0, s.y + oy0, s.g, s.g);
-    }
-    // Mond mit harten Hof-Stufen und weichem Schein
-    {
-      const m = sz.mond, mx = m.x + ver(0.12), my = m.y + verY(0.12);
-      const puls = ruhig ? 1 : 1 + 0.03 * Math.sin(t / 3500);
-      const schein = g.createRadialGradient(mx, my, m.r * 0.8, mx, my, m.r * 6 * puls);
-      schein.addColorStop(0, rgba(P.mondlicht, 0.28)); schein.addColorStop(0.4, rgba(P.mondlicht, 0.08)); schein.addColorStop(1, rgba(P.mondlicht, 0));
-      g.fillStyle = schein; g.fillRect(mx - m.r * 7, my - m.r * 7, m.r * 14, m.r * 14);
-      g.fillStyle = rgba(P.mondlicht, 0.10); g.beginPath(); g.arc(mx, my, m.r * 2.1 * puls, 0, 6.283); g.fill();
-      g.fillStyle = rgba(P.mondlicht, 0.14); g.beginPath(); g.arc(mx, my, m.r * 1.45, 0, 6.283); g.fill();
-      g.fillStyle = P.mond; g.beginPath(); g.arc(mx, my, m.r, 0, 6.283); g.fill();
-      // Schattenstufe auf der linken Seite (Toon)
-      g.save(); g.beginPath(); g.arc(mx, my, m.r, 0, 6.283); g.clip();
-      g.fillStyle = mix(P.mond, P.mondlicht, 0.7); g.beginPath(); g.arc(mx + m.r * 0.45, my - m.r * 0.1, m.r * 1.05, 0, 6.283); g.rect(mx - m.r * 2, my - m.r * 2, m.r * 4, m.r * 4); g.fill('evenodd');
-      g.restore();
-    }
-    // Ferne und mittlere Türme
-    for (const s of schichten) {
-      if (s.name === 'nah') continue;
-      g.drawImage(s.c, ver(s.tiefe), verY(s.tiefe), sz.breit, H);
-      if (s.name === 'mitte') {
-        const ox = ver(s.tiefe), oy = verY(s.tiefe);
-        // Anker: oranger Ring mit weißem Kern, ruhiges Pulsieren
-        for (const a of sz.anker) {
-          const x = a.x + ox, y = a.y + oy, pu = ruhig ? 0.6 : 0.5 + 0.5 * Math.sin(t / 900 + a.p);
-          const r0 = 5 * sz.skala;
-          g.fillStyle = rgba(P.orange[1], 0.12 + 0.12 * pu); g.beginPath(); g.arc(x, y, r0 * 2.6, 0, 6.283); g.fill();
-          g.strokeStyle = P.orange[1]; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r0, 0, 6.283); g.stroke();
-          g.fillStyle = '#fff'; g.fillRect(x - 1, y - 1, 2, 2);
-        }
-        if (!ruhig) schwinger(t, ox, oy);
-      }
-    }
-    // Wolken hinter den nahen Türmen (die erste Bank)
-    wolkenMalen(t, 0, 1);
-    // Nahe Türme und Schiene
-    const nah = schichten.find(s => s.name === 'nah');
-    const nx = ver(1), ny = verY(1);
-    g.drawImage(nah.c, nx, ny, sz.breit, H);
-    {
-      const { a, b, k } = sz.schiene;
-      g.lineCap = 'round';
-      g.strokeStyle = P.orange[2]; g.lineWidth = 5 * sz.skala; g.beginPath(); g.moveTo(a.x + nx, a.y + ny); g.quadraticCurveTo(k.x + nx, k.y + ny, b.x + nx, b.y + ny); g.stroke();
-      g.strokeStyle = P.orange[1]; g.lineWidth = 2.6 * sz.skala; g.stroke();
-      g.strokeStyle = P.orange[0]; g.lineWidth = 0.9 * sz.skala; g.stroke();
-      g.lineCap = 'butt';
-      // Funke, der die Schiene entlangläuft
-      if (!ruhig) {
-        const u = 1 - ((t / 2600) % 1), q = 1 - u;
-        const x = q * q * a.x + 2 * q * u * k.x + u * u * b.x + nx, y = q * q * a.y + 2 * q * u * k.y + u * u * b.y + ny;
-        g.fillStyle = rgba('#FFFFFF', 0.95); g.beginPath(); g.arc(x, y, 2.2 * sz.skala, 0, 6.283); g.fill();
-        g.fillStyle = rgba(P.orange[0], 0.35); g.beginPath(); g.arc(x, y, 7 * sz.skala, 0, 6.283); g.fill();
-      }
-    }
-    // Wolkenmeer vorn
-    wolkenMalen(t, 1, 3);
-    // Wind-Streifen: spitze Keile weiß/eisblau
-    wind(t, aufbruch >= 0 && jetzt - aufbruch < 1400);
-    for (let i = winde.length - 1; i >= 0; i--) {
-      const w = winde[i], dt = (t - w.t) / 1000, x = w.x + w.v * dt, y = w.y + w.v * dt * 0.08;
-      if (x - w.l > W + 50) { winde.splice(i, 1); continue; }
-      g.fillStyle = rgba(FARBEN.wind.rand, 0.55); g.beginPath(); g.moveTo(x, y); g.lineTo(x - w.l, y - w.d); g.lineTo(x - w.l, y + w.d); g.closePath(); g.fill();
-      g.fillStyle = rgba(FARBEN.wind.kern, 0.8); g.beginPath(); g.moveTo(x, y); g.lineTo(x - w.l * 0.5, y - w.d * 0.4); g.lineTo(x - w.l * 0.5, y + w.d * 0.4); g.closePath(); g.fill();
-    }
-  }
-  function wolkenMalen(t, von, bis) {
-    for (let i = von; i < bis; i++) {
-      const w = sz.wolken[i]; if (!w) continue;
-      const v = ruhig ? 0 : ((t / 1000) * w.tempo) % w.kw;
-      const x = -RAND + maus.x * 34 * w.tiefe - v, y = w.y + maus.y * 10 * w.tiefe;
-      g.drawImage(w.c, x, y, w.kw, w.c.height / dpr);
-      g.drawImage(w.c, x + w.kw, y, w.kw, w.c.height / dpr);
-    }
-  }
-
-  function schleife(jetzt) {
-    if (!lauf) return;
-    raf = requestAnimationFrame(schleife);
-    if (document.hidden) return;
-    bild(jetzt);
-  }
-
-  const neuBauen = groesse;
-  neuBauen();
-  let warte = 0;
-  const beiGroesse = () => { clearTimeout(warte); warte = setTimeout(() => { neuBauen(); if (ruhig) bild(performance.now()); }, 120); };
-  addEventListener('resize', beiGroesse);
-  const beiMaus = e => { maus.zx = (e.clientX / innerWidth - 0.5) * -1; maus.zy = (e.clientY / innerHeight - 0.5) * -1; };
-  if (!ruhig) addEventListener('pointermove', beiMaus, { passive: true });
-  if (ruhig) bild(performance.now()); else raf = requestAnimationFrame(schleife);
-
+  const notbild = () => { canvas.style.background = `#070B22 url("${BILD}") 54% 50% / cover no-repeat`; };
+  let lauf = true, raf = 0, aufT = -1, daT = -1, t0 = performance.now(), mx = 0, my = 0, sx = 0, sy = 0, fertig = false;
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
+  if (!gl) { notbild(); return { aufbruch() {}, stop() {} }; }
+  const sh = (art, q) => { const s = gl.createShader(art); gl.shaderSource(s, q); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'p'), 2, gl.FLOAT, false, 0, 0);
+  const U = Object.fromEntries(['bild', 'tiefe', 'mass', 'schub', 'zeit', 'zoom', 'da', 'dunkel'].map(k => [k, gl.getUniformLocation(p, k)]));
+  const textur = (i, url) => new Promise((ja, nein) => { const b = new Image(); b.onload = () => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, b);
+    for (const [k, w] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, w); ja(); }; b.onerror = () => nein(new Error('Bild fehlt: ' + url)); b.src = url; });
+  const groesse = () => { const d = Math.min(1.5, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); } };
+  const maus = e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; };
+  const weich = x => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
+  const bild = jetzt => {
+    const t = ruhig ? 0 : (jetzt - t0) / 1000; if (daT < 0) daT = jetzt;
+    sx += (mx - sx) * 0.04; sy += (my - sy) * 0.04; groesse();
+    // Aufbruch: zwei Sekunden auf die Uhr zu, danach ruhig weiter treiben, während geladen wird
+    const a = aufT < 0 ? 0 : (jetzt - aufT) / 1000, zoom = aufT < 0 ? 0 : 0.13 * weich(a / 2.2) + 0.006 * Math.min(a, 30);
+    gl.uniform1i(U.bild, 0); gl.uniform1i(U.tiefe, 1); gl.uniform2f(U.mass, canvas.width, canvas.height); gl.uniform1f(U.zeit, t + 3); gl.uniform1f(U.zoom, ruhig ? 0 : zoom);
+    gl.uniform2f(U.schub, ruhig ? 0 : 0.011 * sx + 0.010 * Math.sin(t * 0.21), ruhig ? 0 : -0.006 * sy + 0.004 * Math.sin(t * 0.17 + 1));
+    gl.uniform1f(U.da, ruhig ? 1 : weich((jetzt - daT) / 900)); gl.uniform1f(U.dunkel, aufT < 0 ? 0 : 0.22 * weich(a / 1.2)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const schleife = jetzt => { if (!lauf) return; bild(jetzt); if (!ruhig) raf = requestAnimationFrame(schleife); };
+  const neu = () => { if (ruhig && fertig) bild(performance.now()); };
+  addEventListener('pointermove', maus, { passive: true }); addEventListener('resize', neu);
+  Promise.all([textur(0, BILD), textur(1, TIEFE)]).then(() => { fertig = true; if (lauf) raf = requestAnimationFrame(schleife); }).catch(e => { console.warn('Kulisse:', e); lauf = false; });
   return {
-    aufbruch() { aufbruch = performance.now(); if (ruhig) bild(aufbruch + 2000); },
-    stop() { lauf = false; cancelAnimationFrame(raf); removeEventListener('resize', beiGroesse); removeEventListener('pointermove', beiMaus); },
+    aufbruch() { aufT = performance.now(); neu(); },
+    // Spiel ist da: anhalten und den Grafikspeicher freigeben
+    stop() { lauf = false; cancelAnimationFrame(raf); removeEventListener('pointermove', maus); removeEventListener('resize', neu); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
 }

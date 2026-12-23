@@ -22,7 +22,7 @@
   <div id="hauptmenue" hidden>
     <div class="marke"><svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path class="bahn" d="M6 30 Q32 64 58 30"/><path class="v" d="M10 12h11l11 30 11-30h11L38 56H26z"/><circle class="ring" cx="32" cy="9" r="5"/><path class="seil" d="M32 14v12"/></svg><h1>Vaultline</h1><p class="unter">Glockenhof bei Nacht</p></div>
     <nav class="menue" aria-label="Hauptmenü">
-      <button class="punkt" data-spiel><span class="raute l"></span>Spielen<span class="raute r"></span></button>
+      <button class="punkt haupt" data-spiel=""><span class="raute l"></span>Spielen<span class="raute r"></span></button>
       <div class="trenner"></div>
       <button class="punkt" data-spiel="hochhaus"><span class="raute l"></span>Hochhäuser<span class="raute r"></span></button>
       <button class="punkt" data-spiel="test"><span class="raute l"></span>Testgelände<span class="raute r"></span></button>
@@ -30,21 +30,26 @@
     </nav>
     <div class="glas einstellungen" data-tafel="einstellungen" hidden>
       <h2>Einstellungen</h2>
-      <div class="zeile"><span>Grafik</span><div class="wahl" data-wahl="grafik"><button data-wert="leicht">Leicht</button><button data-wert="mittel">Mittel</button><button data-wert="hoch">Hoch</button></div></div>
-      <div class="zeile"><span>Töne</span><div class="wahl laut" data-ton><button data-ton-aus>Aus</button><input class="tonregler" type="range" min="0" max="100" step="1" data-ton-regler aria-label="Lautstärke"><span class="laut-zahl" data-ton-zahl></span></div></div>
-      <div class="zeile"><span>Blitze</span><div class="wahl" data-wahl="blitze"><button data-wert="voll">Voll</button><button data-wert="gedaempft">Gedämpft</button></div></div>
-      <div class="zeile"><span>Wackeln</span><div class="wahl" data-wahl="wackeln"><button data-wert="voll">Voll</button><button data-wert="halb">Halb</button><button data-wert="aus">Aus</button></div></div>
+      <div data-einstellungs-zeilen></div>
       <button class="zurueck">Zurück</button>
     </div>
-    <div class="fuss">Vaultline · v0.9 · Prototyp</div>
+    <div class="fuss">Vaultline · v0.10 · Prototyp</div>
   </div>
 
   <canvas id="welt" aria-label="Spielwelt"></canvas>
+  <div id="blende" aria-hidden="true"></div>
   <div id="messwerte" aria-live="off"></div>
   <div id="parkour" hidden></div>
+  <!-- Anzeige im Spiel (anzeige.js): Splitter-Zähler, Tempo mit Doppelsprung und Dash, Hinweise, Ortszeile, Bildmitte -->
   <div id="sammel" hidden aria-live="off"><i></i><b>0</b><span>/ 0</span></div>
-  <div id="tempo" aria-live="off"><b>0,0</b><span>m/s</span><div class="balken"><i></i></div><small>Bestwert 0,0 m/s</small></div>
-  <div id="tasten">WASD laufen · Umschalt rennen, in der Luft Dash · Leertaste springen, in der Luft noch einmal · C Slide (gehalten: Slide beim Landen) · E oder rechte Maus halten: Wurfhaken · an orangen Wänden: Wandlauf · auf Schienen: Gleiten · X gehen · Tab Regler · T zurück · Esc Maus frei · F3 Messwerte · B Bestwert zurück</div>
+  <div id="fadenkreuz" aria-hidden="true"></div>
+  <div id="ort" aria-hidden="true"><b></b><span></span></div>
+  <div id="hinweis" role="status"></div>
+  <div id="tempo" aria-live="off">
+    <i id="kannSprung" class="kann"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 9l5-5 5 5M3 13l5-5 5 5"/></svg></i>
+    <div class="mitte"><b>0</b><span>m/s</span><div class="felder"></div><small></small></div>
+    <i id="kannDash" class="kann"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l5 5-5 5M8 3l5 5-5 5"/></svg></i>
+  </div>
 
   <!-- Laden: Schriftzug, Band, Tafel mit Balken und wechselnde Tipps unten, über der Kulisse -->
   <div id="laden" class="tafel">
@@ -58,47 +63,42 @@
       </div>
     </div>
     <div class="tipp" id="ladeTipp" aria-live="off"></div>
-    <div class="fuss">Vaultline · v0.9 · Prototyp</div>
+    <div class="fuss">Vaultline · v0.10 · Prototyp</div>
   </div>
 
-  <div id="pause" class="tafel" hidden>
+  <!-- Pause: gleiche Bausteine wie das Hauptmenü -->
+  <div id="pause" hidden>
     <div class="pause-seite">
-      <h1 id="pauseTitel">Glockenhof</h1>
-      <p class="unter" id="pauseUnter">Laufen, Springen, Slide-Kette, Luft-Dash, Wurfhaken, Wandlauf, Gleiten, Tempobahn und Parkour</p>
-      <nav class="pause-menue" aria-label="Pause">
-        <button id="los" class="knopf haupt">Weiter</button>
-        <button class="knopf" data-reiter="einstellungen">Einstellungen</button>
-        <button class="knopf" data-reiter="steuerung">Steuerung</button>
-        <button id="zumMenue" class="knopf">Hauptmenü</button>
+      <div class="pause-kopf"><p>Pause</p><h1 id="pauseTitel">Glockenhof</h1><p class="unter" id="pauseUnter"></p></div>
+      <nav class="menue" aria-label="Pause">
+        <button id="los" class="punkt haupt"><span class="raute l"></span><em>Weiter</em><span class="raute r"></span></button>
+        <div class="trenner"></div>
+        <button class="punkt" data-reiter="einstellungen"><span class="raute l"></span>Einstellungen<span class="raute r"></span></button>
+        <button class="punkt" data-reiter="steuerung"><span class="raute l"></span>Steuerung<span class="raute r"></span></button>
+        <button id="zumMenue" class="punkt"><span class="raute l"></span>Hauptmenü<span class="raute r"></span></button>
       </nav>
     </div>
-    <div class="pause-tafel">
+    <div class="pause-tafel glas">
       <section data-reiter-inhalt="einstellungen">
         <h2>Einstellungen</h2>
-        <div class="zeile"><span>Grafik</span><div class="wahl" data-wahl="grafik"><button data-wert="leicht">Leicht</button><button data-wert="mittel">Mittel</button><button data-wert="hoch">Hoch</button></div></div>
-        <div class="zeile"><span>Töne</span><div class="wahl laut" data-ton><button data-ton-aus>Aus</button><input class="tonregler" type="range" min="0" max="100" step="1" data-ton-regler aria-label="Lautstärke"><span class="laut-zahl" data-ton-zahl></span></div></div>
-        <div class="zeile"><span>Blitze</span><div class="wahl" data-wahl="blitze"><button data-wert="voll">Voll</button><button data-wert="gedaempft">Gedämpft</button></div></div>
-        <div class="zeile"><span>Wackeln</span><div class="wahl" data-wahl="wackeln"><button data-wert="voll">Voll</button><button data-wert="halb">Halb</button><button data-wert="aus">Aus</button></div></div>
+        <div data-einstellungs-zeilen></div>
         <p class="klein" id="technik"></p>
       </section>
       <section data-reiter-inhalt="steuerung" hidden>
         <h2>Steuerung</h2>
         <dl class="liste">
-          <dt>WASD</dt><dd>laufen</dd>
-          <dt>Umschalt</dt><dd>rennen (halten), in der Luft drücken: Luft-Dash nach vorn, einmal je Sprung</dd>
-          <dt>Leertaste</dt><dd>springen (kurz tippen: kleiner Sprung), in der Luft noch einmal: Doppelsprung</dd>
-          <dt>C</dt><dd>Slide nach vorn (aus dem Lauf). Sprung aus dem Slide gibt Schwung dazu. C gehalten: beim Landen gleich wieder Slide (Kette bis zum Höchsttempo)</dd>
-          <dt>E / rechte Maus</dt><dd>Wurfhaken: halten schwingt am Anker unter dem orangen Ring, loslassen nimmt den Schwung mit, Leertaste am Seil springt ab. Danach sind Doppelsprung und Luft-Dash wieder frei</dd>
-          <dt>Wandlauf</dt><dd>schräg an eine Wand mit orangem Streifen springen und W halten: kurz an der Wand laufen, Leertaste springt zur anderen Seite ab</dd>
-          <dt>Gleiten</dt><dd>auf eine orange Schiene springen: gleitet von selbst, bergab schneller, Leertaste springt ab, am Ende fliegt man weiter</dd>
-          <dt>X</dt><dd>gehen ein und aus</dd>
-          <dt>Maus</dt><dd>Kamera drehen, Mausrad: näher oder weiter weg</dd>
-          <dt>Tab</dt><dd>Regler: Tempo, Sprung, Kamera einstellen</dd>
-          <dt>T</dt><dd>zum letzten Kontrollpunkt, sonst zum Start</dd>
-          <dt>Esc</dt><dd>Maus wieder frei (Pause)</dd>
-          <dt>F3</dt><dd>Messwerte ein und aus</dd>
-          <dt>B</dt><dd>Bestwert der Tempo-Anzeige zurücksetzen</dd>
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Laufen</dd>
+          <dt><kbd>Umschalt</kbd></dt><dd>Rennen (halten), in der Luft: Dash</dd>
+          <dt><kbd>Leertaste</kbd></dt><dd>Springen, in der Luft noch einmal, an jeder Wand abstoßen</dd>
+          <dt><kbd>C</kbd></dt><dd>Slide aus dem Lauf. Gehalten: Slide gleich beim Landen</dd>
+          <dt><kbd>E</kbd> <kbd>rechte Maus</kbd></dt><dd>Wurfhaken (halten), loslassen nimmt den Schwung mit, Leertaste springt ab</dd>
+          <dt><kbd>Maus</kbd> <kbd>Rad</kbd></dt><dd>Umschauen, Kamera näher oder weiter</dd>
+          <dt><kbd>T</kbd></dt><dd>Zurück zum Start</dd>
+          <dt><kbd>X</kbd></dt><dd>Gehen ein und aus</dd>
+          <dt><kbd>Tab</kbd></dt><dd>Regler: Tempo, Sprung, Kamera fein einstellen</dd>
+          <dt><kbd>F3</kbd> <kbd>B</kbd></dt><dd>Messwerte zeigen, Bestwert zurücksetzen</dd>
         </dl>
+        <p class="klein farben"><i class="o"></i>Orange trägt dich: Anker, Schienen, Lauf-Wände <i class="g"></i>Gold zum Sammeln</p>
       </section>
     </div>
   </div>

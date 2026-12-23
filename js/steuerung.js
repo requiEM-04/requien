@@ -167,8 +167,11 @@ export class Steuerung {
     if (this.amBoden) this.luftDashFrei = true;
     this.luftZeit = this.amBoden ? 0 : (this.luftZeit || 0) + dt;
     this.dashNach = Math.max(0, (this.dashNach || 0) - dt);
+    // kurz zu früh gedrückt zählt noch (v0.10), wie beim Sprung
+    if (!this.amBoden && (e.neu('ShiftLeft') || e.neu('ShiftRight'))) this.dashWunsch = 0.16; else this.dashWunsch = this.amBoden ? 0 : Math.max(0, (this.dashWunsch || 0) - dt);
     if (W.luftdash > 0 && SCHALTER.rennen && !this.amBoden && !this.rutscht && !this.dash && !this.luftDash && this.luftDashFrei !== false
-      && this.luftZeit > 0.06 && this.luftDashPause <= 0 && (e.neu('ShiftLeft') || e.neu('ShiftRight'))) {
+      && this.luftZeit > 0.06 && this.luftDashPause <= 0 && this.dashWunsch > 0) {
+      this.dashWunsch = 0;
       const wl = Math.hypot(wunsch.x, wunsch.z);
       const dx = wl > 0.1 ? wunsch.x / wl : f.x, dz = wl > 0.1 ? wunsch.z / wl : f.z;
       const v0 = Math.max(Math.hypot(this.v.x, this.v.z), W.rennen * this.mod.tempo) + W.luftdash;
@@ -386,6 +389,7 @@ export class Steuerung {
       if (Math.abs(entlang) < W.wandMin) continue;
       if (wunsch.x * w.n.x + wunsch.z * w.n.z > 0.35) continue;   // drückt von der Wand weg
       const dir = Math.sign(entlang);
+      this.wandNx = w.n.x; this.wandNz = w.n.z;
       this.wand = { w, dir, t: 0, tempo: Math.min(W.hoechsttempo, Math.max(W.rennen, Math.abs(entlang))) };
       this.wandTritte = 0;
       this.luftSprung = true; this.luftDashFrei = true;   // v0.6: nach jeder Wand wieder ein Doppelsprung und ein Dash
@@ -620,7 +624,7 @@ export class Steuerung {
     this.dreh = 0;
     this.tempoEcht = 0;
     this.amBoden = false;
-    if (k.t >= k.dauer) { 
+    if (k.t >= k.dauer) {
       this.klettern = null; this.amBoden = true; this.kapsel.bodenfang(true); this.luftSprung = true; this.ereignis = 'landung'; this.fallTempo = 0;
       // oben mit Schwung weiterlaufen, wenn die Eingabe noch grob dorthin zeigt
       if (k.v0 && wunsch && wunsch.x * k.x + wunsch.z * k.z > 0.3) { const v = Math.min(W.hoechsttempo, Math.max(W.laufen, k.v0 * 0.85)); this.v.set(k.x * v, 0, k.z * v); this.tempoEcht = v; }

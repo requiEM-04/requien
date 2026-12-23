@@ -1,0 +1,73 @@
+// Anzeige im Spiel (v0.10): Tempo als Reihe schräger Felder, zwei Rauten für Doppelsprung und Luft-Dash, Punkt in der Bildmitte,
+// große Ortszeile beim Start und Hinweise mit Tasten, die genau dann kommen, wenn man sie braucht, und nach dem Benutzen nie wieder.
+// Ersetzt die lange Tastenliste oben rechts. Alles liest nur aus der Steuerung und schreibt nur geänderte Werte ins Bild.
+import { W } from './werte.js?v=v0.10';
+
+const FELDER = 18, MERK = 'vaultline.gelernt';
+const taste = t => `<kbd>${t}</kbd>`;
+// Hinweise in Reihenfolge: wann zeigen (z = Zustand), woran man merkt, dass es gelernt ist
+const HINWEISE = [
+  { id: 'laufen', text: taste('W') + taste('A') + taste('S') + taste('D') + ' laufen, Maus schaut', wann: () => true, da: z => z.vh > 4, dauer: 1.2 },
+  { id: 'rennen', text: taste('Umschalt') + ' halten und rennen', wann: () => true, da: z => z.vh > 11, dauer: 0.8 },
+  { id: 'sprung', text: taste('Leertaste') + ' springen, in der Luft noch einmal', wann: z => z.boden, da: z => z.ereignis === 'doppel', dauer: 0 },
+  { id: 'slide', text: taste('C') + ' im Lauf: Slide, danach springen gibt Tempo', wann: z => z.boden && z.vh > 7, da: z => z.slide, dauer: 0.1 },
+  { id: 'dash', text: taste('Umschalt') + ' in der Luft: Dash', wann: z => !z.boden && z.vh > 5, da: z => z.ereignis === 'luftdash', dauer: 0 },
+  { id: 'haken', text: taste('E') + ' oder ' + taste('rechte Maus') + ' halten: am orangen Ring schwingen', wann: z => z.ziel, da: z => z.haken, dauer: 0.5, vor: true },
+  { id: 'los', text: 'Loslassen, wenn es wieder aufwärts geht', wann: z => z.haken, da: z => z.perfekt, dauer: 0, vor: true },
+  { id: 'wand', text: 'Schräg an die Wand mit den orangen Winkeln springen und ' + taste('W') + ' halten', wann: z => z.nahWand, da: z => z.wand, dauer: 0.3, vor: true },
+  { id: 'schiene', text: 'Auf die orange Schiene springen', wann: z => z.nahSchiene, da: z => z.gleiten, dauer: 0.3, vor: true },
+];
+
+export class Anzeige {
+  constructor({ steuerung, haken, laufwaende, schienen }) {
+    Object.assign(this, { S: steuerung, haken, laufwaende, schienen });
+    const $ = s => document.querySelector(s);
+    this.el = { tempo: $('#tempo'), zahl: $('#tempo b'), best: $('#tempo small'), hinweis: $('#hinweis'), ort: $('#ort'), mitte: $('#fadenkreuz'), sprung: $('#kannSprung'), dash: $('#kannDash') };
+    const reihe = $('#tempo .felder'); reihe.innerHTML = '<i></i>'.repeat(FELDER); this.felder = [...reihe.children];
+    this.v = 0; this.best = 0; this.voll = -1; this.text = ''; this.stillT = 0; this.zustand = {};
+    let g = []; try { g = JSON.parse(localStorage.getItem(MERK) || '[]'); } catch (e) { /* ohne Speicher */ }
+    this.gelernt = new Set(Array.isArray(g) ? g : []); this.offen = null; this.daT = 0; this.zeigT = 0; this.pause = 1.5; this.nahT = 0; this.wahr = { nahWand: false, nahSchiene: false };
+  }
+  // Ortszeile: großer Name mit Zeile darunter, blendet nach gut 3 s wieder aus
+  ort(name, unter = '') { const o = this.el.ort; o.querySelector('b').textContent = name; o.querySelector('span').textContent = unter; o.classList.remove('da'); void o.offsetWidth; o.classList.add('da'); }
+  schalter(k, el, an) { if (this.zustand[k] !== an) { this.zustand[k] = an; el.classList.toggle('an', an); } }
+
+  bild(dt, { gefangen }) {
+    const S = this.S, vh = Math.hypot(S.v.x, S.v.z), v = S.haken || S.gleiten ? Math.hypot(vh, S.vy) : vh;
+    this.v += (v - this.v) * Math.min(1, dt * 10); this.best = Math.max(this.best, vh);
+    // Felder: bis zum Renntempo Mondlicht, darüber Orange
+    const n = Math.min(FELDER, Math.round(this.v / W.hoechsttempo * FELDER)), grenze = Math.round(W.rennen / W.hoechsttempo * FELDER);
+    if (n !== this.voll) { this.voll = n; this.felder.forEach((f, i) => { const k = i >= n ? '' : i < grenze ? 'ruhig' : 'heiss'; if (f.className !== k) f.className = k; }); this.schalter('schnell', this.el.tempo, n > grenze); }
+    const t = String(Math.round(this.v)); if (t !== this.text) { this.text = t; this.el.zahl.textContent = t; }
+    const b = 'Bestwert ' + this.best.toFixed(1).replace('.', ',') + ' m/s'; if (b !== this.bText) { this.bText = b; this.el.best.textContent = b; }
+    this.stillT = this.v > 1.5 ? 0 : this.stillT + dt; if (this.zustand.still !== this.stillT > 2) { this.zustand.still = this.stillT > 2; this.el.tempo.classList.toggle('still', this.zustand.still); }
+    const luft = !S.amBoden; this.schalter('sprung', this.el.sprung, !luft || !!S.luftSprung); this.schalter('dash', this.el.dash, (!luft || S.luftDashFrei !== false) && !(S.luftDashPause > 0));
+    this.schalter('mitte', this.el.mitte, !!this.haken.ziel && !S.haken);
+    this.hinweise(dt, vh, gefangen);
+  }
+
+  hinweise(dt, vh, gefangen) {
+    const el = this.el.hinweis;
+    if (this.gelernt.size >= HINWEISE.length && !this.offen) { if (!el.hidden) el.hidden = true; return; }
+    const S = this.S, z = { vh, boden: S.amBoden, slide: !!S.slide, haken: !!S.haken, wand: !!S.wand, gleiten: !!S.gleiten, ereignis: S.ereignis, perfekt: S.perfekt && !S.haken, ziel: !!this.haken.ziel, ...this.wahr };
+    // Nähe zu Lauf-Wand und Schiene nur viermal je Sekunde prüfen
+    if ((this.nahT -= dt) <= 0) {
+      this.nahT = 0.25; const f = S.fuss, q = this._q ||= f.clone();
+      this.wahr.nahSchiene = this.schienen.some(s => { const p = s.naechster(f, q); return p.dh < 7 && Math.abs(f.y - p.p.y) < 5; });
+      this.wahr.nahWand = this.laufwaende.some(w => w.traegt?.(f, 7, 2));
+    }
+    for (const h of HINWEISE) if (!this.gelernt.has(h.id) && h.da(z)) {
+      if (this.offen === h) { this.daT += dt; if (this.daT < h.dauer) break; }
+      else if (h.dauer > 0.3) continue;
+      this.gelernt.add(h.id); try { localStorage.setItem(MERK, JSON.stringify([...this.gelernt])); } catch (e) { /* ohne Speicher */ }
+      if (this.offen === h) { this.offen = null; this.pause = 1.2; }
+    }
+    if (this.offen) { this.zeigT += dt; if (!this.offen.wann(z) && this.zeigT > 2.5) this.offen = null; }
+    this.pause = Math.max(0, this.pause - (gefangen ? dt : 0));
+    if (gefangen && this.pause <= 0) {
+      const frei = HINWEISE.filter(h => !this.gelernt.has(h.id) && h.wann(z)), h = frei.find(x => x.vor && this.gelernt.has('laufen')) || frei[0];
+      if (h && h !== this.offen && (!this.offen || (h.vor && !this.offen.vor))) { this.offen = h; this.daT = 0; this.zeigT = 0; el.innerHTML = h.text; }
+    }
+    const da = !!this.offen && gefangen; if (this.zustand.hinweis !== da) { this.zustand.hinweis = da; el.classList.toggle('da', da); }
+  }
+}

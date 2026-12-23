@@ -269,10 +269,12 @@ export class Bauwerke {
         if (fein) B.turm(D[0], x, z, rechteck(b * w + 0.9, t * w + 0.9, b * w * 0.08), [[1, y + hh - 0.6], [1, y + hh + 0.5]], { ton, dreh });
         y += hh; rest -= hh; w *= 0.66 + r() * 0.16;
       }
-      const db = b * w * 1.35, dt = t * w * 1.35, art = r();
-      if (art < 0.5) { const dh = db * (0.9 + r() * 1.3); B.turm(dm, x, z, rechteck(db, dt), [[1, y], [0.82, y + dh * 0.16], [0.01, y + dh]], { ton, dreh, deckel: false }); if (r() < 0.4) lichtSpitzen.push(V(x, y + dh + 0.5, z)); }
-      else if (art < 0.75) { const dh = db * 0.6; B.turm(dm, x, z, vieleck(8, db * 0.5), [[1, y], [0.94, y + dh * 0.4], [0.7, y + dh * 0.75], [0.3, y + dh], [0.05, y + dh * 1.25], [0.01, y + dh * 2.2]], { ton, deckel: false }); }
-      else B.turm(D[0], x, z, rechteck(db * 0.5, dt * 0.5), [[1, y], [1, y + b * 0.25]], { ton, dreh });
+      const db = b * w * 1.12, dt = t * w * 1.12, art = r();
+      // Kronen: gestufter Abschluss mit schlankem Helm, Kuppel, flaches Dach mit Aufbau, selten ein Walmdach
+      if (art < 0.4) { const dh = db * (0.8 + r() * 0.9), k = 0.42 + r() * 0.16; B.turm(mat, x, z, rechteck(db * 0.66, dt * 0.66), [[1, y], [1, y + dh * 0.3]], { ton, dreh }); B.turm(dm, x, z, rechteck(db * k * 1.3, dt * k * 1.3), [[1, y + dh * 0.3], [0.86, y + dh * 0.4], [0.42, y + dh * 0.72], [0.3, y + dh * 0.9], [0.02, y + dh * 1.7]], { ton, dreh, deckel: false }); if (r() < 0.5) lichtSpitzen.push(V(x, y + dh * 1.7 + 0.5, z)); }
+      else if (art < 0.62) { const dh = db * 0.6; B.turm(dm, x, z, vieleck(8, db * 0.42), [[1, y], [0.94, y + dh * 0.4], [0.7, y + dh * 0.75], [0.3, y + dh], [0.05, y + dh * 1.25], [0.01, y + dh * 2.2]], { ton, deckel: false }); }
+      else if (art < 0.76) { const dh = db * (0.45 + r() * 0.3); B.turm(dm, x, z, rechteck(db * 1.12, dt * 1.12), [[1, y], [0.55, y + dh * 0.7], [0.5, y + dh * 0.78], [0.1, y + dh * 1.15]], { ton, dreh }); }
+      else { B.turm(D[0], x, z, rechteck(db * 0.5, dt * 0.5), [[1, y], [1, y + b * 0.25]], { ton, dreh }); B.turm(D[0], x, z, rechteck(0.5, 0.5), [[1, y + b * 0.25], [0.2, y + b * (0.7 + r() * 0.6)]], { ton, dreh }); }
       B.anker = null;
     };
     for (let i = 0; i < 74; i++) { const a = i / 74 * Math.PI * 2 + r() * 0.12, d = innen + Math.pow(r(), 1.3) * (mitte - innen), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!frei(x, z)) continue; turm(x, z, 11 + r() * 14, 14 + r() * (48 + d * 0.16), true); }

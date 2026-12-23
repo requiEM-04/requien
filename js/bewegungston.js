@@ -89,7 +89,7 @@ export class Bewegungston {
     stoss(a, t + 0.07, { typ: 'lowpass', q: 0.9, f0: 300, f1: 140, att: 0.004, rel: 0.14, gain: 0.08 });
   }
   // Sammeln: zwei helle, weiche Töne nach oben (Quinte), beim letzten Splitter ein dritter dazu. Sinus, kurz, leise
-  sammeln(alle = false) {
+  sammeln(kette = 0, alle = false) {
     const a = ausgang(); if (!a || !a.hoerbar) return;
     const t = a.ac.currentTime;
     const toene = alle ? [880, 1318.5, 1760] : [880, 1318.5];
@@ -109,7 +109,8 @@ export class Bewegungston {
     stoss(a, t, { typ: 'lowpass', q: 0.8, f0: 260, f1: 120, att: 0.004, rel: 0.1, gain: 0.07 });
   }
   // Loslassen: kurzer Luftzug, kräftiger bei mehr Schwung (tempo m/s)
-  loslassen(tempo = 0) {
+  eintauchen() {}
+  loslassen(tempo = 0, perfekt = false) {
     const a = ausgang(); if (!a || !a.hoerbar) return;
     const t = a.ac.currentTime, st = Math.min(1, tempo / 20);
     stoss(a, t, { typ: 'bandpass', q: 0.8, f0: 600, f1: 1800 + 1400 * st, att: 0.02, rel: 0.2, gain: 0.03 + 0.04 * st });

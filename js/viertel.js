@@ -18,9 +18,9 @@ import { uhrBauen } from './uhr.js?v=v0.10';
 
 export const START = new T.Vector3(0, 30.05, 6);
 export const START_BLICK = 0;   // Blick nach -z, zum Glockenturm
-export const NAME = 'Glockenhof';
+export const NAME = 'Glockenhof', UNTER = 'Finde die goldenen Splitter';
 export const NACHT = true;
-export const TIEFE = 12;         // darunter (Wolkenmeer): zurück zum letzten sicheren Punkt
+export const TIEFE = 9;          // darunter (Wolkenmeer): zurück zum letzten sicheren Punkt
 export const STAUB = PALETTE.wolke[0];
 const SOCKEL = -70;              // feste Formen reichen bis unter das Wolkenmeer
 
@@ -80,9 +80,9 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   // Lüfter-Kasten
   fest(6, 7, 2.4, 2.4, 30, 31.2); H.luefter(6, 7, 30, { b: 2.4, t: 2.4, h: 1.2 });
   // Plätze unter Lichterketten: vier Pfosten an den Rändern, Kübel an der Westseite
-  for (const [x, z] of [[-11.2, -11.2], [-11.2, 0], [-11.2, 11.2], [11.2, 2.6], [11.2, 11.2]]) { B.rund(M.eisen, x, z, 0.2, 0.13, 30, 30.5, { seiten: 8 }); B.rund(M.eisen, x, z, 0.07, 0.05, 30.4, 35, { seiten: 6 }); H.knauf(x, 35, z, 0.08); }
-  H.lichterkette(V(-11.2, 35, -11.2), V(-11.2, 35, 0), 1.3); H.lichterkette(V(-11.2, 35, 0), V(-11.2, 35, 11.2), 1.3);
-  H.lichterkette(V(-11.2, 35, 11.2), V(11.2, 35, 11.2), 2.4); H.lichterkette(V(11.2, 35, 11.2), V(11.2, 35, 2.6), 1.0);
+  for (const [x, z] of [[-11.2, -11.2], [-11.2, 0], [-11.2, 11.2], [11.2, 2.6], [11.2, 11.2]]) { B.rund(M.eisen, x, z, 0.2, 0.13, 30, 30.5, { seiten: 8 }); B.rund(M.eisen, x, z, 0.07, 0.05, 30.4, 36, { seiten: 6 }); H.knauf(x, 36, z, 0.08); }
+  H.lichterkette(V(-11.2, 36, -11.2), V(-11.2, 36, 0), 0.9); H.lichterkette(V(-11.2, 36, 0), V(-11.2, 36, 11.2), 0.9);
+  H.lichterkette(V(-11.2, 36, 11.2), V(11.2, 36, 11.2), 1.1); H.lichterkette(V(11.2, 36, 11.2), V(11.2, 36, 2.6), 0.6);
   for (const z of [-8.5, -5.6, -2.7]) H.kuebel(-11, z, 30, { b: 2.2, t: 0.8, dreh: Math.PI / 2 });
   H.kuebel(-9.6, 8.4, 30, { b: 1.8, t: 0.8 });
   H.laterne(-10.4, 30, -10.6, { h: 3.0, r: 9 }); H.laterne(10.9, 30, 10.4, { h: 3.0, r: 9 });
