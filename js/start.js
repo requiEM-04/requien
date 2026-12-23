@@ -1,4 +1,4 @@
-// Vaultline, Testgelände (M0). Startet Grafik und Physik, baut das Schachbrett-Gelände, lädt die Testfigur und läuft dann
+// Vaultline: startet Grafik und Physik, baut die gewählte Karte, lädt die Figur und läuft dann
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
@@ -13,7 +13,7 @@ import { Sammeln } from './sammeln.js?v=v0.10';
 import { Effekte } from './effekte.js?v=v0.10';
 import { Eingabe } from './eingabe.js?v=v0.10';
 import { Verfolger } from './kamera.js?v=v0.10';
-import { Held } from './held.js?v=v0.10';
+import { Figur } from './figur.js?v=v0.10';
 import { Steuerung } from './steuerung.js?v=v0.10';
 import { Pruefstand } from './pruefstand.js?v=v0.10';
 import { Regler } from './regler.js?v=v0.10';
@@ -30,7 +30,7 @@ import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.10';
 
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
-// ?karte=test (Menü „Testgelände“) das flache Schachbrett-Testgelände
+// ?karte=test (Menü „Testgelände“) der flache Übungshof
 const KARTEN = { viertel: VIERTEL, hochhaus: HOCHHAUS, test: TESTGELAENDE };
 const KARTE_NAME = KARTEN[Q.get('karte') || window.__vlKarte] ? (Q.get('karte') || window.__vlKarte) : 'viertel';
 const KARTE = KARTEN[KARTE_NAME];
@@ -80,9 +80,9 @@ async function start() {
   grafik.nachbild = new Nachbild(grafik);
 
   fortschritt(0.45, 'Figur …');
-  const held = await new Held().laden(loader, 'mann', { groesse: 0.9 });
-  // Figur: Toon-Stoff mit Kantenlicht, eigenes scharfes Schattenlicht über Schicht 2 (grafik.js)
-  { const m = toon('figur', { figur: true, leucht: 0.5 }); held.innen.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = true; o.receiveShadow = true; o.layers.enable(2); } }); }
+  // Toon-Stoff mit Kantenlicht je Rolle, eigenes scharfes Schattenlicht über Schicht 2 (grafik.js); den Umriss zieht nachbild.js
+  const held = await new Figur().laden(loader, { groesse: 0.9, umriss: null, stoff: rolle => toon(rolle, { figur: true, leucht: 0.5 }) });
+  held.innen.traverse(o => { if (o.isMesh) o.layers.enable(2); });
   grafik.szene.add(held.huelle);
 
   welt.step();
@@ -95,7 +95,6 @@ async function start() {
   const haken = new Haken({ szene: grafik.szene, kamera: grafik.kamera, welt, steuerung, ohne: kapsel.collider, anker });
   const griffBild = new T.Vector3();
   const gleitR = new T.Vector3();
-  let wandNeig = 0;
   kam.gier = START_BLICK;
   const pruef = new Pruefstand($('#messwerte'));
   const fx = new Effekte(grafik.szene, { staub: KARTE.STAUB });
@@ -129,7 +128,7 @@ async function start() {
   held.huelle.rotation.y = steuerung.blick;
   held.bild(0.016, { tempo: 0, amBoden: true, steigt: false });
   kam.folgen(0.016, steuerung.fuss, true);
-  grafik.sonneFolgen(steuerung.fuss);
+  grafik.lichtFolgen(steuerung.fuss);
   weltBild?.(0, grafik.kamera, steuerung.fuss);
   fx.vorwaermen(steuerung.fuss); haken.vorwaermen?.(steuerung.fuss);
   if (grafik.r.compileAsync) { try { await grafik.r.compileAsync(grafik.szene, grafik.kamera); } catch (e) { /* zeichnet dann beim ersten Bild */ } }
@@ -259,7 +258,7 @@ async function start() {
       if (tg) tg.takt = (tg.takt || 0) + 1;
     }
     steuerung.ereignis = ereignis;   // was in den Schritten dieses Bildes geschah (für die Figur)
-    if (steuerung.versetzt) { steuerung.versetzt = false; fussAlt.copy(steuerung.fuss); figurY = steuerung.fuss.y; }
+    if (steuerung.versetzt) { steuerung.versetzt = false; fussAlt.copy(steuerung.fuss); figurY = steuerung.fuss.y; held.zuruecksetzen(); }
     const alpha = Math.min(1, Math.max(0, rest / DT));
     const fz = fussZ.lerpVectors(fussAlt, steuerung.fuss, alpha);
     for (const pl of plattformen) pl.netz.position.set(pl.pAlt.x + (pl.p.x - pl.pAlt.x) * alpha, pl.pAlt.y + (pl.p.y - pl.pAlt.y) * alpha, pl.pAlt.z + (pl.p.z - pl.pAlt.z) * alpha);
@@ -270,15 +269,17 @@ async function start() {
     if (steuerung.amBoden && !steuerung.traeger && dy > 0 && dy < 0.5 && !steuerung.klettern && steuerung.senke < 0.01) figurY = fz.y - dy * Math.max(0, 1 - dt * 16);
     held.huelle.position.set(fz.x, figurY - steuerung.senke, fz.z);
     const steht = steuerung.amBoden && !steuerung.klettern && steuerung.tempoEcht < 0.3;
-    // Spielvideo 16.12.: nur .y zu setzen ließ die Wandlauf-Neigung (rotateZ unten) von Bild zu Bild stehen und aufaddieren;
-    // nach einem Wandlauf hing die Figur gekippt bis kopfüber (Körper im Dach, „Figur im Boden“). Jedes Bild ganz neu setzen.
+    // jedes Bild ganz neu setzen, nie aufaddieren (sonst steht die Figur irgendwann schief); Neigungen stecken in der Bewegung (figur.js)
     held.huelle.rotation.set(0, held.blickFuer(dt, steuerung.blick, steht), 0);
-    // Wandlauf: Figur läuft (Gang-Clip) und kippt mit dem Kopf von der Wand weg (bis 28°); Gleiten: Rutsch-Haltung auf der Schiene
-    const wandZiel = steuerung.wand ? -steuerung.wand.dir * Math.sign(steuerung.wand.w.n.x * steuerung.wand.w.t.z - steuerung.wand.w.n.z * steuerung.wand.w.t.x) * 0.49 : 0;
-    wandNeig += (wandZiel - wandNeig) * Math.min(1, dt * 12);
-    if (Math.abs(wandNeig) > 0.002) held.huelle.rotateZ(wandNeig);
-    held.bild(dt, { tempo: steuerung.gleiten ? 0 : steuerung.tempoEcht, amBoden: steuerung.amBoden || steuerung.rutscht || !!steuerung.wand || !!steuerung.gleiten, rutscht: !!steuerung.rutschBild || !!steuerung.gleiten, steigt: steuerung.vy > 0, ereignis: steuerung.ereignis, fall: steuerung.fallTempo, rueck: steuerung.rueck || 0,
-      grund: { welt, ohne: kapsel.collider, fuss: fz }, klettert: !!steuerung.klettern });
+    const wl = steuerung.wand, wandSeite = wl ? (wl.dir * Math.sign(wl.w.n.x * wl.w.t.z - wl.w.n.z * wl.w.t.x) > 0 ? 'R' : 'L') : null;
+    held.bild(dt, {
+      tempo: steuerung.gleiten ? steuerung.gleiten.tempo : steuerung.tempoEcht, vy: steuerung.vy || 0,
+      amBoden: steuerung.amBoden || steuerung.rutscht, ereignis: steuerung.ereignis, fall: steuerung.fallTempo, rueck: steuerung.rueck || 0,
+      rutscht: !!steuerung.rutschBild, wand: wandSeite, wandNormale: { x: steuerung.wandNx || 0, z: steuerung.wandNz || 0 },
+      gleiten: !!steuerung.gleiten, haken: steuerung.haken ? steuerung.haken.a : null, griff: GRIFF, perfekt: steuerung.perfekt,
+      klettert: steuerung.klettern || false, grund: { welt, ohne: kapsel.collider, fuss: fz },
+      schau: { gier: kam.gier + Math.PI - steuerung.blick, nick: -kam.nick * 0.6 },
+    });
     const vh = Math.hypot(steuerung.v.x, steuerung.v.z);
     if (steuerung.gleiten) { const G = steuerung.gleiten; G.s.richtung(G.i, gleitR).multiplyScalar(G.dir); }
     // Tempo-Stoß: einmal beim Überschreiten von 17 und 24 m/s (Windring um die Figur, Sichtfeld kurz weiter), dann 1 s Pause
@@ -301,12 +302,12 @@ async function start() {
     // Tempo-Zug am Bildrand (nachbild.js): ab 14 m/s, voll ab 28; am Seil und im Fall zählt das ganze Tempo
     { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy), ziel = eingabe.gefangen ? Math.max(0, Math.min(1, (v - 14) / 14)) * Math.min(1, RUHE.wackelF) : 0;
       zug += (ziel - zug) * Math.min(1, dt * 4); }
-    griffBild.set(fz.x, figurY - steuerung.senke + GRIFF, fz.z);
+    held.griffPunkt(griffBild);   // das Seil läuft durch die Hand
     haken.bild(dt, griffBild, innerWidth, innerHeight, eingabe.gefangen);
     anzeige.bild(dt, { gefangen: eingabe.gefangen });
     // Musik folgt dem Schwung: schnell hinauf, langsam wieder hinunter, damit sie nicht bei jedem Stehenbleiben abbricht
     { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); musikSchwung(schwung, !eingabe.gefangen); }
-    grafik.sonneFolgen(fz);
+    grafik.lichtFolgen(fz);
     weltBild?.(dt, grafik.kamera, fz);
     grafik.nachbild?.bild(zug);
     { const b = sturz ? (sturz.da ? 1 - Math.min(1, (sturz.t - STURZ_ZU) / 0.38) : Math.min(1, sturz.t / STURZ_ZU)) : 0; if (b !== blendeWar) { blendeWar = b; blende.style.opacity = b.toFixed(3); } }
