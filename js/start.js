@@ -25,6 +25,7 @@ import { Parkour } from './parkour.js?v=v0.10';
 import { einstellungenBauen } from './einstellungen.js?v=v0.10';
 import { Anzeige } from './anzeige.js?v=v0.10';
 import { RUHE } from './ruhe.js?v=v0.10';
+import { musikStart, musikSchwung } from './musik.js?v=v0.10';
 import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.10';
 
 const Q = new URLSearchParams(location.search);
@@ -136,6 +137,7 @@ async function start() {
   fx.leeren();
   fortschritt(1, 'Fertig');
   spielLaeuft = true;
+  if (!Q.has('ohnefang')) musikStart(true);
 
   // ---------- Pause-Tafel: Weiter, Einstellungen (Grafik, Töne, Blitze, Wackeln), Steuerung, Hauptmenü ----------
   const pause = $('#pause');
@@ -180,7 +182,8 @@ async function start() {
   let figurY = steuerung.fuss.y;
   for (const pl of plattformen) pl.pAlt = pl.p;
 
-  let sturz = null;
+  const beiSchritt = (rechts, v) => bewTon.schritt(rechts, v);
+  let sturz = null, schwung = 0;
   const STURZ_ZU = 0.22, blende = $('#blende'); let blendeWar = 0;
   const schritt = dt => {
     if (eingabe.gefangen) {
@@ -190,7 +193,7 @@ async function start() {
     }
     for (const pl of plattformen) { pl.pAlt = pl.p; pl.bild(dt); }
     haken.schritt(dt, eingabe, eingabe.gefangen);
-    if (haken.ereignis === 'einhaken') { kam.stoss({ sicht: 2.5 }); bewTon.einhaken(); }
+    if (haken.ereignis === 'einhaken') { kam.stoss({ sicht: 2.5 }); bewTon.einhaken(Math.max(0.05, Math.min(0.15, steuerung.fuss.distanceTo(steuerung.haken.a) / 260))); }
     if (haken.ereignis === 'loslassen') {
       const v = steuerung.v, v3 = Math.hypot(v.x, steuerung.vy, v.z);
       bewTon.loslassen(v3, steuerung.perfekt);
@@ -227,12 +230,10 @@ async function start() {
     }
     // Luft-Dash: Windringe bleiben zurück, Sichtfeld kurz weiter, Figur kippt nach vorn
     if (E === 'luftdash') { const v = steuerung.luftDash; fx.dash(steuerung.fuss, { x: v.x, z: v.z }); kam.stoss({ sicht: 6 }); held.ruck = 0.24; bewTon.dash(); }
-    // Töne (gebaut): Fahrtwind, Absprung, Landung, Slide
-    bewTon.bild(dt, { tempo: Math.hypot(steuerung.v.x, steuerung.v.z), vy: steuerung.vy || 0, luft: !steuerung.amBoden && !steuerung.wand && !steuerung.gleiten, slide: !!steuerung.slide || !!steuerung.gleiten, boden: 'stein', laufen: W.laufen, rennen: W.rennen, an: eingabe.gefangen });
-    if (steuerung.ereignis === 'sprung' || steuerung.ereignis === 'doppel' || steuerung.ereignis === 'wandsprung') bewTon.absprung(steuerung.ereignis === 'doppel');
-    if (steuerung.ereignis === 'gleiten') bewTon.aufsetzen();
-    if (steuerung.ereignis === 'wandlauf') bewTon.absprung(true);
-    if (steuerung.ereignis === 'landung' && steuerung.fallTempo > 3) bewTon.landung(steuerung.fallTempo, 'stein');
+    // Töne (bewegungston.js)
+    bewTon.bild(dt, { tempo: Math.hypot(vx.x, vx.z), vy: steuerung.vy || 0, luft: !steuerung.amBoden && !steuerung.wand && !steuerung.gleiten, slide: !!steuerung.slide || steuerung.rutscht, schiene: !!steuerung.gleiten, seil: !!steuerung.haken, laufen: W.laufen, rennen: W.rennen, an: eingabe.gefangen, glocke: KARTE_NAME === 'viertel' });
+    if (E === 'sprung') bewTon.absprung(); else if (E === 'doppel') bewTon.absprung(true); else if (E === 'wandsprung') bewTon.wandtritt(); else if (E === 'gleiten') bewTon.aufsetzen(); else if (E === 'wandlauf') bewTon.schritt(true, 14); else if (E === 'kante') bewTon.hochziehen();
+    if (E === 'landung') bewTon.landung(steuerung.fallTempo);
   };
 
   grafik.r.setAnimationLoop(() => {
@@ -296,13 +297,15 @@ async function start() {
     // v0.7: Kamera steil nach oben gedreht liegt sie dicht unter der Figur; dann die Figur ausblenden statt das Bild zu füllen
     { const k = grafik.kamera.position, dx = k.x - fz.x, dy = k.y - (fz.y + 0.9), dz = k.z - fz.z;
       held.huelle.visible = dx * dx + dy * dy + dz * dz > 1.3 * 1.3 || !!kam.ego; }
-    fx.bild(dt, { held, fuss: fz, v: steuerung.v, vy: steuerung.vy, boden: steuerung.amBoden, slide: !!steuerung.slide, wand: steuerung.wand, gleiten: steuerung.gleiten, gleitR, dash: !!steuerung.luftDash, seil: !!steuerung.haken, kamera: grafik.kamera, an: eingabe.gefangen });
+    fx.bild(dt, { held, fuss: fz, v: steuerung.v, vy: steuerung.vy, boden: steuerung.amBoden, slide: !!steuerung.slide, wand: steuerung.wand, gleiten: steuerung.gleiten, gleitR, dash: !!steuerung.luftDash, seil: !!steuerung.haken, kamera: grafik.kamera, an: eingabe.gefangen, beiSchritt });
     // Tempo-Zug am Bildrand (nachbild.js): ab 14 m/s, voll ab 28; am Seil und im Fall zählt das ganze Tempo
     { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy), ziel = eingabe.gefangen ? Math.max(0, Math.min(1, (v - 14) / 14)) * Math.min(1, RUHE.wackelF) : 0;
       zug += (ziel - zug) * Math.min(1, dt * 4); }
     griffBild.set(fz.x, figurY - steuerung.senke + GRIFF, fz.z);
     haken.bild(dt, griffBild, innerWidth, innerHeight, eingabe.gefangen);
     anzeige.bild(dt, { gefangen: eingabe.gefangen });
+    // Musik folgt dem Schwung: schnell hinauf, langsam wieder hinunter, damit sie nicht bei jedem Stehenbleiben abbricht
+    { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); musikSchwung(schwung, !eingabe.gefangen); }
     grafik.sonneFolgen(fz);
     weltBild?.(dt, grafik.kamera, fz);
     grafik.nachbild?.bild(zug);

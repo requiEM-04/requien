@@ -4,6 +4,7 @@
 // Mit ?ohnefang (automatische Prüfungen) geht es ohne Kulisse gleich ins Spiel, mit ?direkt ohne Menü.
 import './browser_tasten.js?v=v0.10';
 import { einstellungenBauen } from './einstellungen.js?v=v0.10';
+import { musikStart } from './musik.js?v=v0.10';
 import { kulisseStarten } from './kulisse.js?v=v0.10';
 
 const P = new URLSearchParams(location.search);
@@ -130,6 +131,7 @@ function menue() {
 if (!P.has('ohnefang')) {
   try { kulisse = kulisseStarten($('#kulisse'), { ruhig: RUHIG }); } catch (e) { console.warn('Kulisse:', e); }
   kulisseBeimSpielWeg();
+  musikStart();
 } else $('#kulisse').classList.add('weg');
 if (P.has('ohnefang')) { ortSetzen(); spiel(); }
 else if (P.has('direkt')) { ladenZeigen(); spiel(); }

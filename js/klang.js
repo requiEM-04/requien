@@ -99,4 +99,5 @@ export function ausgang() {
   return { ac: a, haupt, gebaut, hoerbar: !!bereit() };
 }
 
-// ---------- Bausteine ----------
+// Eingang für die Musik (musik.js): am Effekt-Regler vorbei, aber vor dem gemeinsamen Schutz-Begrenzer
+export function musikEingang() { const a = aufbauen(); return a ? { ac: a, ziel: nach } : null; }

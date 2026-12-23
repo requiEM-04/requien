@@ -227,9 +227,12 @@ export class Effekte {
       }
     }
     // Staub: Schritte beim schnellen Lauf, dichte Fahne im Slide, kurze Tupfer an der Lauf-Wand
-    if (z.boden && !z.slide && vh > 8) for (const n of ['FootL', 'FootR']) {
+    if ((z.boden && !z.slide && vh > 1.2) || z.wand) for (const n of ['FootL', 'FootR']) {
       const p = z.held.punkt(n, this._p); if (!p) continue; const h = p.y - f.y;
-      if (h < 0.14 && this.fussAlt[n] >= 0.14) for (let i = 0; i < (vh > 14 ? 3 : 2); i++) this.ballen(p.x + zuf(-0.1, 0.1), f.y + 0.08, p.z + zuf(-0.1, 0.1), -z.v.x * 0.10 + zuf(-0.9, 0.9), zuf(0.5, 1.3), -z.v.z * 0.10 + zuf(-0.9, 0.9), zuf(0.06, 0.11) + vh * 0.002, zuf(0.28, 0.46), { a: 0.55 });
+      if (h < 0.14 && this.fussAlt[n] >= 0.14) {
+        z.beiSchritt?.(n === 'FootR', z.wand ? 14 : vh);
+        if (vh > 8 && !z.wand) for (let i = 0; i < (vh > 14 ? 3 : 2); i++) this.ballen(p.x + zuf(-0.1, 0.1), f.y + 0.08, p.z + zuf(-0.1, 0.1), -z.v.x * 0.10 + zuf(-0.9, 0.9), zuf(0.5, 1.3), -z.v.z * 0.10 + zuf(-0.9, 0.9), zuf(0.06, 0.11) + vh * 0.002, zuf(0.28, 0.46), { a: 0.55 });
+      }
       this.fussAlt[n] = h;
     } else this.fussAlt.FootL = this.fussAlt.FootR = 1;
     if ((z.slide && z.boden) || z.wand) {
