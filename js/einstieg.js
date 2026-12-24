@@ -2,16 +2,17 @@
 // Danach der Ladebildschirm über derselben Kulisse: Balken mit Prozent, Tipps zum Bewegen. Ist das Spiel da
 // (start.js blendet #laden aus), blendet die Kulisse weich aus und hält an.
 // Mit ?ohnefang (automatische Prüfungen) geht es ohne Kulisse gleich ins Spiel, mit ?direkt ohne Menü.
-import './browser_tasten.js?v=v0.10';
-import { einstellungenBauen } from './einstellungen.js?v=v0.10';
-import { musikStart } from './musik.js?v=v0.10';
-import { kulisseStarten } from './kulisse.js?v=v0.10';
+import './browser_tasten.js?v=v0.11';
+import { TOUCH } from './geraet.js?v=v0.11';
+import { einstellungenBauen } from './einstellungen.js?v=v0.11';
+import { musikStart } from './musik.js?v=v0.11';
+import { kulisseStarten } from './kulisse.js?v=v0.11';
 
 const P = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const RUHIG = P.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let kulisse = null;
-const spiel = () => import('./start.js?v=v0.10');
+const spiel = () => import('./start.js?v=v0.11');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [
@@ -50,7 +51,22 @@ const TIPPS = [
   'Orange trägt dich. Gold heißt: Hier gibt es etwas zu holen.',
   'Über weit entfernten Splittern steht ein goldener Lichtstrich.',
 ];
+const TIPPS_TOUCH = [
+  'Halte den Haken-Knopf, solange ein oranger Ring zu sehen ist: Du schwingst am Anker.',
+  'Zieh den Daumen beim Halten einfach weiter: So schaust du schon zum nächsten Anker.',
+  'Lass das Seil los, wenn es wieder steil nach oben geht. Ein oranger Ring zeigt: genau im richtigen Moment.',
+  'Linker Daumen weit nach außen heißt rennen, nur ein wenig heißt laufen.',
+  'Der Tempo-Knopf ist am Boden ein Slide und in der Luft ein Dash.',
+  'Bleibt der Tempo-Knopf bis zur Landung gedrückt, geht es gleich in den nächsten Slide.',
+  'Spring schräg an eine Wand mit orangen Winkeln und lenke weiter darauf zu: Du läufst an ihr entlang.',
+  'Springen direkt an einer Wand stößt dich ab, bis zu dreimal hintereinander.',
+  'Orange Schienen tragen dich von selbst. Bergab wird es schneller, Springen löst dich.',
+  'Nach Wand, Schiene oder Haken sind Doppelsprung und Dash wieder frei. Blasse Knöpfe sind gerade verbraucht.',
+  'Orange trägt dich. Gold heißt: Hier gibt es etwas zu holen.',
+  'Über weit entfernten Splittern steht ein goldener Lichtstrich.',
+];
 function ladenZeigen() {
+  const tipps = TOUCH.an ? TIPPS_TOUCH : TIPPS;
   ortSetzen();
   const laden = $('#laden'), tipp = $('#ladeTipp'), balken = $('#ladeBalken'), prozent = $('#ladeProzent'), text = $('#ladeText');
   laden.hidden = false;
@@ -63,10 +79,10 @@ function ladenZeigen() {
   let kriech = 0;
   const kriechen = setInterval(() => { if (parseFloat(balken.style.width || 0) >= 5 || laden.hidden) return clearInterval(kriechen); kriech = Math.min(4, kriech + 0.5); balken.style.width = kriech + '%'; }, 300);
   // Tipps: wechseln alle 4,6 s, tippen sich ein (ruhig: stehen sofort da)
-  let nr = Math.floor(Math.random() * TIPPS.length), tipper = 0;
+  let nr = Math.floor(Math.random() * tipps.length), tipper = 0;
   const naechster = () => {
     if (laden.hidden) { clearInterval(wechsel); clearInterval(tipper); return; }
-    const satz = TIPPS[nr++ % TIPPS.length];
+    const satz = tipps[nr++ % tipps.length];
     clearInterval(tipper);
     if (RUHIG) { tipp.textContent = satz; return; }
     let k = 0; tipp.textContent = '';

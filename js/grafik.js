@@ -1,11 +1,14 @@
 // Renderer mit WebGPU, Rückfall auf WebGL 2 (automatisch durch three.js). ?webgl in der Adresse erzwingt WebGL 2.
 // Grafikstufen: leicht, mittel, hoch. Ohne eigene Wahl startet "mittel" und geht bei zu wenig Bildern auf "leicht".
 import * as T from 'drei';
+import { HANDY } from './geraet.js?v=v0.11';
 
+// Handy: der Bildschirm hat zwei bis drei Bildpunkte je CSS-Pixel. Dort begrenzt mp (Millionen Bildpunkte) die Auflösung, sonst wäre
+// das Bild entweder verwaschen oder viel zu groß. Die Schattenkarte bleibt klein (Safari beendet Seiten mit zu viel Speicher).
 export const STUFEN = {
-  leicht: { pixel: 0.75, welt: 2048, kanten: false, lampen: 3 },
-  mittel: { pixel: 1, welt: 4096, kanten: true, lampen: 6 },
-  hoch: { pixel: 2, welt: 4096, kanten: true, lampen: 8 },
+  leicht: { pixel: 0.75, mp: 0.55, welt: 2048, kanten: false, lampen: 3 },
+  mittel: { pixel: 1, mp: 1.05, welt: 4096, kanten: true, lampen: 6 },
+  hoch: { pixel: 2, mp: 1.8, welt: 4096, kanten: true, lampen: 8 },
 };
 const SCHLUESSEL = 'vaultline.grafik';
 
@@ -19,7 +22,8 @@ export class Grafik {
   async start(canvas, stufe) {
     this.canvas = canvas;
     this.stufe = stufe;
-    const webgl = new URLSearchParams(location.search).has('webgl');
+    // Handy: WebGL 2. WebGPU bleibt in einzelnen Safari-Versionen schwarz, ohne einen Fehler zu melden (?webgpu schaltet es ein)
+    const q = new URLSearchParams(location.search), webgl = q.has('webgl') || (HANDY && !q.has('webgpu'));
     this.r = new T.WebGPURenderer({ canvas, antialias: STUFEN[stufe].kanten, forceWebGL: webgl, powerPreference: 'high-performance' });
     await this.r.init();
     // Grafikfehler zählen: Gerät verloren oder viele Prüffehler hintereinander = das Bild steht, obwohl das Spiel läuft.
@@ -47,6 +51,8 @@ export class Grafik {
 
     this.stufeSetzen(stufe);
     addEventListener('resize', () => this.groesse());
+    // Safari ändert die Höhe auch ohne resize (Leisten ein und aus, Drehen)
+    new ResizeObserver(() => this.groesse()).observe(canvas);
     this.groesse();
   }
 
@@ -57,7 +63,7 @@ export class Grafik {
     this.lampenUniform = zahlen; this.mondRichtung = richtung;
     const s = this.sonne, k = s.shadow.camera, w = STUFEN[this.stufe];
     k.left = -feld; k.right = feld; k.top = feld; k.bottom = -feld; k.near = 1; k.far = weit * 2 + 20; k.layers.set(1); k.updateProjectionMatrix();
-    s.shadow.mapSize.set(w.welt, w.welt); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.09;
+    s.shadow.mapSize.set(this.weltSchatten(w), this.weltSchatten(w)); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.09;
     s.target.position.copy(mitte); s.position.copy(mitte).addScaledVector(richtung, weit);
     s.shadow.autoUpdate = false; s.shadow.needsUpdate = true;
     const f = this.figurLicht = new T.DirectionalLight('#ffffff', 1);
@@ -72,11 +78,10 @@ export class Grafik {
     this.stufe = stufe;
     const s = STUFEN[stufe];
     this.skala = 1;
-    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, s.pixel));
     // Nur die Größe setzen: der Schatten-Knoten passt sein Ziel beim nächsten Bild selbst an. Früher wurde das Ziel hier
     // weggeworfen (Weg aus dem alten Renderer): mit WebGPU zeigten die Materialien danach auf zerstörte Texturen, jedes Bild
     // scheiterte an der Prüfung und das Bild blieb stehen (Standbild nach Grafikwechsel, Rückmeldung 09.12.)
-    this.sonne.shadow.mapSize.set(s.welt, s.welt); this.sonne.shadow.needsUpdate = true; this.lampenSetzen();
+    this.sonne.shadow.mapSize.set(this.weltSchatten(s), this.weltSchatten(s)); this.sonne.shadow.needsUpdate = true; this.lampenSetzen();
     this.nachbild?.stufeSetzen(stufe);
     this.groesse();
   }
@@ -87,12 +92,18 @@ export class Grafik {
     f = Math.max(0.55, Math.min(1, f));
     if (Math.abs(f - (this.skala ?? 1)) < 0.01) return;
     this.skala = f;
-    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, STUFEN[this.stufe].pixel) * f);
     this.groesse();
   }
 
+  weltSchatten(s) { return HANDY ? Math.min(2048, s.welt) : s.welt; }
+  // Bildpunkte je CSS-Pixel aus Stufe, Bildschirm und nachgeführter Auflösung
+  dichte(b, h) {
+    const s = STUFEN[this.stufe], d = devicePixelRatio || 1;
+    return Math.min(d, HANDY ? Math.sqrt(s.mp * 1e6 / Math.max(1, b * h)) : s.pixel) * (this.skala ?? 1);
+  }
   groesse() {
-    const b = innerWidth, h = innerHeight;
+    const b = this.breite = this.canvas.clientWidth || innerWidth, h = this.hoehe = this.canvas.clientHeight || innerHeight, d = this.dichte(b, h);
+    if (Math.abs(d - this.r.getPixelRatio()) > 1e-4) this.r.setPixelRatio(d);
     this.r.setSize(b, h, false);
     this.kamera.aspect = b / Math.max(1, h);
     this.kamera.updateProjectionMatrix();

@@ -9,13 +9,13 @@
 // - Blickführung: gewählt wird der Anker nahe der Bildmitte in Reichweite und mit freier Sicht.
 // - Barrierefreiheit: Stern bei „Blitze gedämpft“ kleiner und blasser; Kamera-Neigung und Sichtfeld am Wackel-Regler (kamera.js).
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.10';
-import { GRIFF } from './steuerung.js?v=v0.10';
-import { freieStrecke } from './physik.js?v=v0.10';
-import { PALETTE } from './farben.js?v=v0.10';
-import { Seil } from './seil.js?v=v0.10';
-import { glut } from './stoffe.js?v=v0.10';
-import { RUHE } from './ruhe.js?v=v0.10';
+import { W } from './werte.js?v=v0.11';
+import { GRIFF } from './steuerung.js?v=v0.11';
+import { freieStrecke } from './physik.js?v=v0.11';
+import { PALETTE } from './farben.js?v=v0.11';
+import { Seil } from './seil.js?v=v0.11';
+import { glut } from './stoffe.js?v=v0.11';
+import { RUHE } from './ruhe.js?v=v0.11';
 
 const STERN_TAKT = 1 / 12, STERN_GROESSE = [0.7, 1.15, 0.8];   // 3 Bilder bei 12/s
 
@@ -42,6 +42,7 @@ export class Haken {
     // Zielglanz: der gewählte Anker pulst in der Welt (Ring um den Anker), zusätzlich zur Anzeige
     this.glanz = new T.Mesh(new T.RingGeometry(0.86, 0.95, 40), leucht(PALETTE.orange[0], 1.6)); this.glanz.visible = false; this.glanz.renderOrder = 5; szene.add(this.glanz);
     this.glanzT = 0; this.wunsch = 0;
+    this.hilfe = false;              // Touch: Zielen mit dem Daumen ist gröber, darum weiterer Winkel und mehr Zeit zum Einhaken
     this.sternT = -1; this.sternLaeuft = false;
     // Ziel-Ring (Oberfläche): Kreis in Signalorange, folgt dem gewählten Anker
     this.ring = document.createElement('div');
@@ -57,7 +58,7 @@ export class Haken {
   // Besten Anker wählen: in Reichweite, innerhalb des Winkels zur Blickrichtung der Kamera, mit freier Sicht
   waehlen() {
     const p = this.griff(), blick = this.kamera.getWorldDirection(this._k);
-    const maxW = Math.cos(W.hakenWinkel * Math.PI / 180);
+    const maxW = Math.cos((W.hakenWinkel + (this.hilfe ? 12 : 0)) * Math.PI / 180);
     let best = null, wert = Infinity;
     // hängt man schon, wird der nächste Anker angezeigt (für die Kette), nicht der eigene
     const dran = this.steuerung.haken ? this.amAnker : null;
@@ -88,7 +89,7 @@ export class Haken {
     }
     if (!spielt) { this.wunsch = 0; return; }
     // Kurz zu früh gedrückt zählt noch: kommt in 0,25 s ein Anker ins Ziel und die Taste ist noch unten, hakt es ein (v0.10)
-    if (e.neu('KeyE') || e.neu('Maus2')) this.wunsch = 0.25; else this.wunsch = halten ? Math.max(0, this.wunsch - dt) : 0;
+    if (e.neu('KeyE') || e.neu('Maus2')) this.wunsch = this.hilfe ? 0.45 : 0.25; else this.wunsch = halten ? Math.max(0, this.wunsch - dt) : 0;
     if (this.wunsch > 0 && this.ziel) {
       this.wunsch = 0; this.amAnker = this.ziel;
       S.einhaken(this.ziel);

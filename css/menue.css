@@ -169,3 +169,30 @@ body.einstellungen-offen nav.menue { display: none; }
 @media (prefers-reduced-motion: reduce) {
   #laden .marke .zeichen, #laden .balken i::after, #laden .tipp::after { animation: none; }
 }
+
+/* ---------- Finger ---------- */
+.vollbild-tipp { display: none; margin: 0 0 .3rem; }
+body.ios-browser .vollbild-tipp { display: block; }
+body.touch #hauptmenue .fuss { left: max(18px, env(safe-area-inset-left, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+body.touch #hauptmenue .einstellungen { max-height: 92dvh; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; }
+/* Daumen brauchen größere Ziele als der Mauszeiger */
+body.touch .glas .wahl button { min-height: 38px; }
+body.touch .glas .tonregler { height: 38px; }
+body.touch input[type=range]::-webkit-slider-thumb { width: 18px; height: 18px; }
+body.touch nav.menue .punkt { min-height: 40px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  body.touch #hauptmenue .marke { margin-bottom: .5rem; }
+  body.touch.einstellungen-offen #hauptmenue .marke, body.touch.einstellungen-offen #hauptmenue .fuss { display: none; }
+  body.touch #hauptmenue .einstellungen { position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); width: min(31rem, 62vw); }
+}
+@media (hover: none) { #hauptmenue .einstellungen .zurueck { min-height: 40px; box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .3); } }
+/* wenig Höhe: Zeilen dichter, „Zurück“ steht oben links und bleibt beim Rollen sichtbar */
+@media (orientation: landscape) and (max-height: 560px) {
+  body.touch .glas .zeile { margin: .15rem 0; min-height: 36px; }
+  body.touch .glas .wahl button { min-height: 32px; padding-top: 0; padding-bottom: 0; }
+  body.touch .glas .tonregler { height: 32px; }
+  body.touch .glas h2 { margin-bottom: .5rem; font-size: 13px; }
+  body.touch #hauptmenue .einstellungen { display: flex; flex-direction: column; }
+  body.touch #hauptmenue .einstellungen .zurueck { order: -1; position: sticky; top: 0; z-index: 1; align-self: flex-start; min-height: 34px; margin: 0 0 -34px; padding: 0 1rem; font-size: 12px; letter-spacing: .12em; background: rgba(14, 15, 42, .96); }
+  body.touch #hauptmenue .einstellungen h2 { min-height: 34px; }
+}

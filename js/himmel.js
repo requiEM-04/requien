@@ -2,9 +2,9 @@
 // ziehende Wolkenbänke mit hellem Saum zum Mond hin, darunter ein Meer aus Wolkenballen, durch das die Lichter der
 // unteren Stadt schimmern. Alles gezeichnet in wenigen harten Tonstufen, Farben nur aus farben.js.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.10';
-import { rauschKarte } from './rauschbild.js?v=v0.10';
-import { WELT, himmelGrund, dunst } from './stoffe.js?v=v0.10';
+import { PALETTE } from './farben.js?v=v0.11';
+import { rauschKarte } from './rauschbild.js?v=v0.11';
+import { WELT, himmelGrund, dunst } from './stoffe.js?v=v0.11';
 
 const { Fn, abs, cameraPosition, color, dot, exp, float, floor, fract, length, max, mix, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, step, texture, textureLevel, vec2, vec3, vec4, cross } = T.TSL;
 const C = h => color(h);

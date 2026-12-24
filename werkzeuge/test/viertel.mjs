@@ -49,7 +49,7 @@ const los = async () => { for (const k of ['KeyW', 'KeyA', 'KeyD', 'ShiftLeft', 
 const SPUR = !!process.env.SPUR;
 
 // ---------- Laden und Look ----------
-pruef(await p.evaluate(() => __tg.karte === 'viertel' && document.body.classList.contains('nacht')), 'Viertel geladen, Nacht-Look an (' + await p.evaluate(() => document.querySelector('#technik').textContent) + ')');
+pruef(await p.evaluate(() => __tg.karte === 'viertel' && !!__tg.grafik.figurLicht && !!__tg.grafik.lampenUniform), 'Viertel geladen, Nacht-Look an (' + await p.evaluate(() => document.querySelector('#technik').textContent) + ')');
 const anz = await p.evaluate(() => ({ n: __tg.sammeln.punkte.length, anker: __tg.anker.length, waende: __tg.laufwaende.length, schienen: __tg.schienen.length }));
 pruef(anz.n >= 20 && anz.anker >= 4 && anz.waende >= 3 && anz.schienen >= 2, `Viertel hat ${anz.n} Sammelsachen, ${anz.anker} Anker, ${anz.waende} Lauf-Wände, ${anz.schienen} Schienen`);
 await bilder(3); if (!BILDER) await ohneBild(true);

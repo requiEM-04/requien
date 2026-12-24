@@ -2,31 +2,33 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=v0.10';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.10';
-import { physikStart, Kapsel } from './physik.js?v=v0.10';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.10';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.10';
-import * as VIERTEL from './viertel.js?v=v0.10';
-import { toon } from './stoffe.js?v=v0.10';
-import { Sammeln } from './sammeln.js?v=v0.10';
-import { Effekte } from './effekte.js?v=v0.10';
-import { Eingabe } from './eingabe.js?v=v0.10';
-import { Verfolger } from './kamera.js?v=v0.10';
-import { Figur } from './figur.js?v=v0.10';
-import { Steuerung } from './steuerung.js?v=v0.10';
-import { Pruefstand } from './pruefstand.js?v=v0.10';
-import { Regler } from './regler.js?v=v0.10';
-import { W } from './werte.js?v=v0.10';
-import { Haken } from './haken.js?v=v0.10';
-import { GRIFF } from './steuerung.js?v=v0.10';
-import { Bewegungston } from './bewegungston.js?v=v0.10';
-import { Parkour } from './parkour.js?v=v0.10';
-import { einstellungenBauen } from './einstellungen.js?v=v0.10';
-import { Anzeige } from './anzeige.js?v=v0.10';
-import { RUHE } from './ruhe.js?v=v0.10';
-import { musikStart, musikSchwung } from './musik.js?v=v0.10';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.10';
+import { Nachbild } from './nachbild.js?v=v0.11';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.11';
+import { physikStart, Kapsel } from './physik.js?v=v0.11';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.11';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.11';
+import * as VIERTEL from './viertel.js?v=v0.11';
+import { toon } from './stoffe.js?v=v0.11';
+import { Sammeln } from './sammeln.js?v=v0.11';
+import { Effekte } from './effekte.js?v=v0.11';
+import { Eingabe } from './eingabe.js?v=v0.11';
+import { Verfolger } from './kamera.js?v=v0.11';
+import { Figur } from './figur.js?v=v0.11';
+import { Steuerung } from './steuerung.js?v=v0.11';
+import { Pruefstand } from './pruefstand.js?v=v0.11';
+import { Regler } from './regler.js?v=v0.11';
+import { W } from './werte.js?v=v0.11';
+import { Haken } from './haken.js?v=v0.11';
+import { GRIFF } from './steuerung.js?v=v0.11';
+import { Bewegungston } from './bewegungston.js?v=v0.11';
+import { Parkour } from './parkour.js?v=v0.11';
+import { einstellungenBauen } from './einstellungen.js?v=v0.11';
+import { Anzeige } from './anzeige.js?v=v0.11';
+import { RUHE } from './ruhe.js?v=v0.11';
+import { musikStart, musikSchwung } from './musik.js?v=v0.11';
+import { HANDY } from './geraet.js?v=v0.11';
+import { Touch } from './touch.js?v=v0.11';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.11';
 
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
@@ -40,6 +42,8 @@ const fortschritt = (anteil, text) => { $('#ladeBalken').style.width = Math.roun
 
 // Geht mit WebGPU etwas schief (Treiber, Gerät verloren), einmal mit WebGL 2 neu laden statt eine Fehlertafel zu zeigen.
 // Läuft das Spiel schon, ist ein einzelner Skriptfehler kein Grund zum Neuladen. Kommen sehr viele hintereinander, doch die Tafel.
+const MARKE = 'vaultline.startet';
+let fertigGestartet = null;
 let spielLaeuft = false, fehlerZeiten = [];
 function fehler(e, { grafikStoerung = false } = {}) {
   console.error(e);
@@ -63,7 +67,14 @@ addEventListener('unhandledrejection', ev => fehler(ev.reason));
 
 async function start() {
   const canvas = $('#welt');
-  const { stufe, eigen } = gewaehlteStufe();
+  let { stufe, eigen } = gewaehlteStufe();
+  // Handy: hat Safari die Seite beim letzten Mal beendet (zu wenig Speicher), bleibt die Marke stehen und es startet auf „leicht“
+  if (HANDY) try {
+    if (localStorage.getItem(MARKE)) stufe = 'leicht';
+    localStorage.setItem(MARKE, '1');
+    const weg = () => { try { localStorage.removeItem(MARKE); } catch (e) { /* ohne Speicher */ } };
+    addEventListener('pagehide', weg); fertigGestartet = () => setTimeout(weg, 15000);
+  } catch (e) { /* ohne Speicher */ }
   fortschritt(0.05, 'Grafik …');
   const grafik = new Grafik();
   await grafik.start(canvas, stufe);
@@ -91,6 +102,7 @@ async function start() {
   steuerung.laufwaende = laufwaende; steuerung.schienen = schienen;
   steuerung.zurueck(START, START_BLICK + Math.PI);
   const eingabe = new Eingabe(canvas);
+  const touch = new Touch(eingabe);
   const kam = new Verfolger(grafik.kamera, welt, kapsel.collider);
   const haken = new Haken({ szene: grafik.szene, kamera: grafik.kamera, welt, steuerung, ohne: kapsel.collider, anker });
   const griffBild = new T.Vector3();
@@ -118,7 +130,7 @@ async function start() {
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, bewTon, regler, zumStart, sammeln, sicher, karte: KARTE_NAME, anker, laufwaende, schienen };
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, bewTon, regler, zumStart, sammeln, sicher, karte: KARTE_NAME, anker, laufwaende, schienen };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -135,7 +147,7 @@ async function start() {
   grafik.bild();
   fx.leeren();
   fortschritt(1, 'Fertig');
-  spielLaeuft = true;
+  spielLaeuft = true; fertigGestartet?.();
   if (!Q.has('ohnefang')) musikStart(true);
 
   // ---------- Pause-Tafel: Weiter, Einstellungen (Grafik, Töne, Blitze, Wackeln), Steuerung, Hauptmenü ----------
@@ -148,13 +160,21 @@ async function start() {
   $('#los').onclick = () => eingabe.fangen();
   // Zurück ins Hauptmenü: Seite ohne ?direkt neu laden (Schalter wie ?webgl bleiben)
   $('#zumMenue').onclick = () => { verlassenErlauben(); const q = new URLSearchParams(location.search); for (const k of ['direkt', 'ohnefang']) q.delete(k); location.search = q.toString().replace(/=(&|$)/g, '$1'); };
+  // Nur mit Fingern sichtbar: zurück zum Start (auf der Tastatur T)
+  $('#zumStart').onclick = () => { zumStart(); eingabe.fangen(); };
   canvas.addEventListener('click', () => { if (!eingabe.gefangen) eingabe.fangen(); });
   pause.addEventListener('click', e => { if (e.target === pause) eingabe.fangen(); });
   eingabe.beiFang = (an, abgelehnt) => {
     if (an) { regler.umschalten(false); if (!ortDa) { ortDa = true; anzeige.ort(NAME, KARTE.UNTER || ''); } } else einst.maus();
+    if (!an) touch.alleLos();
+    haken.hilfe = eingabe.touch;
     pause.hidden = an || regler.offen;
     if (abgelehnt) document.querySelector('#los em').textContent = 'Noch einmal klicken';
   };
+  // Mit Fingern: App gewechselt, Bildschirm aus oder hochkant gedreht hält an
+  const anhalten = () => { if (eingabe.touch) eingabe.loesen(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') anhalten(); });
+  matchMedia('(orientation: portrait) and (max-width: 600px)').addEventListener('change', e => { if (e.matches) anhalten(); });
   // Maus-Zurück (browser_tasten.js) wie Esc: Regler zu und weiterspielen, aus der Pause zurück ins Spiel
   zurueckHaken(() => {
     if (regler.offen) { eingabe.fangen(); return true; }
@@ -176,7 +196,7 @@ async function start() {
   const DT = 1 / 60;
   let vorher = performance.now(), rest = 0, tempo = 0;
   let messStart = 0, messBilder = 0, messDauer = 0;
-  let aufT = 0, aufN = 0, aufRuhe = 0;
+  let aufT = 0, aufN = 0, aufRuhe = 0, pauseBild = 0, deckelN = 0, gedeckelt = false;
   const fussAlt = steuerung.fuss.clone(), fussZ = new T.Vector3();
   let figurY = steuerung.fuss.y;
   for (const pl of plattformen) pl.pAlt = pl.p;
@@ -185,6 +205,7 @@ async function start() {
   let sturz = null, schwung = 0;
   const STURZ_ZU = 0.22, blende = $('#blende'); let blendeWar = 0;
   const schritt = dt => {
+    touch.schritt();
     if (eingabe.gefangen) {
       if (eingabe.neu('KeyT')) zumStart();
       if (eingabe.neu('F3')) pruef.umschalten();
@@ -245,6 +266,7 @@ async function start() {
     const dt = tg && tg.festDt ? tg.festDt : Math.min(dtEcht, 0.1);
     if (tg) tg.zeit = (tg.zeit || 0) + dt;
 
+    touch.bild(dt, steuerung, kam, haken);
     if (eingabe.gefangen) { eingabe.rand(dtEcht); kam.maus(eingabe.dx, eingabe.dy, eingabe.rad); }
     // Feste Schritte nachholen; neue Tasten gelten nur im ersten Schritt
     rest += dt;
@@ -303,7 +325,7 @@ async function start() {
     { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy), ziel = eingabe.gefangen ? Math.max(0, Math.min(1, (v - 14) / 14)) * Math.min(1, RUHE.wackelF) : 0;
       zug += (ziel - zug) * Math.min(1, dt * 4); }
     held.griffPunkt(griffBild);   // das Seil läuft durch die Hand
-    haken.bild(dt, griffBild, innerWidth, innerHeight, eingabe.gefangen);
+    haken.bild(dt, griffBild, grafik.breite, grafik.hoehe, eingabe.gefangen);
     anzeige.bild(dt, { gefangen: eingabe.gefangen });
     // Musik folgt dem Schwung: schnell hinauf, langsam wieder hinunter, damit sie nicht bei jedem Stehenbleiben abbricht
     { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); musikSchwung(schwung, !eingabe.gefangen); }
@@ -311,7 +333,9 @@ async function start() {
     weltBild?.(dt, grafik.kamera, fz);
     grafik.nachbild?.bild(zug);
     { const b = sturz ? (sturz.da ? 1 - Math.min(1, (sturz.t - STURZ_ZU) / 0.38) : Math.min(1, sturz.t / STURZ_ZU)) : 0; if (b !== blendeWar) { blendeWar = b; blende.style.opacity = b.toFixed(3); } }
-    if (!tg?.ohneBild) grafik.bild();   // Prüfungen ohne Bilder rechnen nur die Bewegung
+    // Handy in der Pause: nur jedes vierte Bild, spart Akku
+    const ruht = HANDY && !tg && !eingabe.gefangen && pauseBild++ % 4;
+    if (!tg?.ohneBild && !ruht) grafik.bild();   // Prüfungen ohne Bilder rechnen nur die Bewegung
     pruef.bild(dtEcht, {
       technik: grafik.backend, stufe: grafik.stufe + ((grafik.skala ?? 1) < 0.995 ? ` · Auflösung ${Math.round(grafik.skala * 100)} %` : ''),
       aufrufe: grafik.r.info.render.drawCalls ?? grafik.r.info.render.calls ?? 0,
@@ -325,7 +349,12 @@ async function start() {
       aufT += dtEcht; aufN++; aufRuhe -= dtEcht;
       if (aufT >= 2) {
         const fps = aufN / aufT, s = grafik.skala ?? 1;
-        if (fps < 40 && s > 0.55) { grafik.aufloesung(s - (fps < 28 ? 0.15 : 0.08)); aufRuhe = 4; }
+        // Stromsparmodus am iPhone: Safari zeigt fest 30 Bilder/s. Bleibt es dabei, obwohl das Bild schon kleiner ist, liegt es nicht
+        // an der Grafik: wieder volle Auflösung und in Ruhe lassen
+        const bei30 = HANDY && fps > 28 && fps < 31.5;
+        if (!bei30) { deckelN = 0; gedeckelt = false; } else if (s < 1 && ++deckelN >= 3) { gedeckelt = true; deckelN = 0; grafik.aufloesung(1); }
+        if (gedeckelt) { /* bleibt so */ }
+        else if (fps < 40 && s > 0.55) { grafik.aufloesung(s - (fps < 28 ? 0.15 : 0.08)); aufRuhe = 4; }
         else if (fps > 57 && s < 1 && aufRuhe <= 0) grafik.aufloesung(s + 0.05);
         aufT = 0; aufN = 0;
       }
@@ -337,7 +366,7 @@ async function start() {
         messBilder++; messDauer += dtEcht;
         if (messDauer > 3) {
           const fps = messBilder / messDauer;
-          if (fps < 42 && grafik.stufe !== 'leicht') { grafik.stufeSetzen('leicht'); einst.grafik(); }
+          if (fps < (HANDY ? 26 : 42) && grafik.stufe !== 'leicht') { grafik.stufeSetzen('leicht'); einst.grafik(); }
           eigeneStufe = true;
         }
       }

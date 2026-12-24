@@ -5,8 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vaultline</title>
   <meta name="theme-color" content="#070B22">
-  <link rel="stylesheet" href="css/stil.css?v=v0.10">
-  <link rel="stylesheet" href="css/menue.css?v=v0.10">
+  <!-- Vom Home-Bildschirm aus läuft das Spiel ohne Browserleisten -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="bilder/zeichen_180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Vaultline">
+  <link rel="stylesheet" href="css/stil.css?v=v0.11">
+  <link rel="stylesheet" href="css/menue.css?v=v0.11">
   <script type="importmap">
     { "imports": {
       "drei": "./vendor/gpu/drei-gpu.js?v=r187",
@@ -33,7 +40,7 @@
       <div data-einstellungs-zeilen></div>
       <button class="zurueck">Zurück</button>
     </div>
-    <div class="fuss">Vaultline · v0.10 · Prototyp</div>
+    <div class="fuss"><p class="vollbild-tipp">Ganzer Bildschirm: Teilen, dann „Zum Home-Bildschirm“</p>Vaultline · v0.11 · Prototyp</div>
   </div>
 
   <canvas id="welt" aria-label="Spielwelt"></canvas>
@@ -63,7 +70,7 @@
       </div>
     </div>
     <div class="tipp" id="ladeTipp" aria-live="off"></div>
-    <div class="fuss">Vaultline · v0.10 · Prototyp</div>
+    <div class="fuss">Vaultline · v0.11 · Prototyp</div>
   </div>
 
   <!-- Pause: gleiche Bausteine wie das Hauptmenü -->
@@ -75,6 +82,7 @@
         <div class="trenner"></div>
         <button class="punkt" data-reiter="einstellungen"><span class="raute l"></span>Einstellungen<span class="raute r"></span></button>
         <button class="punkt" data-reiter="steuerung"><span class="raute l"></span>Steuerung<span class="raute r"></span></button>
+        <button id="zumStart" class="punkt nur-touch"><span class="raute l"></span>Zum Start<span class="raute r"></span></button>
         <button id="zumMenue" class="punkt"><span class="raute l"></span>Hauptmenü<span class="raute r"></span></button>
       </nav>
     </div>
@@ -86,7 +94,7 @@
       </section>
       <section data-reiter-inhalt="steuerung" hidden>
         <h2>Steuerung</h2>
-        <dl class="liste">
+        <dl class="liste nur-maus">
           <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Laufen</dd>
           <dt><kbd>Umschalt</kbd></dt><dd>Rennen (halten), in der Luft: Dash</dd>
           <dt><kbd>Leertaste</kbd></dt><dd>Springen, in der Luft noch einmal, an jeder Wand abstoßen</dd>
@@ -98,6 +106,13 @@
           <dt><kbd>Tab</kbd></dt><dd>Regler: Tempo, Sprung, Kamera fein einstellen</dd>
           <dt><kbd>F3</kbd> <kbd>B</kbd></dt><dd>Messwerte zeigen, Bestwert zurücksetzen</dd>
         </dl>
+        <dl class="liste nur-touch">
+          <dt>Linker Daumen</dt><dd>Laufen, weit nach außen: rennen</dd>
+          <dt>Rechts wischen</dt><dd>Umschauen, auch während du einen Knopf hältst</dd>
+          <dt data-zeichen="sprung"></dt><dd>Springen, in der Luft noch einmal, an jeder Wand abstoßen</dd>
+          <dt data-zeichen="haken"></dt><dd>Wurfhaken (halten), loslassen nimmt den Schwung mit</dd>
+          <dt data-zeichen="slide,dash"></dt><dd>Am Boden Slide, in der Luft Dash. Gehalten: Slide gleich beim Landen</dd>
+        </dl>
         <p class="klein farben"><i class="o"></i>Orange trägt dich: Anker, Schienen, Lauf-Wände <i class="g"></i>Gold zum Sammeln</p>
       </section>
     </div>
@@ -107,9 +122,13 @@
     <h1>Das hat nicht geklappt</h1>
     <p id="fehlerText"></p>
     <p class="klein">Ein Bildschirmfoto davon hilft beim Beheben.</p>
+    <button type="button" id="fehlerNeu">Neu laden</button>
   </div>
 
-  <script type="module" src="js/einstieg.js?v=v0.10"></script>
-  <script type="module" src="js/ui_pause.js?v=v0.10"></script>
+  <!-- Handy hochkant: die Türme brauchen Breite -->
+  <div id="drehen" class="tafel"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 10h20v44H22zM29 48h6"/></svg><b>Dreh dein Handy quer</b><p>Dreht sich nichts? Schalte im Kontrollzentrum die Ausrichtungssperre aus.</p></div>
+
+  <script type="module" src="js/einstieg.js?v=v0.11"></script>
+  <script type="module" src="js/ui_pause.js?v=v0.11"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Spieltest für Vaultline: Versionen, Hauptmenü, Einstellungen, Testgelände mit Bewegungskern (Messläufe), Hochhäuser.
 // Die Teile hängen nicht voneinander ab und laufen gleichzeitig (je ein eigener Prozess); --nur lauf,haken wählt einzelne aus.
 // Ohne Server: Playwright liefert die Dateien direkt aus dem Repo. SwiftShader und ?webgl (Headless-WebGPU bricht ab).
-// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,tempo,haken,wand,hochhaus] [--bilder ordner]
+// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,tempo,haken,wand,hochhaus,touch] [--bilder ordner]
 import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -15,7 +15,7 @@ if (BILDER) mkdirSync(BILDER, { recursive: true });
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 
 // ---------- Verteiler: ohne --teil je Teil ein Prozess, höchstens vier zugleich ----------
-const TEILE = ['menue', 'lauf', 'tempo', 'haken', 'wand', 'hochhaus'];
+const TEILE = ['menue', 'lauf', 'tempo', 'haken', 'wand', 'hochhaus', 'touch'];
 const TEIL = arg.includes('--teil') ? arg[arg.indexOf('--teil') + 1] : null;
 if (!TEIL) {
   const nur = arg.includes('--nur') ? arg[arg.indexOf('--nur') + 1].split(',') : TEILE, schlange = [...nur];
@@ -36,7 +36,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- 1. Versionen: jeder Modul-Import trägt dieselbe ?v= ----------
-const VERSION = 'v0.10';
+const VERSION = 'v0.11';
 if (TEIL === 'menue') {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   const falsch = [];
@@ -50,7 +50,7 @@ if (TEIL === 'menue') {
 }
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+const ctx = await b.newContext(TEIL === 'touch' ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
 await ctx.route('http://vaultline.test/**', r => {
   const u = new URL(r.request().url());
   let f = join(W, decodeURIComponent(u.pathname));
@@ -213,7 +213,7 @@ pruef(vNach > 14, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m
 await p.keyboard.up('KeyW'); await bilder(90);
 // Wackeln aus: keine Windlinien, kein Tempo-Sichtfeld
 await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.10'); ruheSetzen('wackeln', 'aus'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.11'); ruheSetzen('wackeln', 'aus'); });
 await aufBahn(); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
 let liAus = 0, fovAus = 0;
@@ -223,7 +223,7 @@ for (let r = 0; r < 5; r++) {
 }
 await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
 pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Windlinien, kein Tempo-Zug, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.10'); ruheSetzen('wackeln', 'voll'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.11'); ruheSetzen('wackeln', 'voll'); });
 }
 
 // ---------- 5. Wurfhaken: Haken-Strecke vom Startturm über vier Anker zum Zielturm ----------
@@ -367,7 +367,7 @@ pruef(fxMax >= 6 && schweif > 0.5, `Rennen-Effekte bei ${vFx.toFixed(1)} m/s: bi
 {
   const dach = await p.evaluate(async () => {
     // Dachhöhe des Hauses bei (0, -64): von oben nach unten tasten
-    const m = await import('./js/physik.js?v=v0.10');
+    const m = await import('./js/physik.js?v=v0.11');
     const frei = m.freieStrecke(__tg.welt, { x: 0, y: 400, z: -60 }, { x: 0, y: -1, z: 0 }, 400, null);
     return 400 - frei;
   });
@@ -425,6 +425,85 @@ if (BILDER) {
   await setze(0, 0.05, 30, 0); await p.evaluate(() => { __tg.kam.nick = 0.3; }); await bilder(20);
   await foto('h_platz');
 }
+}
+
+// ---------- 10. Touch: Handy quer, zwei Daumen gleichzeitig (echte Berührungen über das Prüf-Protokoll des Browsers) ----------
+if (TEIL === 'touch') {
+  const cdp = await ctx.newCDPSession(p), finger = new Map();
+// beim Aufsetzen und Ziehen alle Finger nennen, beim Loslassen nur den einen
+  const senden = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...finger].map(([id, q]) => ({ id, ...q })) });
+  const runter = async (id, x, y) => { finger.set(id, { x, y }); await senden('touchStart'); };
+  const zieh = async (id, x, y) => { finger.set(id, { x, y }); await senden('touchMove'); };
+  const hoch = async id => { const q = finger.get(id); finger.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, ...q }] }); };
+  const mitte = k => p.evaluate(k => { const r = document.querySelector('#touch .k-' + k).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, k);
+  await p.goto('http://vaultline.test/?ruhig');
+  await p.waitForSelector('body.menue-da #hauptmenue:not([hidden])'); await p.waitForTimeout(1500);
+  const raus = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && (r => r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent.trim()), sel);
+  pruef(!(await raus('#hauptmenue .punkt')).length, 'Hauptmenü passt quer aufs Handy');
+  if (BILDER) await p.screenshot({ path: join(BILDER, 't_menue.png') });
+  await p.tap('#hauptmenue [data-einstellungen]');
+  pruef(await p.isVisible('[data-wahl="folgt"]') && !(await p.innerText('#hauptmenue .einstellungen')).toUpperCase().includes('MAUS'), 'Einstellungen: „Kamera folgt“ da, keine Maus');
+  if (BILDER) await p.screenshot({ path: join(BILDER, 't_einstellungen.png') });
+
+  await karteLaden('test');
+  pruef(await p.isVisible('#touch .k-haken') && await p.isHidden('#pause'), 'Stick und Knöpfe da');
+  pruef(await p.evaluate(() => __tg.grafik.r.getPixelRatio()) > 1.5, 'Auflösung fürs Handy: ' + (await p.evaluate(() => __tg.grafik.r.getPixelRatio())).toFixed(2) + ' Bildpunkte je CSS-Pixel');
+  const [sx, sy] = await mitte('sprung'), [hx, hy] = await mitte('haken'), [tx, ty] = await mitte('tempo');
+  const frei = [[sx, sy], [hx, hy], [tx, ty]].every(([x, y], i, a) => a.every(([u, v], j) => i === j || Math.hypot(x - u, y - v) > 70));
+  pruef(frei, 'Knöpfe liegen weit genug auseinander');
+  await bilder(20);
+  await runter(1, 150, 260); await zieh(1, 150, 236); await bilder(60);
+  const vL = (await zustand()).v; pruef(vL > 3.5 && vL < 7, 'Stick leicht: laufen ' + vL.toFixed(1) + ' m/s');
+  await zieh(1, 150, 180); await bilder(60);
+  const vR = (await zustand()).v; pruef(vR > 12.2 && vR < 12.8, 'Stick weit: rennen ' + vR.toFixed(1) + ' m/s');
+  // rechter Daumen wischt, während der linke rennt
+  const g0 = await p.evaluate(() => __tg.kam.gier);
+  await runter(2, 480, 150); for (let i = 1; i <= 10; i++) { await zieh(2, 480 + i * 8, 150); await bilder(1); } await hoch(2);
+  const g1 = await p.evaluate(() => __tg.kam.gier); pruef(Math.abs(g1 - g0) > 0.25 && (await zustand()).v > 11, 'Umschauen beim Rennen: ' + ((g0 - g1) * 57.3).toFixed(0) + '° bei 80 px');
+  // auf der langen Tempobahn weiter, dort steht nichts im Weg
+  await setze(-148, 0.05, 70, -Math.PI / 2); await bilder(40);
+  // kurzer Tipp springt, zweiter Tipp springt noch einmal, dann Dash, gehalten bis zum Slide
+  await bilder(20); const y0 = (await zustand()).y;
+  await runter(2, sx, sy); await bilder(2); await hoch(2); await bilder(14); const y1 = (await zustand()).y;
+  await runter(2, sx + 20, sy - 10); await bilder(2); await hoch(2); await bilder(10); const y2 = (await zustand()).y;
+  pruef(y1 > y0 + 0.7 && y2 > y1 + 0.7, 'Tippen: Sprung und Doppelsprung (' + (y1 - y0).toFixed(1) + ' m, ' + (y2 - y0).toFixed(1) + ' m)');
+  const v0 = (await zustand()).v; await runter(2, tx, ty); await bilder(3); const v1 = (await zustand()).v;
+  pruef(v1 > v0 + 3, 'Tempo-Knopf in der Luft: Dash ' + v0.toFixed(1) + ' → ' + v1.toFixed(1) + ' m/s');
+  if (BILDER) await foto('t_dash');
+  let sl = false; for (let i = 0; i < 90 && !sl; i++) { await bilder(1); sl = (await zustand()).slide; }
+  pruef(sl, 'Gehalten bis zur Landung: gleich in den Slide'); await hoch(2); await hoch(1); await bilder(90);
+  pruef((await zustand()).v < 0.3, 'Alles losgelassen: Figur steht');
+  // Kamera folgt der Laufrichtung, wenn niemand wischt
+  await p.evaluate(() => { __tg.zumStart(); __tg.touch.schauRuhe = 9; }); await bilder(5);
+  const f0 = await p.evaluate(() => __tg.kam.gier); await runter(1, 150, 260); await zieh(1, 210, 260); await bilder(40);
+  const f1 = await p.evaluate(() => __tg.kam.gier); await hoch(1); await bilder(60);
+  pruef(f1 < f0 - 0.2 && f1 > f0 - 1.6, 'Kamera folgt nach rechts: ' + ((f0 - f1) * 57.3).toFixed(0) + '° in 0,7 s');
+  // Haken: halten, mit demselben Daumen weiter wischen, loslassen
+  await p.evaluate(() => { const s = __tg.steuerung, a = __tg.haken.anker[0]; s.zurueck(s.fuss.clone().set(-70, 10.05, a.z + 16), Math.PI); }); await bilder(10); await zielen(0); await bilder(3);
+  pruef(await p.evaluate(() => document.querySelector('#touch .k-haken').classList.contains('ziel')), 'Haken-Knopf leuchtet beim Ziel');
+  await runter(1, 150, 260); await zieh(1, 150, 190); await runter(2, hx, hy); await bilder(30);
+  const am = await p.evaluate(() => !!__tg.steuerung.haken), h0 = await p.evaluate(() => __tg.kam.gier);
+  for (let i = 1; i <= 10; i++) { await zieh(2, hx - i * 7, hy - i); await bilder(1); }
+  if (BILDER) await foto('t_haken');
+  const am2 = await p.evaluate(() => !!__tg.steuerung.haken), h1 = await p.evaluate(() => __tg.kam.gier); await hoch(2); await bilder(3);
+  pruef(am && am2 && h1 > h0 + 0.1 && !(await p.evaluate(() => !!__tg.steuerung.haken)), 'Am Seil umschauen mit dem Daumen auf dem Haken, loslassen löst');
+  await hoch(1); await bilder(60);
+  // Berührung bricht ab (Anruf): nichts klemmt
+  await runter(1, 150, 260); await zieh(1, 150, 180); await runter(2, hx, hy); await bilder(5);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); finger.clear(); await bilder(5);
+  pruef(await p.evaluate(() => !__tg.eingabe.unten.size && !__tg.eingabe.achse.y), 'Abgebrochene Berührung lässt alles los');
+  const [px, py] = await mitte('pause'); await runter(1, px, py); await hoch(1); await p.waitForTimeout(500);
+  pruef(await p.isVisible('#pause') && await p.isHidden('#touch') && await p.isVisible('#zumStart'), 'Pause-Knopf öffnet die Pause');
+  pruef(!(await raus('#pause .punkt')).length, 'Pause passt quer aufs Handy');
+  if (BILDER) { await foto('t_pause'); await p.tap('[data-reiter=steuerung]'); await foto('t_steuerung'); }
+  await p.tap('#los'); pruef(await p.isHidden('#pause') && await p.isVisible('#touch'), 'Weiter spielt weiter');
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+  pruef(await p.isVisible('#drehen') && await p.isVisible('#pause'), 'Hochkant: hält an und bittet ums Drehen');
+  if (BILDER) await p.screenshot({ path: join(BILDER, 't_hochkant.png') });
+  await p.setViewportSize({ width: 740, height: 320 }); await p.waitForTimeout(300);
+  pruef(await p.isHidden('#drehen') && !(await raus('#pause .punkt')).length, 'Kleines Handy (740 × 320): Pause passt');
+  await p.tap('#los'); await bilder(2);
+  pruef(!(await raus('#touch .knopf')).length, 'Kleines Handy: Knöpfe im Bild'); if (BILDER) await foto('t_klein');
 }
 
 pruef(!fehler.length, 'Keine Skriptfehler' + (fehler.length ? ':\n     ' + fehler.join('\n     ') : ''));
