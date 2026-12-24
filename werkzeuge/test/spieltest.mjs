@@ -1,7 +1,7 @@
 // Spieltest für Vaultline: Versionen, Hauptmenü, Einstellungen, Testgelände mit Bewegungskern (Messläufe), Hochhäuser.
 // Die Teile hängen nicht voneinander ab und laufen gleichzeitig (je ein eigener Prozess); --nur lauf,haken wählt einzelne aus.
 // Ohne Server: Playwright liefert die Dateien direkt aus dem Repo. SwiftShader und ?webgl (Headless-WebGPU bricht ab).
-// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,tempo,haken,wand,hochhaus,touch] [--bilder ordner]
+// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,tempo,haken,wand,hochhaus,touch,pad] [--bilder ordner]
 import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -15,7 +15,7 @@ if (BILDER) mkdirSync(BILDER, { recursive: true });
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 
 // ---------- Verteiler: ohne --teil je Teil ein Prozess, höchstens vier zugleich ----------
-const TEILE = ['menue', 'lauf', 'tempo', 'haken', 'wand', 'hochhaus', 'touch'];
+const TEILE = ['menue', 'lauf', 'tempo', 'haken', 'wand', 'hochhaus', 'touch', 'pad'];
 const TEIL = arg.includes('--teil') ? arg[arg.indexOf('--teil') + 1] : null;
 if (!TEIL) {
   const nur = arg.includes('--nur') ? arg[arg.indexOf('--nur') + 1].split(',') : TEILE, schlange = [...nur];
@@ -36,7 +36,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- 1. Versionen: jeder Modul-Import trägt dieselbe ?v= ----------
-const VERSION = 'v0.13';
+const VERSION = 'v0.14';
 if (TEIL === 'menue') {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   const falsch = [];
@@ -50,7 +50,7 @@ if (TEIL === 'menue') {
 }
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const ctx = await b.newContext(TEIL === 'touch' ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
+const ctx = await b.newContext(TEIL === 'touch' || TEIL === 'pad' ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
 await ctx.route('http://vaultline.test/**', r => {
   const u = new URL(r.request().url());
   let f = join(W, decodeURIComponent(u.pathname));
@@ -222,7 +222,7 @@ pruef(vNach > 14, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m
 await p.keyboard.up('KeyW'); await bilder(90);
 // Wackeln aus: keine Windlinien, kein Tempo-Sichtfeld
 await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.13'); ruheSetzen('wackeln', 'aus'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.14'); ruheSetzen('wackeln', 'aus'); });
 await aufBahn(); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
 let liAus = 0, fovAus = 0;
@@ -232,7 +232,7 @@ for (let r = 0; r < 5; r++) {
 }
 await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
 pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Windlinien, kein Tempo-Zug, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.13'); ruheSetzen('wackeln', 'voll'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.14'); ruheSetzen('wackeln', 'voll'); });
 }
 
 // ---------- 5. Wurfhaken: Haken-Strecke vom Startturm über vier Anker zum Zielturm ----------
@@ -376,7 +376,7 @@ pruef(fxMax >= 6 && schweif > 0.5, `Rennen-Effekte bei ${vFx.toFixed(1)} m/s: bi
 {
   const dach = await p.evaluate(async () => {
     // Dachhöhe des Hauses bei (0, -64): von oben nach unten tasten
-    const m = await import('./js/physik.js?v=v0.13');
+    const m = await import('./js/physik.js?v=v0.14');
     const frei = m.freieStrecke(__tg.welt, { x: 0, y: 400, z: -60 }, { x: 0, y: -1, z: 0 }, 400, null);
     return 400 - frei;
   });
@@ -524,6 +524,107 @@ if (TEIL === 'touch') {
   pruef(await p.isHidden('#drehen') && !(await raus('#pause .punkt')).length, 'Kleines Handy (740 × 320): Pause passt');
   await p.tap('#los'); await bilder(2);
   pruef(!(await raus('#touch .knopf')).length, 'Kleines Handy: Knöpfe im Bild'); if (BILDER) await foto('t_klein');
+}
+
+// ---------- Controller: nachgestellt über navigator.getGamepads, vom Hauptmenü bis zum Haken ----------
+if (TEIL === 'pad') {
+  await p.addInitScript(() => {
+    const q = window.__pad = { id: 'Xbox Wireless Controller Extended Gamepad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })), stoesse: 0, da: false };
+    q.vibrationActuator = { playEffect: () => { q.stoesse++; return Promise.resolve('complete'); } };
+    navigator.getGamepads = () => q.da ? [null, q] : [null];
+    window.__padAn = an => { q.da = an; const e = new Event(an ? 'gamepadconnected' : 'gamepaddisconnected'); e.gamepad = q; dispatchEvent(e); };
+  });
+  const knopf = (i, w = 1) => p.evaluate(([i, w]) => { __pad.buttons[i] = { value: w, pressed: w > 0 }; }, [i, w]);
+  const stick = (lx, ly, rx = 0, ry = 0) => p.evaluate(a => { __pad.axes = a; }, [lx, ly, rx, ry]);
+  const ruhe = () => p.evaluate(() => new Promise(r => { let n = 4; const t = () => n-- ? requestAnimationFrame(t) : r(); t(); }));   // vier echte Bilder: die Menüs lesen je Bild
+  const tipp = async i => { await knopf(i); await ruhe(); await knopf(i, 0); await ruhe(); };
+  const im = i => p.evaluate(i => !!__tg.pad.halt && __tg.eingabe.unten.has(i), i), da = s => p.isVisible(s), gewaehlt = () => p.evaluate(() => document.querySelector('.pf')?.innerText.trim().toLowerCase() || '');
+  const A = 0, B = 1, Y0 = 12, LB = 4, RB = 5, LT = 6, RT = 7, ANSICHT = 8, MENUE = 9, R3 = 11, RUNTER = 13, LINKS = 14, RECHTS = 15;
+
+  // Menü
+  await p.goto('http://vaultline.test/?ruhig'); await p.waitForSelector('body.menue-da #hauptmenue:not([hidden])');
+  pruef(await p.isHidden('#padleiste'), 'Ohne Controller keine Tastenleiste');
+  await p.evaluate(() => __padAn(true)); await tipp(R3);
+  pruef(await da('#padleiste') && (await gewaehlt()).includes('spielen'), 'Erster Knopf: Tastenleiste da, „Spielen“ gewählt');
+  await p.waitForTimeout(900); if (BILDER) await p.screenshot({ path: join(BILDER, 'p_menue.png') });
+  for (let i = 0; i < 3; i++) await tipp(RUNTER);
+  await tipp(A); pruef(await da('#hauptmenue .einstellungen') && (await gewaehlt()).includes('grafik'), 'A öffnet die Einstellungen');
+  await tipp(RECHTS); const laut = () => p.evaluate(() => [localStorage.getItem('vaultline.grafik'), document.querySelector('#hauptmenue [data-ton-regler]').value]);
+  const g1 = await laut(); await tipp(RUNTER); await tipp(LINKS); await tipp(LINKS); const g2 = await laut();
+  pruef(g1[0] === 'hoch' && g2[0] === 'hoch' && +g2[1] < +g1[1], 'Rechts stellt die Grafik, links macht die Töne leiser (' + g1[1] + ' → ' + g2[1] + ')');
+  pruef(await da('#hauptmenue [data-pad]') && await p.isHidden('#hauptmenue [data-maus]'), 'Einstellungen zeigen den Controller statt der Maus');
+  if (BILDER) await p.screenshot({ path: join(BILDER, 'p_einstellungen.png') });
+  await tipp(B); pruef(await p.isHidden('#hauptmenue .einstellungen'), 'B geht zurück');
+  await p.evaluate(() => localStorage.clear());
+  await p.tap('#hauptmenue [data-einstellungen]'); pruef(await p.isHidden('#padleiste') && await p.evaluate(() => !document.body.classList.contains('pad')), 'Finger im Menü: Leiste weg');
+
+  // Spiel: im Testgelände, Controller schon da
+  await karteLaden('test'); await p.evaluate(() => __padAn(true));
+  pruef(await da('#touch .k-haken'), 'Beginnt mit Fingern');
+  await stick(0, -1); await bilder(70); let z = await zustand();
+  pruef(z.v > 12 && await p.isHidden('#touch .k-haken') && await da('#tempo .kann'), 'Stick nach vorn: rennt mit ' + z.v.toFixed(1) + ' m/s, Finger-Knöpfe weg');
+  await stick(0, -0.5); await bilder(150); z = await zustand(); pruef(z.v > 2 && z.v < 9, 'Halber Ausschlag: ' + z.v.toFixed(1) + ' m/s');
+  pruef((await p.innerHTML('#hinweis')).includes('pad-taste'), 'Hinweis zeigt Controller-Tasten'); if (BILDER) await foto('p_spiel');
+  await stick(0.09, 0.08, 0.06, -0.05); await bilder(60); const k0 = await p.evaluate(() => [__tg.kam.gier, __tg.kam.nick]); await bilder(30); const k1 = await p.evaluate(() => [__tg.kam.gier, __tg.kam.nick]);
+  pruef((await zustand()).v < 0.1 && k0[0] === k1[0] && k0[1] === k1[1], 'Abgenutzte Sticks in Ruhe: nichts wandert');
+  // Kamera: fein, voll, mit Schub am Anschlag
+  const dreh = async (x, n) => { await stick(0, 0, x, 0); const a = await p.evaluate(() => __tg.kam.gier); await bilder(n); const b = await p.evaluate(() => __tg.kam.gier); await stick(0, 0); await bilder(2); return (a - b) * 57.3 / n * 60; };
+  const d1 = await dreh(0.3, 30), d2 = await dreh(0.8, 30), d3 = await dreh(1, 60);
+  pruef(d1 > 5 && d1 < 40 && d2 > 70 && d2 < 170 && d3 > 230 && d3 < 330, 'Rechter Stick: 30 % = ' + d1.toFixed(0) + '°/s, 80 % = ' + d2.toFixed(0) + '°/s, voll = ' + d3.toFixed(0) + '°/s');
+  await stick(0, 0, 0, -1); await bilder(20); const n1 = await p.evaluate(() => __tg.kam.nick); await stick(0, 0); pruef(n1 > k1[1] + 0.3, 'Stick hoch schaut hoch');
+  await tipp(R3); await knopf(R3); await bilder(1); await knopf(R3, 0); await bilder(40);
+  pruef(await p.evaluate(() => Math.abs(Math.sin((__tg.steuerung.blick - Math.PI - __tg.kam.gier) / 2)) < 0.05), 'R3: Kamera hinter der Figur');
+  // Springen über L1 und A, Dash, Slide bei der Landung
+  await p.evaluate(() => __tg.zumStart()); await stick(0, -1); await bilder(60);
+  await knopf(LB); await bilder(12); await knopf(A); await bilder(1); const e2 = (await zustand()).ereignis; await knopf(LB, 0); await knopf(A, 0); await bilder(4);
+  pruef(e2 === 'doppel', 'L1 springt, A dazu ist der Doppelsprung');
+  await knopf(LT, 0.5); await bilder(1); const v0 = await p.evaluate(() => !!__tg.steuerung.luftDash); let sl = false; for (let i = 0; i < 140 && !sl; i++) { await bilder(1); sl = (await zustand()).slide; }
+  pruef(v0 && sl, 'L2 halb gedrückt: Dash in der Luft, gehalten Slide beim Landen'); await knopf(LT, 0); await stick(0, 0); await bilder(90);
+  // Haken: Abzug halten, dabei umschauen, langsam loslassen
+  await p.evaluate(() => { const s = __tg.steuerung, a = __tg.haken.anker[0]; s.zurueck(s.fuss.clone().set(-70, 10.05, a.z + 16), Math.PI); }); await bilder(10); await zielen(0); await bilder(3);
+  const r0 = await p.evaluate(() => __pad.stoesse); await stick(0, -1); await knopf(RT, 0.6); await bilder(25); await stick(0, -1, 0.7, 0); await bilder(10); await knopf(RT, 0.22); await bilder(3);
+  const am = await p.evaluate(() => !!__tg.steuerung.haken); if (BILDER) await foto('p_haken'); await knopf(RT, 0.1); await bilder(2);
+  pruef(am && !(await p.evaluate(() => !!__tg.steuerung.haken)) && await p.evaluate(() => __pad.stoesse) > r0, 'R2 hält den Haken beim Umschauen, loslassen löst, Controller rüttelt');
+  await stick(0, 0); await knopf(RT, 0); await bilder(90);
+  // Pause, blättern, zurück ins Spiel ohne Sprung
+  await knopf(MENUE); await bilder(1); await knopf(MENUE, 0); await ruhe(); pruef(await da('#pause') && (await gewaehlt()) === 'weiter', 'Menü-Taste: Pause, „Weiter“ gewählt');
+  if (BILDER) await p.screenshot({ path: join(BILDER, 'p_pause.png') });
+  await tipp(RB); const s1 = await da('[data-reiter-inhalt=steuerung]'); if (BILDER) await p.screenshot({ path: join(BILDER, 'p_steuerung.png') });
+  await tipp(LB); await tipp(RECHTS); const s2 = await gewaehlt(); await tipp(B); const s3 = await da('#pause');
+  pruef(s1 && s2.includes('grafik') && s3, 'R1 und L1 blättern, rechts geht in die Tafel, B zurück ins Menü');
+  if (BILDER) { await tipp(RECHTS); for (let i = 0; i < 6; i++) await tipp(RUNTER); await p.screenshot({ path: join(BILDER, 'p_pause_einst.png') }); await tipp(B); }
+  await stick(0, -1); await ruhe(); await stick(0, 0); await ruhe(); await p.evaluate(() => document.querySelector('#los').scrollIntoView());
+  for (let i = 0; i < 9 && (await gewaehlt()) !== 'weiter'; i++) await tipp(Y0);
+  await knopf(A); await ruhe(); await bilder(20); z = await zustand();
+  pruef(await p.isHidden('#pause') && z.boden && !(await im('Space')), 'A auf „Weiter“ spielt weiter und springt nicht'); await knopf(A, 0); await bilder(2);
+  // Finger dazwischen: erste Berührung holt nur die Knöpfe zurück
+  const [hx, hy] = await p.evaluate(() => { const r = document.querySelector('#touch .k-sprung').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await p.touchscreen.tap(hx, hy); await bilder(3); const f1 = (await zustand()).boden && await da('#touch .k-sprung'); await p.touchscreen.tap(hx, hy); await bilder(4);
+  pruef(f1 && !(await zustand()).boden, 'Finger mitten im Spiel: erst kommen die Knöpfe, der zweite Tipp springt'); await bilder(90);
+  await stick(0, -1); await bilder(10); pruef(await p.isHidden('#touch .k-sprung') && (await zustand()).v > 3, 'Stick übernimmt wieder');
+  // Controller aus
+  await p.evaluate(() => { __pad.axes = [0, 0, 0, 0]; __padAn(false); }); await ruhe();
+  pruef(await da('#padWeg') && await da('#pause') && await p.evaluate(() => !__tg.eingabe.unten.size && !__tg.eingabe.achse.y), 'Controller weg: Pause mit Meldung, nichts klemmt');
+  if (BILDER) await p.screenshot({ path: join(BILDER, 'p_weg.png') });
+  await p.evaluate(() => { __pad.id = 'DualSense Wireless Controller Extended Gamepad'; __padAn(true); }); await tipp(RUNTER);
+  pruef(await p.isHidden('#padWeg') && await p.evaluate(() => document.querySelector('#padleiste .pad-taste').classList.contains('ps')), 'Anderer Controller: Zeichen passen sich an');
+  await tipp(RB); if (BILDER) await p.screenshot({ path: join(BILDER, 'p_ps.png') });
+  await tipp(B); await bilder(2); await knopf(ANSICHT); await bilder(1); await knopf(ANSICHT, 0); await ruhe(); pruef(await da('#pause'), 'Ansicht-Taste hält an');
+  await tipp(B); await bilder(2); pruef(await p.isHidden('#pause'), 'B in der Pause spielt weiter');
+
+  // Rechner: Controller, dann Maus und Tasten, mitten im Spiel
+  const c2 = await b.newContext({ viewport: { width: 1280, height: 720 } });
+  await c2.route('http://vaultline.test/**', r => { let f = join(W, decodeURIComponent(new URL(r.request().url()).pathname)); if (statSync(f, { throwIfNoEntry: false })?.isDirectory()) f = join(f, 'index.html'); if (!existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPEN[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
+  const q = await c2.newPage(); q.on('pageerror', e => fehler.push(e.message));
+  await q.addInitScript(() => { const g = window.__pad = { id: 'Pro Controller', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })) }; navigator.getGamepads = () => [g]; });
+  await q.goto('http://vaultline.test/?direkt&webgl&karte=test'); await q.waitForFunction(() => document.querySelector('#laden').hidden, null, { timeout: 120000 });
+  const qk = async i => { for (const w of [1, 0]) { await q.evaluate(([i, w]) => { __pad.buttons[i] = { value: w, pressed: !!w }; }, [i, w]); await q.waitForTimeout(400); } };
+  const qs = () => q.evaluate(() => ({ klasse: document.body.className, lock: !!document.pointerLockElement, pause: !document.querySelector('#pause').hidden }));
+  await qk(0); await qk(0); let w = await qs(); pruef(!w.pause && /gefangen/.test(w.klasse) && /pad/.test(w.klasse) && !w.lock, 'Rechner: Controller startet das Spiel ohne gefangene Maus');
+  await q.waitForTimeout(300); await q.mouse.move(400, 300); await q.mouse.move(480, 340); await q.waitForTimeout(400); w = await qs(); pruef(!/pad/.test(w.klasse) && /freieMaus/.test(w.klasse) && !w.pause, 'Maus bewegt: Maus übernimmt sofort');
+  await q.mouse.click(480, 340); await q.waitForTimeout(1200); w = await qs(); pruef(w.lock && !w.pause && !/freieMaus/.test(w.klasse), 'Klick fängt die Maus, das Spiel läuft weiter');
+  await qk(4); w = await qs(); pruef(/pad/.test(w.klasse) && !w.pause, 'Controller übernimmt bei gefangener Maus'); await qk(9); w = await qs(); pruef(w.pause && !w.lock, 'Menü-Taste hält an und gibt die Maus frei');
+  await c2.close();
 }
 
 pruef(!fehler.length, 'Keine Skriptfehler' + (fehler.length ? ':\n     ' + fehler.join('\n     ') : ''));

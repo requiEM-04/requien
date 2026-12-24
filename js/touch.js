@@ -6,8 +6,10 @@
 // - Drei Knöpfe: Springen, Haken (halten), und einer für Slide am Boden und Dash in der Luft. Bleibt er bis zur Landung
 //   gedrückt, geht es dort gleich in den Slide (wie C auf der Tastatur).
 // - Die Kamera dreht von selbst sanft in die Laufrichtung, solange man nicht wischt (Einstellung „Kamera folgt“).
-// Die Knöpfe drücken dieselben Tasten wie die Tastatur (eingabe.js), der Stick geht als Achse hinein. Mehr weiß das Spiel nicht.
-import { TOUCH } from './geraet.js?v=v0.13';
+// Die Knöpfe drücken dieselben Tasten wie die Tastatur (druecker.js), der Stick geht als Achse hinein. Mehr weiß das Spiel nicht.
+// Kommt der erste Finger, während noch der Controller spielt, holt er nur die Knöpfe zurück und drückt keinen.
+import { TOUCH } from './geraet.js?v=v0.14';
+import { Druecker } from './druecker.js?v=v0.14';
 
 const svg = d => `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}"/></svg>`;
 export const ZEICHEN = {
@@ -17,9 +19,7 @@ export const ZEICHEN = {
   dash: svg('M6 7l9 9-9 9M16 7l9 9-9 9'),
 };
 const WEG = 56, TOT = 0.14, VOLL = 0.82;   // px bis zum Anschlag; darunter Stillstand, darüber Renntempo (Anteile)
-const TIPP_TAKTE = 7;                       // Schritte: so lange zählt ein kurzer Sprung-Tipp mindestens als gehalten
 const KNOPF_RUHE = 8;                       // px: so weit darf der Daumen auf einem Knopf wackeln, ohne die Kamera zu drehen
-const winkel = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Touch {
   constructor(eingabe) {
@@ -33,8 +33,8 @@ export class Touch {
     document.body.appendChild(el);
     this.stick = el.querySelector('.stick'); this.nadel = this.stick.firstElementChild;
     this.knoepfe = [...el.querySelectorAll('.knopf')].map(k => ({ el: k, art: k.dataset.k, x: 0, y: 0, r: 0 }));
-    this.finger = new Map(); this.gehalten = new Map(); this.zustand = {};
-    this.schauRuhe = 9; this.rate = 0; this.S = null;
+    this.finger = new Map(); this.d = new Druecker(eingabe); this.zustand = {};
+    this.schauRuhe = 9; this.S = null; this.zuletztDa = true;
     el.addEventListener('pointerdown', e => this.runter(e));
     el.addEventListener('pointermove', e => this.zieht(e));
     el.addEventListener('pointerup', e => this.hoch(e));
@@ -55,8 +55,8 @@ export class Touch {
   runter(ev) {
     if (ev.pointerType === 'mouse' || !this.e.touch) return;
     try { this.el.setPointerCapture(ev.pointerId); } catch (e) { /* Finger schon wieder weg */ }
-    const x = ev.clientX, y = ev.clientY, f = { x, y, t: ev.timeStamp, art: 'schau', weg: 0 }, k = this.knopfBei(x, y);
-    if (k) { f.art = 'knopf'; f.k = k; k.el.classList.add('an'); this.druck(k.art); }
+    const x = ev.clientX, y = ev.clientY, f = { x, y, t: ev.timeStamp, art: 'schau', weg: 0 }, k = this.zuletztDa ? this.knopfBei(x, y) : null;
+    if (k) { f.art = 'knopf'; f.k = k; k.el.classList.add('an'); this.d.druck(k.art, this.S); }
     else if (x < this.el.clientWidth * 0.45 && ![...this.finger.values()].some(a => a.art === 'stick')) {
       f.art = 'stick'; f.bx = x; f.by = y; this.stick.classList.add('an'); this.stickZeigen(f);
     }
@@ -84,7 +84,7 @@ export class Touch {
     this.finger.delete(ev.pointerId);
     if (f.art === 'stick') this.stickWeg();
     if (f.k) {
-      if (![...this.finger.values()].some(a => a.k === f.k)) { f.k.el.classList.remove('an'); this.lassen(f.k.art); }
+      if (![...this.finger.values()].some(a => a.k === f.k)) { f.k.el.classList.remove('an'); this.d.lassen(f.k.art); }
       // Pause erst beim Loslassen, sonst landet der Finger auf dem Menü darunter
       if (f.k.art === 'pause' && !abgebrochen) this.e.loesen();
     }
@@ -100,41 +100,18 @@ export class Touch {
   }
   stickWeg() { this.e.achse.x = this.e.achse.y = 0; this.stick.classList.remove('an'); this.stick.style.transform = this.nadel.style.transform = ''; this.schalter('rennt', this.stick, false); }
 
-  // Knopf → Tasten
-  druck(art) {
-    const S = this.S;
-    if (art === 'sprung') this.taste('Space');
-    else if (art === 'haken') this.taste('KeyE');
-    else if (art === 'tempo') {
-      this.taste('KeyC');
-      if (S && !S.amBoden && !S.haken && !S.wand && !S.gleiten) this.e.gedrueckt.add('ShiftLeft');   // in der Luft: Dash
-    }
-  }
-  lassen(art) { const c = { sprung: 'Space', haken: 'KeyE', tempo: 'KeyC' }[art]; if (!c) return; const h = this.gehalten.get(c); if (c === 'Space' && h && h.n < TIPP_TAKTE) h.los = true; else this.tasteLos(c); }
-  taste(c) { this.e.unten.add(c); this.e.gedrueckt.add(c); this.gehalten.set(c, { n: 0, los: false }); }
-  tasteLos(c) { if (!this.gehalten.delete(c)) return; if (this.e.unten.delete(c)) this.e.losgelassen.add(c); }
-  // je Schritt: kurze Tipps auslaufen lassen
-  schritt() { for (const [c, h] of this.gehalten) if (++h.n >= TIPP_TAKTE && h.los) this.tasteLos(c); }
-
   // Pause, Anruf, App-Wechsel: nichts bleibt gedrückt
-  alleLos() { for (const c of [...this.gehalten.keys()]) this.tasteLos(c); for (const k of this.knoepfe) k.el.classList.remove('an'); this.finger.clear(); this.stickWeg(); this.rate = 0; }
+  alleLos() { this.d.alleLos(); for (const k of this.knoepfe) k.el.classList.remove('an'); this.finger.clear(); this.stickWeg(); }
+  schritt() { this.d.schritt(); }
 
   schalter(k, el, an) { if (this.zustand[k] !== an) { this.zustand[k] = an; el.classList.toggle(k, an); } }
 
   // je Bild: Kamera nachführen, Knöpfe zeigen, was gerade geht
   bild(dt, S, kam, haken) {
-    this.S = S; if (!this.e.touch) return;
+    this.S = S; this.zuletztDa = this.e.touch; if (!this.e.touch) return;
     this.schauRuhe += dt;
-    const v = Math.hypot(S.v.x, S.v.z), schaut = this.schauRuhe < 0.45 || [...this.finger.values()].some(f => f.art === 'schau');
-    let ziel = 0;
-    if (TOUCH.folgt && this.e.gefangen && !schaut && v > 2.5) {
-      const d = winkel(Math.atan2(-S.v.x, -S.v.z) - kam.gier), a = Math.abs(d);
-      // quer am stärksten; wer auf die Kamera zuläuft, wird nicht herumgedreht
-      const u = Math.max(0, Math.min(1, (a - 2) / 0.7)), zurueck = 1 - u * u * (3 - 2 * u);
-      ziel = Math.sign(d) * Math.sin(Math.min(a, Math.PI / 2)) * zurueck * Math.min(1, v / 11) * (S.wand || S.gleiten ? 2.4 : S.haken ? 0.9 : 1.5);
-    }
-    this.rate += (ziel - this.rate) * Math.min(1, dt * (schaut ? 14 : 4));
-    kam.gier += this.rate * dt;
+    const schaut = this.schauRuhe < 0.45 || [...this.finger.values()].some(f => f.art === 'schau');
+    kam.nachfuehren(dt, S, { an: TOUCH.folgt && this.e.gefangen && !schaut });
     const [sprung, hk, tempo] = this.knoepfe, luft = !S.amBoden, frei = luft && !S.haken && !S.wand && !S.gleiten;
     this.schalter('aus', sprung.el, frei && !S.luftSprung && !(S.wandNah > 0));
     this.schalter('ziel', hk.el, !!haken.ziel || !!S.haken);

@@ -109,7 +109,7 @@ body.gefangen #hinweis.da { opacity: 1; transform: translate(-50%, 0); }
 .zeile { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .wahl { display: flex; align-items: center; gap: 5px; }
 .wahl button { padding: .48rem .85rem; cursor: pointer; }
-.wahl button:focus-visible { outline: none; }
+.wahl button:is(:focus-visible, .pf) { outline: none; }
 .tonregler { width: 150px; cursor: pointer; }
 .tonregler.breit { width: 214px; }
 .tonregler.stumm { opacity: .4; }
@@ -165,13 +165,13 @@ body.gefangen #hinweis.da { opacity: 1; transform: translate(-50%, 0); }
 input[type=range] { -webkit-appearance: none; appearance: none; height: 20px; background: linear-gradient(rgba(184, 200, 255, .3), rgba(184, 200, 255, .3)) 0 50% / 100% 3px no-repeat; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; background: var(--signal-hell); transform: rotate(45deg); }
 input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 0; background: var(--signal-hell); transform: rotate(45deg); }
-input[type=range]:focus-visible { outline: 1px solid var(--signal); outline-offset: 2px; }
+input[type=range]:is(:focus-visible, .pf) { outline: 1px solid var(--signal); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: .01s !important; } #ort.da { animation: none; opacity: 0; } }
 
 /* ---------- Finger statt Maus (geraet.js setzt body.touch, touch.js baut Stick und Knöpfe) ---------- */
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; touch-action: manipulation; overscroll-behavior: none; }
-body.touch .nur-maus, body:not(.touch) .nur-touch { display: none !important; }
+body:is(.touch, .pad) .nur-maus, body:not(.touch) .nur-touch, body.pad .nur-touch, body:not(.pad) .nur-pad, body.pad .nicht-pad, body:not(.touch, .pad) .nicht-maus { display: none !important; }
 :root { --rl: env(safe-area-inset-left, 0px); --rr: env(safe-area-inset-right, 0px); --ro: env(safe-area-inset-top, 0px); --ru: env(safe-area-inset-bottom, 0px); }
 
 #touch { position: fixed; inset: 0; z-index: 5; display: none; touch-action: none; --k: clamp(62px, 21dvh, 86px); }
@@ -204,7 +204,7 @@ body[data-zeig=stick] #touch .stick:not(.an) { opacity: 1; }
 .zeichen-knopf svg { display: block; width: 56%; height: 56%; margin: 22%; fill: none; stroke: var(--mond); stroke-width: 2.6; }
 
 /* Anzeige rückt aus dem Weg der Daumen: Tempo klein unten in der Mitte, Hinweise oben. Doppelsprung und Dash zeigen die Knöpfe */
-body.touch #tempo .kann { display: none; }
+body.touch:not(.pad) #tempo .kann { display: none; }
 body.touch #tempo { bottom: max(12px, var(--ru)); }
 body.touch #tempo .mitte { width: 136px; }
 body.touch #tempo b { font-size: 24px; }
@@ -244,3 +244,33 @@ body.touch #hinweis { bottom: auto; top: max(14px, var(--ro)); width: max-conten
 #funde li::before { content: ""; position: absolute; left: .1rem; top: .12em; width: 15px; height: 15px; background: rgba(184, 200, 255, .28); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
 #funde li.da::before { background: var(--gold); }
 @media (orientation: landscape) and (max-height: 560px) { #funde ul { gap: .25rem; font-size: 13px; } #funde h3 { margin: .6rem 0 .4rem; } #funde .fund-zeile { padding-top: .1rem; } }
+
+/* ---------- Controller (geraet.js setzt body.pad, pad.js, padmenue.js) ---------- */
+body.pad, body.pad * { cursor: none !important; }
+/* Finger-Knöpfe weg, die Fläche bleibt: die erste Berührung holt sie zurück */
+body.pad #touch > * { visibility: hidden; }
+body.touch.pad #tempo { gap: 12px; }
+.pad-taste { display: inline-flex; align-items: center; justify-content: center; height: 1.75em; min-width: 1.75em; margin: 0 .16em; vertical-align: middle; font: 600 .86em/1 var(--schrift); font-style: normal; color: var(--mond); background: rgba(7, 11, 34, .72); box-shadow: inset 0 0 0 1.5px rgba(184, 200, 255, .6); }
+.pad-taste.rund, .pad-taste.stick { border-radius: 50%; }
+.pad-taste.eckig { --f: 5px; padding: 0 .55em; clip-path: var(--fase); color: var(--ui-grund); background: var(--mondlicht); box-shadow: none; }
+.pad-taste svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.pad-taste.kreuz { background: none; box-shadow: none; }
+.pad-taste.kreuz svg { width: 1.6em; height: 1.6em; stroke-width: 1.2; fill: rgba(184, 200, 255, .3); }
+.pad-taste.stick { box-shadow: inset 0 0 0 1.5px rgba(184, 200, 255, .6), inset 0 0 0 4px rgba(7, 11, 34, .9), inset 0 0 0 5px rgba(184, 200, 255, .35); font-size: .8em; }
+.liste dt[data-pad-text] { font-size: 15px; }
+#padWeg { margin: 0 0 .8rem; padding: .5rem 1rem; font-weight: 600; font-size: 13px; color: var(--ui-grund); background: var(--signal-hell); }
+
+/* Leiste unten rechts: was die Tasten im Menü tun */
+#padleiste { position: fixed; right: max(22px, var(--rr)); bottom: max(12px, var(--ru)); z-index: 21; display: flex; align-items: center; gap: 1.2rem; font: 600 13px/1 var(--schrift); color: var(--ui-schrift); text-shadow: 0 1px 6px rgba(7, 11, 34, .95); pointer-events: none; }
+body.gefangen #padleiste, body.aufbruch #padleiste, body:has(#laden:not([hidden])):not(:has(#hauptmenue:not([hidden]))) #padleiste { display: none; }
+#padleiste:not(.stellen) .pl-stellen, #padleiste:not(.blatt) .pl-blatt, #padleiste:not(.zurueck) .pl-zurueck, #padleiste:not(.ohneton) .pl-ton { display: none; }
+#padleiste .pl-ton { color: var(--signal-hell); }
+.zeile.pf { background: linear-gradient(90deg, rgba(255, 122, 26, .2), rgba(255, 122, 26, .05)); box-shadow: -10px 0 0 rgba(255, 122, 26, .2); position: relative; }
+.zeile.pf::before { content: ""; position: absolute; left: -12px; top: 0; bottom: 0; width: 2px; background: var(--signal); }
+.zeile { scroll-margin: 46px 0 14px; }
+.glas .zeile.pf > span { color: #fff; }
+/* wenig Höhe: Tafel nach oben, damit die Leiste darunter Platz hat */
+@media (orientation: landscape) and (max-height: 560px) {
+  body.pad #pause .pause-tafel { top: max(8px, var(--ro)); transform: none; max-height: calc(100dvh - max(8px, var(--ro)) - max(12px, var(--ru)) - 40px); }
+  #padleiste { gap: .9rem; font-size: 12px; }
+}

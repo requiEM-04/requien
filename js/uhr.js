@@ -1,7 +1,7 @@
 // Zifferblatt des Glockenturms (v0.10): leuchtende Scheibe mit zwölf Strichen und Zeigern, die die echte Uhrzeit zeigen
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.13';
-import { dunst } from './stoffe.js?v=v0.13';
+import { PALETTE } from './farben.js?v=v0.14';
+import { dunst } from './stoffe.js?v=v0.14';
 
 const { Fn, PI2, abs, atan, color, float, fract, length, max, mix, min, positionWorld, smoothstep, step, uv, vec4 } = T.TSL;
 
