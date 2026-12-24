@@ -5,19 +5,21 @@
 // Bild (bauwerke.js) und feste Formen (hier: fest()) sind getrennt: Gesimse, Rahmen und Dachränder sind nur Bild.
 // Gibt dieselbe Form zurück wie das Testgelände, dazu die Sammel-Punkte und die Höhe, unter der man zurückgesetzt wird.
 import * as T from 'drei';
-import { ankerFeld } from './strecke.js?v=v0.14';
-import { PALETTE } from './farben.js?v=v0.14';
-import { MOND, WELT, toon } from './stoffe.js?v=v0.14';
-import { vieleck, Feinheiten } from './baukasten.js?v=v0.14';
-import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.14';
-import { hafenBauen, HAFEN } from './windhafen.js?v=v0.14';
-import { windeBauen } from './wind.js?v=v0.14';
-import { HANDY } from './geraet.js?v=v0.14';
-import { Bauwerke } from './bauwerke.js?v=v0.14';
-import { Lichter } from './lichter.js?v=v0.14';
-import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.14';
-import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.14';
-import { uhrBauen } from './uhr.js?v=v0.14';
+import { ankerFeld } from './strecke.js?v=v0.15';
+import { PALETTE } from './farben.js?v=v0.15';
+import { MOND, WELT, toon } from './stoffe.js?v=v0.15';
+import { vieleck, Feinheiten } from './baukasten.js?v=v0.15';
+import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.15';
+import { hafenBauen, HAFEN } from './windhafen.js?v=v0.15';
+import { klammBauen, KLAMM } from './klamm.js?v=v0.15';
+import { windeBauen } from './wind.js?v=v0.15';
+import { stroemeBauen } from './strom.js?v=v0.15';
+import { HANDY } from './geraet.js?v=v0.15';
+import { Bauwerke } from './bauwerke.js?v=v0.15';
+import { Lichter } from './lichter.js?v=v0.15';
+import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.15';
+import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.15';
+import { uhrBauen } from './uhr.js?v=v0.15';
 
 export const START = new T.Vector3(0, 30.05, 6);
 export const START_BLICK = 0;   // Blick nach -z, zum Glockenturm
@@ -30,7 +32,7 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 export function gelaendeBauen(szene, welt, { grafik } = {}) {
   const gruppe = new T.Group(); szene.add(gruppe);
   const lichter = new Lichter(), H = new Bauwerke({ saat: 11, lichter }), B = H.bau, M = H.M, rnd = H.rnd;
-  const anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], plattformen = [];
+  const anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], plattformen = [], stroeme = [];
 
   const { fest, haus, kasten, steg, laufwandX, laufwandZ, ausleger, mast, schiene, gold, stern, aufwind, stube } = bauplatz({ gruppe, welt, H, anker, laufwaende, schienen, sammel, sterne, winde });
 
@@ -247,6 +249,9 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   const stadtFunde = sammel.length;
   const stadtNetze = [], hafen = hafenBauen({ gruppe, welt, lichter, anker, laufwaende, schienen, sammel, sterne, winde, tuecher, plattformen });
 
+  // ================= Sturmklamm: das dritte Viertel im Nordosten =================
+  const hafenFunde = sammel.length, klamm = klammBauen({ gruppe, welt, lichter, anker, laufwaende, schienen, sammel, sterne, winde, stroeme });
+
   // ================= Unterstadt: Dächer, die gerade aus den Wolken ragen (nur Bild), Brücken, Lichterketten =================
   const belegt = [[0, 0, 26, 26], [0, GZ, 28, 40], [15.4, -18, 8, 22], [3, -32, 20, 22], [-30, -6, 16, 18], [-63.7, -10, 18, 18], [-53.4, 4, 6, 16], [-62, 15, 16, 14], [46, 10, 16, 32], [44, -40, 18, 18], [0, 22, 34, 14], [0, 36, 12, 10], [0, 93, 20, 36], [-30, 30, 12, 14], [25, 7, 22, 8], [-47, 2, 4, 4], [-7, 52, 4, 4], [7, 66, 4, 4],
     ...ring.map(r => [r[0], r[1], r[2] + 2, r[3] + 2]), ...[[-21, -46], [28, -22], [-46, -26], [-42, 16], [24, 36], [60, -18], [62, 32], [-66, -78], [18, 62], [-28, 92], [-70, 32], [46, -98], [-14, -104]].map(p => [...p, 8, 8])];
@@ -264,23 +269,27 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   for (const [p, q, d] of [[[12, 28, -20], [12.4, 40, -26], 0.8], [[-21, 40, -43], [-6.4, 31, -36], 1.6], [[28, 44, -18], [18.4, 42, -16], 1.4], [[-42, 44, 12.8], [-37, 27.5, -3], 1.2], [[24, 44, 33], [16, 28.5, 24], 1.6]]) H.kabel(V(...p), V(...q), d);
 
   // ================= Himmel, Wolken, ferne Stadt, Licht =================
-  // Ferne Türme überall außer dort, wo der Windhafen liegt und wo man zu ihm hinübersieht
-  H.ferne(gruppe, { innen: 128, mitte: 330, aussen: 1050, frei: (x, z) => !(x > -160 && x < 50 && z < -96 && z > -308) });
+  // Ferne Türme überall außer dort, wo Windhafen und Sturmklamm liegen und wo man zu ihm hinübersieht
+  H.ferne(gruppe, { innen: 128, mitte: 330, aussen: 1050, frei: (x, z) => !(x > -160 && x < 50 && z < -96 && z > -308) && !(x > 40 && x < 222 && z < -44 && z > -268) });
   ankerFeld(gruppe, anker, { lichter });
-  stadtNetze.push(...H.fertig(gruppe), ...hafen.netze); windeBauen(gruppe, winde);
+  stadtNetze.push(...H.fertig(gruppe), ...hafen.netze, ...klamm.netze); windeBauen(gruppe, winde); stroemeBauen(gruppe, stroeme);
   const feinheiten = new Feinheiten(stadtNetze);
   lichter.bauen(gruppe);
   rauchBauen(gruppe, H.rauch);
   himmelsLaternen(gruppe);
   const kuppel = himmelBauen(szene); wolkenmeerBauen(szene);
   if (grafik) {
-    grafik.nachtLicht(MOND, { mitte: V(-20, 20, -92), feld: 152, zahlen: WELT.lampenZahl });
+    grafik.nachtLicht(MOND, { mitte: V(26, 40, -117), feld: [206, 162], zahlen: WELT.lampenZahl });
     grafik.kamera.far = 1700; grafik.kamera.near = 0.08; grafik.kamera.updateProjectionMatrix();
   }
 
   // je Bild: Kuppel mitnehmen, Zeit weiterstellen, nächste Laternen wählen
-  const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); feinheiten.bild(kamera, HANDY ? 60 : 95); hafen.bild(dt); };
+  const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); feinheiten.bild(kamera, HANDY ? 60 : 95); hafen.bild(dt); klamm.bild(dt); };
   // Bezirke: Name, Zeile beim Betreten, welche Funde dazugehören (für Anzeige und Pause)
-  const bezirke = [{ name: NAME, unter: UNTER, in: p => p.z > HAFEN.ab, ab: 0, bis: stadtFunde, start: { p: START, blick: START_BLICK } }, { name: HAFEN.name, unter: HAFEN.unter, in: p => p.z <= HAFEN.ab, ab: stadtFunde, bis: sammel.length, start: HAFEN.start }];
-  return { gruppe, plattformen, parkour: null, anker, laufwaende, schienen, sammel, sterne, winde, tuecher, bezirke, feuer: hafen.feuer, bild };
+  const bezirke = [
+    { name: NAME, unter: UNTER, in: p => p.z > HAFEN.ab && !KLAMM.in(p), ab: 0, bis: stadtFunde, start: { p: START, blick: START_BLICK } },
+    { name: HAFEN.name, unter: HAFEN.unter, in: p => p.z <= HAFEN.ab && !KLAMM.in(p), ab: stadtFunde, bis: hafenFunde, start: HAFEN.start, zeichen: hafen.feuer, erwacht: ['Das Leuchtfeuer brennt', 'Der Windhafen ist wach'] },
+    { name: KLAMM.name, unter: KLAMM.unter, in: KLAMM.in, ab: hafenFunde, bis: sammel.length, start: KLAMM.start, zeichen: klamm.zeichen, erwacht: ['Das Windrad läuft', 'Die Sturmklamm ist wach'] },
+  ];
+  return { gruppe, plattformen, parkour: null, anker, laufwaende, schienen, sammel, sterne, winde, tuecher, stroeme, bezirke, bild };
 }

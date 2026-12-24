@@ -1,9 +1,9 @@
 // Einstellungen (v0.10): eine Tafel für Hauptmenü und Pause, aus einer Stelle gebaut: Grafik, Töne, Musik, Blitze, Wackeln, Maus oder Controller.
 // Alles wirkt sofort und bleibt im Browser gespeichert. Keine Klick-Töne.
-import { tonZeile, tonAnwenden, tonLesen, musikZeile } from './ton_einstellung.js?v=v0.14';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.14';
-import { TOUCH, PAD, folgtSetzen, padMerken } from './geraet.js?v=v0.14';
-import { W, speichern } from './werte.js?v=v0.14';
+import { tonZeile, tonAnwenden, tonLesen, musikZeile } from './ton_einstellung.js?v=v0.15';
+import { RUHE, ruheSetzen } from './ruhe.js?v=v0.15';
+import { TOUCH, PAD, folgtSetzen, padMerken } from './geraet.js?v=v0.15';
+import { W, speichern } from './werte.js?v=v0.15';
 
 const GRAFIK = 'vaultline.grafik';   // gleicher Schlüssel wie grafik.js (ohne drei.js zu laden)
 const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };

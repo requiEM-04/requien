@@ -2,40 +2,40 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=v0.14';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.14';
-import { physikStart, Kapsel } from './physik.js?v=v0.14';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.14';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.14';
-import * as VIERTEL from './viertel.js?v=v0.14';
-import { toon } from './stoffe.js?v=v0.14';
-import { Sammeln } from './sammeln.js?v=v0.14';
-import { Geheimnisse } from './geheimnisse.js?v=v0.14';
-import { Funde } from './funde.js?v=v0.14';
-import { tuchStoss } from './wind.js?v=v0.14';
-import { Effekte } from './effekte.js?v=v0.14';
-import { Eingabe } from './eingabe.js?v=v0.14';
-import { Verfolger } from './kamera.js?v=v0.14';
-import { Figur } from './figur.js?v=v0.14';
-import { Steuerung } from './steuerung.js?v=v0.14';
-import { Pruefstand } from './pruefstand.js?v=v0.14';
-import { Regler } from './regler.js?v=v0.14';
-import { W } from './werte.js?v=v0.14';
-import { Haken } from './haken.js?v=v0.14';
-import { GRIFF } from './steuerung.js?v=v0.14';
-import { Bewegungston } from './bewegungston.js?v=v0.14';
-import { Parkour } from './parkour.js?v=v0.14';
-import { einstellungenBauen } from './einstellungen.js?v=v0.14';
-import { Anzeige } from './anzeige.js?v=v0.14';
-import { RUHE } from './ruhe.js?v=v0.14';
-import { musikStart, musikSchwung } from './musik.js?v=v0.14';
-import { Bildtakt } from './bildtakt.js?v=v0.14';
-import { HANDY, art, beiWechsel } from './geraet.js?v=v0.14';
-import { Touch } from './touch.js?v=v0.14';
-import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=v0.14';
-import { padPause } from './padmenue.js?v=v0.14';
-import { wachHalten } from './wach.js?v=v0.14';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.14';
+import { Nachbild } from './nachbild.js?v=v0.15';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.15';
+import { physikStart, Kapsel } from './physik.js?v=v0.15';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.15';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.15';
+import * as VIERTEL from './viertel.js?v=v0.15';
+import { toon } from './stoffe.js?v=v0.15';
+import { Sammeln } from './sammeln.js?v=v0.15';
+import { Geheimnisse } from './geheimnisse.js?v=v0.15';
+import { Funde } from './funde.js?v=v0.15';
+import { tuchStoss } from './wind.js?v=v0.15';
+import { Effekte } from './effekte.js?v=v0.15';
+import { Eingabe } from './eingabe.js?v=v0.15';
+import { Verfolger } from './kamera.js?v=v0.15';
+import { Figur } from './figur.js?v=v0.15';
+import { Steuerung } from './steuerung.js?v=v0.15';
+import { Pruefstand } from './pruefstand.js?v=v0.15';
+import { Regler } from './regler.js?v=v0.15';
+import { W } from './werte.js?v=v0.15';
+import { Haken } from './haken.js?v=v0.15';
+import { GRIFF } from './steuerung.js?v=v0.15';
+import { Bewegungston } from './bewegungston.js?v=v0.15';
+import { Parkour } from './parkour.js?v=v0.15';
+import { einstellungenBauen } from './einstellungen.js?v=v0.15';
+import { Anzeige } from './anzeige.js?v=v0.15';
+import { RUHE } from './ruhe.js?v=v0.15';
+import { musikStart, musikSchwung } from './musik.js?v=v0.15';
+import { Bildtakt } from './bildtakt.js?v=v0.15';
+import { HANDY, art, beiWechsel } from './geraet.js?v=v0.15';
+import { Touch } from './touch.js?v=v0.15';
+import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=v0.15';
+import { padPause } from './padmenue.js?v=v0.15';
+import { wachHalten } from './wach.js?v=v0.15';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.15';
 
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
@@ -92,7 +92,7 @@ async function start() {
   try { await document.fonts.load('600 64px Figtree'); } catch (e) { /* Schilder nehmen Ersatzschrift */ }
   const loader = new T.GLTFLoader();
   const { START, START_BLICK } = KARTE;
-  const { plattformen = [], parkour = null, anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], bezirke = null, feuer = null, bild: weltBild = null } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
+  const { plattformen = [], parkour = null, anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], stroeme = [], bezirke = null, bild: weltBild = null } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
   const NAME = KARTE.NAME || 'Vaultline';
   document.title = 'Vaultline · ' + NAME; canvas.setAttribute('aria-label', NAME);
   grafik.nachbild = new Nachbild(grafik);
@@ -106,7 +106,7 @@ async function start() {
   welt.step();
   const kapsel = new Kapsel(welt, START);
   const steuerung = new Steuerung(kapsel);
-  steuerung.laufwaende = laufwaende; steuerung.schienen = schienen; steuerung.winde = winde; steuerung.tuecher = tuecher;
+  steuerung.laufwaende = laufwaende; steuerung.schienen = schienen; steuerung.winde = winde; steuerung.tuecher = tuecher; steuerung.stroeme = stroeme;
   steuerung.zurueck(START, START_BLICK + Math.PI);
   const eingabe = new Eingabe(canvas);
   const touch = new Touch(eingabe), pad = new PadSpiel(eingabe);
@@ -127,7 +127,7 @@ async function start() {
   const lauf = parkour ? new Parkour(parkour, $('#parkour')) : null;
   const anzeige = new Anzeige({ steuerung, haken, laufwaende, schienen });
   // Bezirke, Belohnungen (Leuchtfeuer, goldener Schal) und die Liste in der Pause
-  const funde = sammeln && bezirke ? new Funde({ sammeln, geheim, bezirke, feuer, anzeige, ton: () => bewTon,
+  const funde = sammeln && bezirke ? new Funde({ sammeln, geheim, bezirke, anzeige, goldeneFahnen: () => fx.goldeneFahnen(),
     goldenerSchal: () => held.innen.traverse(o => { if (o.isMesh && o.material?.o?.rolle === 'tuch') o.material = toon('gold', { figur: true, leucht: 0.6 }); }) }) : null;
   const bewTon = new Bewegungston();
   const regler = new Regler(k => { if (k === 'breite' || k === 'alles') held.breiteSetzen(W.breite); });
@@ -141,7 +141,7 @@ async function start() {
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, pad, bewTon, regler, zumStart, sammeln, geheim, funde, winde, tuecher, sicher, karte: KARTE_NAME, anker, laufwaende, schienen };
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, pad, bewTon, regler, zumStart, sammeln, geheim, funde, winde, tuecher, sicher, karte: KARTE_NAME, anker, laufwaende, schienen, weltBild };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -238,6 +238,7 @@ async function start() {
       if (v3 > 10) { fx.loslassen(steuerung.fuss, { x: v.x, y: steuerung.vy, z: v.z }, steuerung.perfekt); kam.stoss({ sicht: steuerung.perfekt ? 6 : 3.5 }); held.ruck = 0.18; }
     }
     tempo = steuerung.bild(dt, eingabe.gefangen ? eingabe : LEER, kam, plattformen);
+    if (steuerung.strom) kam.gier -= steuerung.stromDrehung;   // im Windstrom dreht die Kamera mit der Bahn
     welt.timestep = dt;
     welt.step();
     steuerung.nachher();
@@ -255,7 +256,7 @@ async function start() {
       } else if (sturz.t > STURZ_ZU + 0.4) sturz = null;
     }
     if (sammeln && sammeln.schritt(steuerung.fuss, dt) >= 0) { bewTon.sammeln(sammeln.kette, sammeln.zahl() === sammeln.bereich[1] - sammeln.bereich[0]); fx.gold(sammeln.neuP); kam.stoss({ sicht: 1.5 }); funde?.splitter(); }
-    { const s = geheim?.schritt(steuerung.fuss); if (s) { fx.gold(s.p); fx.doppel(steuerung.fuss); bewTon.stern(geheim.alle); ruetteln(0.2, 0.6, 320); kam.stoss({ sicht: 4 }); funde?.stern(s); } }
+    { const s = geheim?.schritt(steuerung.fuss); if (s) { fx.gold(s.p); fx.doppel(steuerung.fuss); bewTon.stern(geheim.fertig(s.bild)); ruetteln(0.2, 0.6, 320); kam.stoss({ sicht: 4 }); funde?.stern(s); } }
     funde?.schritt(dt, steuerung.fuss, !steuerung.amBoden);
     lauf?.bild(dt, steuerung.fuss);
     const E = steuerung.ereignis, vx = steuerung.v;
@@ -263,6 +264,7 @@ async function start() {
     if (E === 'doppel') fx.doppel(steuerung.fuss);
     if (E === 'tuch') { tuchStoss(steuerung.fuss); fx.doppel(steuerung.fuss); fx.absprung(steuerung.fuss, vx, 0.8); kam.stoss({ sicht: 3 }); bewTon.tuch(); ruetteln(0.6, 0.2, 140); }
     if (E === 'aufwind') { fx.doppel(steuerung.fuss); kam.stoss({ sicht: 3 }); bewTon.aufwind(); }
+    if (E === 'strom') { fx.dash(steuerung.fuss, { x: steuerung.strom?.x || 0, z: steuerung.strom?.z || 1 }); kam.stoss({ sicht: 6 }); bewTon.aufwind(); }
     if (E === 'wandsprung') fx.wandsprung(steuerung.fuss, { x: steuerung.wandNx || 0, z: steuerung.wandNz || 0 });
     // Landung: ab 4 m/s Staub, ab 11 m/s (gut 3 m) Druckring und Splitter, Kamera sackt kurz ab
     if (E === 'landung' && steuerung.fallTempo > 4) {

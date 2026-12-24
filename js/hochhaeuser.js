@@ -6,15 +6,15 @@
 // Die Fenster sind kein Netz, sondern stecken im Stoff (toon mit fassade): so kosten alle Türme zusammen nur ein paar hundert
 // Dreiecke. Gesimse, Kronen und Dach-Zeug kommen aus dem Baukasten.
 import * as T from 'drei';
-import { festerQuader, festerBoden, festeSaeule } from './physik.js?v=v0.14';
-import { PALETTE } from './farben.js?v=v0.14';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren, ankerFeld } from './strecke.js?v=v0.14';
-import { MOND, WELT, toon, glut } from './stoffe.js?v=v0.14';
-import { rechteck, vieleck } from './baukasten.js?v=v0.14';
-import { Bauwerke } from './bauwerke.js?v=v0.14';
-import { Lichter } from './lichter.js?v=v0.14';
-import { himmelBauen } from './himmel.js?v=v0.14';
-import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.14';
+import { festerQuader, festerBoden, festeSaeule } from './physik.js?v=v0.15';
+import { PALETTE } from './farben.js?v=v0.15';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren, ankerFeld } from './strecke.js?v=v0.15';
+import { MOND, WELT, toon, glut } from './stoffe.js?v=v0.15';
+import { rechteck, vieleck } from './baukasten.js?v=v0.15';
+import { Bauwerke } from './bauwerke.js?v=v0.15';
+import { Lichter } from './lichter.js?v=v0.15';
+import { himmelBauen } from './himmel.js?v=v0.15';
+import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.15';
 
 export const START = new T.Vector3(0, 0, 10);
 export const START_BLICK = 0;   // Blick nach -z

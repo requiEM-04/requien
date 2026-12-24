@@ -107,7 +107,7 @@ const WEGE = {
   },
   async belohnung() {
     await p.evaluate(() => { const g = __tg.funde, b = g.bezirke[1]; for (let i = b.ab; i < b.ab + 18; i++) __tg.sammeln.gefunden.add(i); g.splitter(); for (const s of __tg.geheim.sterne) __tg.geheim.gefunden.add(s.name); g.stern(__tg.geheim.sterne[0]); __tg.geheim.zeichnen(); }); await bilder(3);
-    pruef(await p.evaluate(() => __tg.funde.feuer.brennt), 'Leuchtfeuer brennt ab 18 Splittern'); pruef(await p.evaluate(() => { let n = 0; __tg.held.innen.traverse(o => { if (o.material?.o?.rolle === 'gold') n++; }); return n > 0; }), 'Goldener Schal nach acht Sternlichtern');
+    pruef(await p.evaluate(() => __tg.funde.bezirke[1].zeichen.brennt), 'Leuchtfeuer brennt ab 18 Splittern'); pruef(await p.evaluate(() => { let n = 0; __tg.held.innen.traverse(o => { if (o.material?.o?.rolle === 'gold') n++; }); return n > 0; }), 'Goldener Schal nach acht Sternlichtern');
   },
   // jeder Splitter liegt frei (nicht in einer Wand) und der Bezirk stimmt
   async lage() {

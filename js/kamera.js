@@ -1,9 +1,9 @@
 // Kamera hinter dem Helden, leicht über die rechte Schulter. Die Maus dreht (gefangen), das Mausrad zoomt.
 // Stößt die Kamera an eine Wand, rückt sie sofort heran und gleitet danach weich zurück.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.14';
-import { freieStrecke } from './physik.js?v=v0.14';
-import { RUHE } from './ruhe.js?v=v0.14';
+import { W } from './werte.js?v=v0.15';
+import { freieStrecke } from './physik.js?v=v0.15';
+import { RUHE } from './ruhe.js?v=v0.15';
 const NICK_MAX = 88 * Math.PI / 180;
 
 export class Verfolger {

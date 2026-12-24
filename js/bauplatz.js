@@ -1,8 +1,8 @@
 // Bauplatz: Bausteine, mit denen die Viertel ihre Wege bauen. Jeder legt Bild (Bauwerke) und feste Form (Physik) zusammen an und
 // trägt Anker, Lauf-Wände, Schienen, Aufwinde und Funde in die Listen der Karte ein.
 import * as T from 'drei';
-import { festerQuader } from './physik.js?v=v0.14';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.14';
+import { festerQuader } from './physik.js?v=v0.15';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.15';
 
 export const SOCKEL = -70;       // feste Formen reichen bis unter das Wolkenmeer
 const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -46,7 +46,7 @@ export function bauplatz({ gruppe, welt, H, anker, laufwaende, schienen, sammel,
   const schiene = (stuetzen, n = 40, o = {}) => { const s = new Schiene(kurve(stuetzen, n)); schieneBauen(gruppe, s, { bau: B, ...o }); schienen.push(s); return s; };
   const gold = (x, y, z) => sammel.push(V(x, y, z));
   // Sternlicht (geheimnisse.js): Ort und Name des Verstecks
-  const stern = (x, y, z, name) => sterne.push({ p: V(x, y, z), name });
+  const stern = (x, y, z, name, bild = 'anker') => sterne.push({ p: V(x, y, z), name, bild });
   // Aufwind aus einem Schacht: Gitter im Boden (y), trägt bis bis hinauf; r = Radius
   const aufwind = (x, z, y, bis, r = 2) => {
     winde.push({ x, z, r, y0: y, y1: bis });
