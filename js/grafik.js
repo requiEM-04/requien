@@ -1,7 +1,7 @@
 // Renderer mit WebGPU, Rückfall auf WebGL 2 (automatisch durch three.js). ?webgl in der Adresse erzwingt WebGL 2.
 // Grafikstufen: leicht, mittel, hoch. Ohne eigene Wahl startet "mittel" und geht bei zu wenig Bildern auf "leicht".
 import * as T from 'drei';
-import { HANDY } from './geraet.js?v=v0.12';
+import { HANDY } from './geraet.js?v=v0.13';
 
 // Handy: der Bildschirm hat zwei bis drei Bildpunkte je CSS-Pixel. Dort begrenzt mp (Millionen Bildpunkte) die Auflösung, sonst wäre
 // das Bild entweder verwaschen oder viel zu groß. Die Schattenkarte bleibt klein (Safari beendet Seiten mit zu viel Speicher).
@@ -111,6 +111,26 @@ export class Grafik {
 
   // Das kleine Schattenlicht der Figur folgt ihr
   lichtFolgen(p) { const f = this.figurLicht; if (!f) return; f.target.position.set(p.x, p.y + 0.6, p.z); f.position.copy(f.target.position).addScaledVector(this.mondRichtung, 12); }
+
+  // Beim Laden einmal alles zeichnen, auch was hinter der Kamera liegt oder noch versteckt ist (Seil, Aufschlag, Bänder, zweites
+  // Viertel). Sonst übersetzt der Browser Shader und lädt Netze hoch, wenn sie zum ersten Mal ins Bild kommen: das ruckt beim ersten
+  // Haken und beim Umdrehen. In Gruppen über mehrere Bilder, damit das Laden nie lange stockt.
+  async vorwaermen(melden = null, gruppe = 60) {
+    if (this.nachbild?.an) await this.nachbild.uebersetzen(); else try { await this.r.compileAsync(this.szene, this.kamera); } catch (e) { /* zeichnet dann beim ersten Bild */ }
+    const versteckt = [], netze = [];
+    this.szene.traverse(o => { if (!o.visible) versteckt.push(o); if (o.geometry && o.frustumCulled) netze.push(o); });
+    for (const o of versteckt) o.visible = true;
+    try {
+      for (let i = 0; i < Math.max(1, netze.length); i += gruppe) {
+        const teil = netze.slice(i, i + gruppe);
+        for (const o of teil) o.frustumCulled = false;
+        try { this.bild(); } finally { for (const o of teil) o.frustumCulled = true; }
+        melden?.(Math.min(1, (i + gruppe) / Math.max(1, netze.length)));
+        await new Promise(r => setTimeout(r));
+      }
+    } finally { for (const o of versteckt) o.visible = false; }
+    this.bild();
+  }
 
   // Mit Nachbild (Umrisse, Leuchten, Tempo-Zug) über die Pipeline, sonst direkt
   bild() { if (this.nachbild?.an) this.nachbild.render(); else this.r.render(this.szene, this.kamera); }

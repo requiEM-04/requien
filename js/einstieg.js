@@ -2,17 +2,17 @@
 // Danach der Ladebildschirm über derselben Kulisse: Balken mit Prozent, Tipps zum Bewegen. Ist das Spiel da
 // (start.js blendet #laden aus), blendet die Kulisse weich aus und hält an.
 // Mit ?ohnefang (automatische Prüfungen) geht es ohne Kulisse gleich ins Spiel, mit ?direkt ohne Menü.
-import './browser_tasten.js?v=v0.12';
-import { TOUCH } from './geraet.js?v=v0.12';
-import { einstellungenBauen } from './einstellungen.js?v=v0.12';
-import { musikStart } from './musik.js?v=v0.12';
-import { kulisseStarten } from './kulisse.js?v=v0.12';
+import './browser_tasten.js?v=v0.13';
+import { TOUCH } from './geraet.js?v=v0.13';
+import { einstellungenBauen } from './einstellungen.js?v=v0.13';
+import { musikStart } from './musik.js?v=v0.13';
+import { kulisseStarten } from './kulisse.js?v=v0.13';
 
 const P = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const RUHIG = P.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let kulisse = null;
-const spiel = () => import('./start.js?v=v0.12');
+const spiel = () => import('./start.js?v=v0.13');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [

@@ -5,7 +5,7 @@
 // - Tempo: der äußere Bildrand zieht strahlenförmig, die Mitte bleibt scharf (ersetzt die Unschärfe über CSS).
 // - Randabdunklung und etwas mehr Kontrast.
 import * as T from 'drei';
-import { bloom } from '../vendor/gpu/bloom.js?v=v0.12';
+import { bloom } from '../vendor/gpu/bloom.js?v=v0.13';
 
 const { Fn, dot, float, length, max, mix, pass, perspectiveDepthToViewZ, screenSize, screenUV, smoothstep, uniform, vec2, vec3, vec4 } = T.TSL;
 
@@ -51,6 +51,9 @@ export class Nachbild {
   }
 
   stufeSetzen(stufe) { this.an = stufe !== 'leicht'; if (this.an) this.bauen(); }
+
+  // Stoffe der Szene schon beim Laden übersetzen, passend zu dem Bildziel, in das nachher wirklich gezeichnet wird
+  async uebersetzen() { try { await this.szenePass.compileAsync(this.g.r); } catch (e) { /* übersetzt dann beim ersten Bild */ } }
 
   // je Bild: Zug am Rand (0 … 1), Tiefenwerte der Kamera, Liniendicke nach Auflösung
   bild(tempo) {

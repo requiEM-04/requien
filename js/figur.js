@@ -9,9 +9,9 @@
 // - Danach: Füße am Hang (Zwei-Knochen-IK), Einfedern bei der Landung, Blick, Augen und Haare (kopf.js), zuletzt der Schal (tuch.js).
 // - Kein Salto (Wunsch Colini 15.12.), keine Seitenneigung in Kurven.
 import * as T from 'drei';
-import { freieStrecke } from './physik.js?v=v0.12';
-import { Tuch } from './tuch.js?v=v0.12';
-import { Kopf } from './kopf.js?v=v0.12';
+import { freieStrecke } from './physik.js?v=v0.13';
+import { Tuch } from './tuch.js?v=v0.13';
+import { Kopf } from './kopf.js?v=v0.13';
 
 const DATEI = new URL('../modelle/figur/laeufer.glb', import.meta.url).href;
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
