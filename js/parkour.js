@@ -1,4 +1,5 @@
 // Parkour-Lauf: Zeit vom Startbogen bis zum Ziel, Kontrollpunkte (R bringt zum letzten zurück), Bestzeit im Browser.
+import { PALETTE } from './farben.js?v=v0.10';
 const SCHLUESSEL = 'vaultline.parkour';
 const zeit = s => { const m = Math.floor(s / 60), r = s - m * 60; return (m ? m + ':' + (r < 10 ? '0' : '') : '') + r.toFixed(1).replace('.', ','); };
 
@@ -17,14 +18,14 @@ export class Parkour {
     const imBogen = Math.abs(fuss.x - d.x) < 2.1 && fuss.y < 3;
     if (this.vorherZ != null && imBogen && this.vorherZ >= d.startZ && fuss.z < d.startZ) {
       this.laeuft = true; this.t = 0; this.letzter = null;
-      for (const k of d.kontrollpunkte) k.kopf.material.color.set('#9e1c26');
+      for (const k of d.kontrollpunkte) k.kopf.material.color.set(PALETTE.orange[1]);
     }
     this.vorherZ = fuss.z;
     // Kontrollpunkte
     for (const k of d.kontrollpunkte) {
       if (k === this.letzter) continue;
       if (Math.hypot(fuss.x - k.p.x, fuss.z - k.p.z) < 1.8 && Math.abs(fuss.y - k.p.y) < 1.2) {
-        this.letzter = k; k.kopf.material.color.set('#e0b45a');
+        this.letzter = k; k.kopf.material.color.set(PALETTE.fensterAn[0]);
         this.meldung = { text: 'Kontrollpunkt: ' + k.name, t: 1.6 };
       }
     }

@@ -1,6 +1,7 @@
 // Töne: Aus-Schalter und stufenlose Lautstärke für alle Effekt-Töne (Ausgang in js/klang.js). Gemerkt in vaultline.toene (an/aus) und vaultline.lautstaerke
 // (0 … 1), gilt in Pause und Hauptmenü. Kräftige Kette (klang.js stark): Rückmeldung 09.12. „viel zu leise“.
-import { klangEinstellen } from './klang.js?v=v0.9';
+import { klangEinstellen } from './klang.js?v=v0.10';
+import { musikEinstellen } from './musik.js?v=v0.10';
 
 const AN = 'vaultline.toene', LAUT = 'vaultline.lautstaerke';
 // alte Stufen (bis n0.42) als Startwert des Reglers
@@ -44,4 +45,18 @@ export function tonZeile({ knopf, regler, zahl = null, zauberbild = () => null }
   regler.oninput = () => { tonMerken({ an: true, laut: regler.value / 100 }); tonAnwenden(tonLesen(), zauberbild()); zeigen(); };
   zeigen();
   return zeigen;
+}
+
+// Musik: eigener Aus-Knopf und Schieber, gemerkt in vaultline.musik (an/aus) und vaultline.musiklaut (0 … 1)
+export function musikLesen() {
+  let w = null, l = NaN;
+  try { w = localStorage.getItem('vaultline.musik'); l = parseFloat(localStorage.getItem('vaultline.musiklaut')); } catch (e) { /* ohne Speicher */ }
+  return { an: w !== 'aus', laut: Number.isFinite(l) ? klemm(l) : 0.6 };
+}
+export function musikZeile({ knopf, regler, zahl }) {
+  const merken = (an, laut) => { try { localStorage.setItem('vaultline.musik', an ? 'an' : 'aus'); localStorage.setItem('vaultline.musiklaut', klemm(laut).toFixed(2)); } catch (e) { /* ohne Speicher */ } musikEinstellen(musikLesen()); zeigen(); };
+  const zeigen = () => { const e = musikLesen(); knopf.classList.toggle('an', !e.an); knopf.setAttribute('aria-pressed', String(!e.an)); regler.value = String(Math.round(e.laut * 100)); regler.classList.toggle('stumm', !e.an); zahl.textContent = e.an ? Math.round(e.laut * 100) + ' %' : 'aus'; };
+  knopf.onclick = () => { const e = musikLesen(); merken(!e.an, e.laut); };
+  regler.oninput = () => merken(true, regler.value / 100);
+  musikEinstellen(musikLesen()); zeigen(); return zeigen;
 }

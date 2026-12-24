@@ -1,22 +1,21 @@
-/* Vaultline v0.1: neutraler Arbeits-Look (grau, schlicht), bis das Stil-Blatt steht.
-   Regeln: keine abgerundeten Ecken, Text nie markierbar, Mauszeiger nur in Menüs und Tafeln. */
+/* Vaultline v0.10: Grundlagen, Anzeige im Spiel, Pause, Regler und Fehlertafel. Hauptmenü, Glastafel und Laden: css/menue.css.
+   Regeln: keine abgerundeten Ecken (45°-Fasen, Kreise erlaubt), Text nie markierbar, Mauszeiger nur in Menüs und Tafeln. */
 @font-face { font-family: Figtree; font-weight: 400; font-display: swap; src: url(../schrift/figtree-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: Figtree; font-weight: 600; font-display: swap; src: url(../schrift/figtree-latin-600-normal.woff2) format('woff2'); }
 
 :root {
   --schrift: Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'SF Mono', Consolas, monospace;
-  --grund: #1c1e21;
-  --tafel: rgba(28, 30, 33, .92);
-  --rand: rgba(255, 255, 255, .14);
-  --rand-stark: rgba(255, 255, 255, .32);
-  --text: #e6e7e9;
-  --leise: #9a9ea4;
-  --akzent: #d8dadd;
+  --ui-grund: #15132B; --ui-schrift: #F4EFE6; --ui-leise: rgba(244, 239, 230, .62);
+  --signal: #FF7A1A; --signal-hell: #FFA352; --signal-tief: #B3401A;
+  --gold: #FFC83A; --gold-hell: #FFF6D6;
+  --mond: #E6ECFF; --mondlicht: #B8C8FF; --tief: #070B22; --figur-tief: #161C58;
+  --tafel: rgba(21, 19, 43, .92); --rand: rgba(184, 200, 255, .22);
+  --fase: polygon(var(--f) 0, calc(100% - var(--f)) 0, 100% var(--f), 100% calc(100% - var(--f)), calc(100% - var(--f)) 100%, var(--f) 100%, 0 calc(100% - var(--f)), 0 var(--f));
 }
 
 * { box-sizing: border-box; border-radius: 0; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--grund); color: var(--text); font: 400 15px/1.4 var(--schrift); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--tief); color: var(--ui-schrift); font: 400 15px/1.4 var(--schrift); }
 html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }
 img, svg, canvas { -webkit-user-drag: none; }
@@ -26,120 +25,146 @@ button { font: inherit; color: inherit; }
 canvas#welt { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 body.freieMaus, body.freieMaus canvas { cursor: none; }
 
-/* ---------- Prüf-Anzeigen ---------- */
-#messwerte { position: fixed; left: 12px; top: 10px; font: 12px/1.45 var(--mono); color: #1d1f1e; z-index: 4;
-  background: rgba(245, 245, 245, .8); padding: 6px 9px; pointer-events: none; white-space: pre; border: 1px solid rgba(0, 0, 0, .12); }
-#tasten { position: fixed; right: 12px; top: 10px; max-width: min(520px, 46vw); text-align: right; font-size: 12px; color: #2a2c2b; z-index: 4;
-  background: rgba(245, 245, 245, .72); padding: 5px 9px; pointer-events: none; border: 1px solid rgba(0, 0, 0, .1); display: none; }
-body:is(.pruefen, .anfang).gefangen #tasten { display: block; }
-#parkour { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); font: 600 15px/1.3 var(--mono); z-index: 4;
-  color: #1d1f1e; background: rgba(245, 245, 245, .85); padding: 6px 14px; pointer-events: none; border: 1px solid rgba(0, 0, 0, .12);
-  text-align: center; white-space: pre; }
-#parkour.ziel { color: #fff; background: rgba(40, 43, 47, .92); }
-body:has(#laden:not([hidden])) :is(#tasten, #messwerte, #parkour, #tempo, #sammel) { visibility: hidden; }
+/* Eintauchen ins Wolkenmeer (start.js) */
+#blende { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, #4A4F86, #262A5C 60%, #1A1C46); }
 
-/* Tempo-Anzeige (Testgelände, zum Abstimmen) */
-#tempo { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 4; pointer-events: none; display: none;
-  min-width: 11rem; padding: 6px 12px 7px; text-align: center; color: #1d1f1e; background: rgba(245, 245, 245, .85); border: 1px solid rgba(0, 0, 0, .12); }
-body.gefangen #tempo { display: block; }
-#tempo b { font: 600 22px/1 var(--mono); font-variant-numeric: tabular-nums; }
-#tempo span { margin-left: .35em; font-size: 12px; }
-#tempo .balken { height: 3px; margin: 5px 0 4px; background: rgba(0, 0, 0, .12); }
-#tempo .balken i { display: block; height: 100%; width: 0; background: #1d1f1e; }
-#tempo small { font-size: 11px; color: #55595e; }
+/* Taste als kleines Feld mit Fase */
+kbd { --f: 4px; display: inline-block; min-width: 1.75em; margin: 0 .22em; padding: .28em .5em .3em; text-align: center; font: 600 .82em/1 var(--schrift); letter-spacing: .04em;
+  color: var(--ui-grund); background: linear-gradient(var(--ui-schrift) calc(100% - 3px), #A39DBD calc(100% - 3px)); clip-path: var(--fase); }
 
-/* Rand-Unschärfe bei hohem Tempo (tempolinien.js): Mitte bleibt scharf */
-#tempoUnschaerfe { position: fixed; inset: 0; z-index: 2; pointer-events: none;
-  -webkit-backdrop-filter: blur(var(--unschaerfe, 0px)); backdrop-filter: blur(var(--unschaerfe, 0px));
-  -webkit-mask-image: radial-gradient(ellipse at center, transparent 48%, #000 88%); mask-image: radial-gradient(ellipse at center, transparent 48%, #000 88%); }
+/* ---------- Anzeige im Spiel ---------- */
+#sammel, #tempo, #hinweis, #ort, #fadenkreuz { position: fixed; z-index: 4; pointer-events: none; }
+body:has(#laden:not([hidden])) :is(#messwerte, #parkour, #tempo, #sammel, #hinweis, #ort, #fadenkreuz) { visibility: hidden; }
+#tempo, #fadenkreuz { visibility: hidden; }
+body.gefangen :is(#tempo, #fadenkreuz) { visibility: visible; }
 
-/* ---------- Tafeln und Knöpfe ---------- */
-.tafel { position: fixed; z-index: 10; }
-.tafel h1 { margin: 0; font: 600 clamp(28px, 4vw, 52px)/1 var(--schrift); letter-spacing: .14em; text-transform: uppercase; }
-.tafel h2 { margin: 0 0 1rem; font: 600 13px/1 var(--schrift); letter-spacing: .16em; text-transform: uppercase; color: var(--leise); }
-.unter { margin: .5rem 0 0; color: var(--leise); letter-spacing: .08em; }
-.klein { font-size: 12px; color: var(--leise); }
+/* Splitter-Zähler oben links */
+#sammel { left: 26px; top: 22px; display: none; align-items: baseline; gap: .42em; padding: 0 0 9px 34px; color: var(--ui-schrift); text-shadow: 0 1px 6px rgba(7, 11, 34, .9), 0 0 2px rgba(7, 11, 34, .9); }
+body.gefangen #sammel:not([hidden]) { display: flex; }
+#sammel i { position: absolute; left: 4px; top: 0; width: 18px; height: 30px; clip-path: polygon(50% 0, 100% 36%, 50% 100%, 0 36%);
+  background: conic-gradient(from 0deg at 50% 42%, #FFC83A 0 24%, #B07A1E 24% 50%, #FFC83A 50% 76%, #FFF6D6 76%); }
+#sammel b { font: 600 28px/1 var(--schrift); font-variant-numeric: tabular-nums; }
+#sammel span { font: 600 14px/1 var(--schrift); color: var(--ui-leise); font-variant-numeric: tabular-nums; }
+#sammel::before, #sammel::after { content: ""; position: absolute; left: 34px; bottom: 0; height: 3px; width: 92px; background: rgba(7, 11, 34, .55); transform: skewX(-30deg); }
+#sammel::after { width: calc(92px * var(--anteil, 0%) / 100%); width: calc(var(--anteil, 0%) * .92); max-width: 92px; background: var(--gold); }
+#sammel.alle b { color: var(--gold); }
+#sammel.neu b { animation: sammelNeu .42s cubic-bezier(.2, 1.6, .4, 1) 1; }
+#sammel.neu i { animation: sammelStein .42s ease-out 1; }
+@keyframes sammelNeu { 0% { transform: scale(1.55); color: var(--gold-hell); } 100% { transform: none; } }
+@keyframes sammelStein { 0% { transform: scale(1.5) rotate(18deg); filter: brightness(1.7); } 100% { transform: none; } }
 
-.knopf, .punkt { display: block; width: 100%; padding: .7rem 1.2rem; text-align: left; cursor: pointer;
-  background: rgba(255, 255, 255, .04); border: 1px solid var(--rand); color: var(--text); letter-spacing: .06em; transition: background .12s, border-color .12s; }
-.knopf:hover, .knopf:focus-visible, .knopf.an, .punkt:hover, .punkt:focus-visible { background: rgba(255, 255, 255, .1); border-color: var(--rand-stark); outline: none; }
-.knopf.haupt, .punkt.haupt { background: var(--akzent); color: #16181a; border-color: var(--akzent); font-weight: 600; }
-.knopf.haupt:hover, .knopf.haupt:focus-visible, .punkt.haupt:hover, .punkt.haupt:focus-visible { background: #fff; border-color: #fff; }
+/* Tempo unten in der Mitte, links und rechts die Rauten für Doppelsprung und Luft-Dash */
+#tempo { left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 18px; transition: opacity .5s; color: var(--ui-schrift); text-shadow: 0 1px 6px rgba(7, 11, 34, .9); }
+#tempo.still { opacity: .28; }
+#tempo .mitte { width: 214px; text-align: center; }
+#tempo b { font: 600 34px/1 var(--schrift); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+#tempo span { margin-left: .3em; font: 600 12px/1 var(--schrift); color: var(--ui-leise); }
+#tempo.schnell b { color: var(--signal-hell); }
+#tempo .felder { display: flex; gap: 3px; height: 9px; margin-top: 7px; transform: skewX(-30deg); }
+#tempo .felder i { flex: 1; background: rgba(7, 11, 34, .5); }
+#tempo .felder i.ruhig { background: var(--mondlicht); }
+#tempo .felder i.heiss { background: var(--signal); box-shadow: 0 0 8px rgba(255, 122, 26, .7); }
+#tempo small { display: none; margin-top: 6px; font-size: 11px; color: var(--ui-leise); }
+body.pruefen #tempo small { display: block; }
+#tempo .kann { position: relative; width: 26px; height: 26px; margin-bottom: 1px; background: rgba(7, 11, 34, .5); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); transition: transform .16s; transform: scale(.78); }
+#tempo .kann svg { position: absolute; inset: 6px; width: 14px; height: 14px; fill: none; stroke: rgba(244, 239, 230, .35); stroke-width: 2; }
+#tempo .kann.an { background: var(--mondlicht); transform: none; }
+#tempo .kann.an svg { stroke: var(--ui-grund); }
 
-.zeile { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: .6rem 0 0; }
-.zeile > span { color: var(--text); }
-.wahl { display: flex; align-items: center; gap: 4px; }
-.wahl button { padding: .42rem .75rem; cursor: pointer; background: transparent; border: 1px solid var(--rand); color: var(--leise); }
-.wahl button:hover:not(:disabled), .wahl button:focus-visible { color: var(--text); border-color: var(--rand-stark); outline: none; }
-.wahl button.an, .wahl button.an:hover:not(:disabled) { color: #16181a; background: var(--akzent); border-color: var(--akzent); }
-.tonregler { width: 140px; accent-color: var(--akzent); cursor: pointer; }
+/* Bildmitte: feiner Punkt, orange, sobald ein Anker im Ziel ist */
+#fadenkreuz { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: rgba(244, 239, 230, .55); transform: rotate(45deg); }
+#fadenkreuz.an { background: var(--signal-hell); }
+
+/* Hinweis mit Tasten */
+#hinweis { left: 50%; bottom: 118px; transform: translate(-50%, 8px); opacity: 0; transition: opacity .25s, transform .25s; padding: .7rem 1.5rem; white-space: nowrap;
+  font: 600 16px/1.3 var(--schrift); color: var(--ui-schrift); background: linear-gradient(90deg, transparent, rgba(21, 19, 43, .82) 14%, rgba(21, 19, 43, .82) 86%, transparent); }
+#hinweis::before { content: ""; position: absolute; left: 14%; right: 14%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--signal), transparent); }
+body.gefangen #hinweis.da { opacity: 1; transform: translate(-50%, 0); }
+
+/* Ortszeile beim Start */
+#ort { left: 0; right: 0; top: 19vh; padding: 5vh 0; text-align: center; background: radial-gradient(ellipse 42% 60% at 50% 50%, rgba(7, 11, 34, .72), transparent); opacity: 0; color: var(--ui-schrift); text-shadow: 0 2px 14px rgba(7, 11, 34, .9), 0 0 3px rgba(7, 11, 34, .8); }
+#ort b { display: block; font: 600 clamp(34px, 5vw, 70px)/1 var(--schrift); letter-spacing: .16em; text-transform: uppercase; padding-left: .16em; }
+#ort span { display: inline-block; margin-top: .9rem; padding: .55rem 2.6rem 0; font: 600 13px/1 var(--schrift); letter-spacing: .22em; text-transform: uppercase; color: var(--mondlicht);
+  background: linear-gradient(90deg, transparent, var(--signal) 50%, transparent) 50% 0 / 100% 2px no-repeat; }
+#ort.da { animation: ortszeile 4.2s ease both; }
+#ort.da b { animation: ortszug 4.2s cubic-bezier(.15, .8, .25, 1) both; }
+@keyframes ortszeile { 0% { opacity: 0; } 12% { opacity: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ortszug { 0% { letter-spacing: .5em; } 40%, 100% { letter-spacing: .16em; } }
+
+/* Ziel-Ring des Wurfhakens (haken.js): Kreis in Signalorange über dem gewählten Anker, klein und blass für den nächsten im Schwung */
+#zielring { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; width: 0; height: 0; }
+#zielring::before, #zielring::after { content: ''; position: absolute; border-radius: 50%; }
+#zielring::before { left: -23px; top: -23px; width: 46px; height: 46px; border: 2.5px solid var(--signal-hell); box-shadow: 0 0 0 1px rgba(21, 19, 43, .5), 0 0 12px rgba(255, 122, 26, .5); transition: transform .16s, opacity .16s; }
+#zielring::after { left: -2.5px; top: -2.5px; width: 5px; height: 5px; background: #fff; }
+#zielring.naechster::before { transform: scale(.55); opacity: .75; }
+#zielring.naechster::after { opacity: 0; }
+
+/* Messwerte (F3) und Parkour-Uhr */
+#messwerte { position: fixed; left: 24px; top: 74px; z-index: 4; font: 12px/1.45 var(--mono); color: var(--ui-schrift); background: rgba(21, 19, 43, .72); padding: 6px 10px; pointer-events: none; white-space: pre; }
+#parkour { --f: 7px; position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 4; font: 600 15px/1.3 var(--mono); color: var(--ui-schrift); background: rgba(21, 19, 43, .78); padding: 7px 18px; pointer-events: none; text-align: center; white-space: pre; clip-path: var(--fase); }
+#parkour.ziel { color: var(--ui-grund); background: var(--signal-hell); }
+
+/* ---------- Tafeln ---------- */
+.klein { font-size: 12px; color: var(--ui-leise); }
+.zeile { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.wahl { display: flex; align-items: center; gap: 5px; }
+.wahl button { padding: .48rem .85rem; cursor: pointer; }
+.wahl button:focus-visible { outline: none; }
+.tonregler { width: 150px; cursor: pointer; }
+.tonregler.breit { width: 214px; }
 .tonregler.stumm { opacity: .4; }
-.laut-zahl { min-width: 3.2em; text-align: right; color: var(--leise); font-variant-numeric: tabular-nums; }
+.laut-zahl { min-width: 3.2em; text-align: right; font-size: 13px; color: var(--ui-leise); font-variant-numeric: tabular-nums; }
 
-/* Hauptmenü und Laden: css/menue.css */
-
-/* ---------- Pause ---------- */
-#pause { inset: 0; background: rgba(18, 19, 21, .55); }
-#pause .pause-seite { position: absolute; left: clamp(24px, 8vw, 140px); top: 50%; transform: translateY(-50%); width: min(20rem, 40vw); }
-#pause .pause-seite h1 { font-size: clamp(22px, 2.4vw, 34px); }
-#pause .pause-seite .unter { margin-bottom: 1.6rem; }
-#pause .pause-menue { display: flex; flex-direction: column; gap: 6px; }
-#pause .pause-tafel { position: absolute; left: max(42vw, calc(8vw + 23rem)); top: 50%; transform: translateY(-50%); width: min(560px, 52vw);
-  max-height: 86vh; overflow: auto; padding: 1.3rem 1.5rem; background: var(--tafel); border: 1px solid var(--rand); }
-#pause #technik { margin-top: 1.2rem; }
-.liste { display: grid; grid-template-columns: auto 1fr; gap: .45rem 1.2rem; margin: 0; }
-.liste dt { font-weight: 600; white-space: nowrap; }
-.liste dd { margin: 0; color: var(--leise); }
+/* Pause: Welt bleibt sichtbar, links die Punkte wie im Hauptmenü, rechts die Glastafel */
+#pause { position: fixed; inset: 0; z-index: 10; background: linear-gradient(90deg, rgba(7, 11, 34, .86), rgba(7, 11, 34, .5) 46%, rgba(7, 11, 34, .34)); }
+#pause .pause-seite { position: absolute; left: max(2vw, calc(21.5vw - 13rem)); top: 50%; transform: translateY(-50%); width: min(26rem, 40vw); display: flex; flex-direction: column; align-items: center; }
+#pause .pause-kopf { text-align: center; margin-bottom: 1.8rem; }
+#pause .pause-kopf p:first-child { margin: 0 0 .7rem; font: 600 12px/1 var(--schrift); letter-spacing: .5em; padding-left: .5em; text-transform: uppercase; color: var(--signal-hell); }
+#pause h1 { margin: 0; font: 600 clamp(26px, 3vw, 44px)/1 var(--schrift); letter-spacing: .12em; padding-left: .12em; text-transform: uppercase; }
+#pause .unter { margin: .9rem auto 0; max-width: 24rem; font-size: 14px; line-height: 1.5; color: var(--ui-leise); }
+#pause .pause-tafel { position: absolute; left: max(46vw, calc(21.5vw + 15rem)); top: 50%; transform: translateY(-50%); width: min(33rem, 46vw); max-height: 88vh; overflow: auto; scrollbar-width: none; padding: 1.7rem 2rem 1.5rem; }
+#pause .pause-tafel::-webkit-scrollbar { display: none; }
+#pause #technik { margin: 1.3rem 0 0; text-align: center; }
+.liste { display: grid; grid-template-columns: auto 1fr; gap: .62rem 1.1rem; margin: 0; align-items: center; font-size: 14px; }
+.liste dt { white-space: nowrap; text-align: right; }
+.liste dt kbd { margin: 0 .12em; }
+.liste dd { margin: 0; color: rgba(244, 239, 230, .82); }
+.farben { margin: 1.2rem 0 0; padding-top: .9rem; border-top: 1px solid var(--rand); }
+.farben i { display: inline-block; width: 9px; height: 9px; margin: 0 .5em 0 0; transform: rotate(45deg); }
+.farben i.o { background: var(--signal); }
+.farben i.g { background: var(--gold); margin-left: 1.2em; }
 @media (max-width: 760px) {
   #pause { overflow-y: auto; }
-  #pause .pause-seite, #pause .pause-tafel { position: static; transform: none; width: auto; margin: 1rem; }
+  #pause .pause-seite, #pause .pause-tafel { position: relative; left: auto; top: auto; transform: none; width: auto; max-height: none; margin: 1.4rem 1rem; }
+  #hinweis { white-space: normal; width: 92vw; text-align: center; }
 }
 
 /* ---------- Fehler ---------- */
-#fehler { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; background: var(--grund); }
-#fehler h1 { font-size: 24px; margin-bottom: 1rem; }
-#fehlerText { max-width: 80ch; font: 12px/1.5 var(--mono); color: var(--leise); white-space: pre-wrap; }
+#fehler { position: fixed; z-index: 30; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; background: var(--tief); }
+#fehler h1 { margin: 0 0 1rem; font: 600 24px/1.1 var(--schrift); }
+#fehlerText { max-width: 80ch; font: 12px/1.5 var(--mono); color: var(--ui-leise); white-space: pre-wrap; }
 
 /* ---------- Regler (Tab) ---------- */
-#regler { position: fixed; right: 12px; top: 12px; z-index: 12; width: min(430px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto;
-  scrollbar-width: none; padding: 12px 14px; background: var(--tafel); border: 1px solid var(--rand); font-size: 13px; }
+#regler { --f: 12px; position: fixed; right: 14px; top: 14px; z-index: 12; width: min(440px, calc(100vw - 28px)); max-height: calc(100vh - 28px); overflow: auto; clip-path: var(--fase);
+  scrollbar-width: none; padding: 18px 20px; background: var(--tafel); font-size: 13px; }
 #regler::-webkit-scrollbar { display: none; }
 .rg-kopf { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
 .rg-kopf b { font-size: 18px; font-weight: 600; }
-.rg-kopf span { font-size: 11px; color: var(--leise); }
-#regler h3 { font: 600 11px var(--schrift); letter-spacing: .08em; text-transform: uppercase; color: var(--leise); margin: 10px 0 3px; }
+.rg-kopf span { font-size: 11px; color: var(--ui-leise); }
+#regler h3 { font: 600 12px var(--schrift); color: var(--signal-hell); margin: 14px 0 4px; }
 .rg-zeile { display: grid; grid-template-columns: 1fr 64px 120px; align-items: center; gap: 8px; height: 24px; cursor: pointer; }
 .rg-zeile output { text-align: right; font-variant-numeric: tabular-nums; }
-.rg-zeile.geaendert span::before { content: ''; display: inline-block; width: 5px; height: 5px; background: var(--akzent); margin: 0 6px 1px 0; }
-.rg-zeile input[type=checkbox] { grid-column: 3; justify-self: start; accent-color: var(--akzent); }
-.rg-zeile input[type=range] { width: 120px; accent-color: var(--akzent); }
-.rg-fuss { display: flex; gap: 8px; margin-top: 12px; }
-.rg-fuss button { flex: 1; font: 600 12px var(--schrift); background: rgba(255, 255, 255, .05); border: 1px solid var(--rand); padding: 7px; cursor: pointer; }
-.rg-fuss button:hover { background: rgba(255, 255, 255, .12); }
+.rg-zeile.geaendert span::before { content: ''; display: inline-block; width: 6px; height: 6px; background: var(--signal); margin: 0 7px 1px 0; transform: rotate(45deg); }
+.rg-zeile input[type=checkbox] { grid-column: 3; justify-self: start; accent-color: var(--signal); }
+.rg-zeile input[type=range] { width: 120px; }
+.rg-fuss { display: flex; gap: 8px; margin-top: 14px; }
+.rg-fuss button { --f: 5px; clip-path: var(--fase); flex: 1; font: 600 12px var(--schrift); background: rgba(184, 200, 255, .12); border: 0; padding: 9px; cursor: pointer; }
+.rg-fuss button:hover { background: rgba(184, 200, 255, .24); }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Schieber: flache Bahn, Griff als Raute */
+input[type=range] { -webkit-appearance: none; appearance: none; height: 20px; background: linear-gradient(rgba(184, 200, 255, .3), rgba(184, 200, 255, .3)) 0 50% / 100% 3px no-repeat; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; background: var(--signal-hell); transform: rotate(45deg); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 0; background: var(--signal-hell); transform: rotate(45deg); }
+input[type=range]:focus-visible { outline: 1px solid var(--signal); outline-offset: 2px; }
 
-/* Ziel-Ring des Wurfhakens (haken.js): Kreis in Signalorange über dem gewählten Anker */
-#zielring { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; width: 0; height: 0; }
-#zielring::before, #zielring::after { content: ''; position: absolute; border-radius: 50%; }
-#zielring::before { left: -21px; top: -21px; width: 42px; height: 42px; border: 3px solid var(--signal); box-shadow: 0 0 0 1px rgba(21, 19, 43, .6); }
-#zielring::after { left: -3px; top: -3px; width: 6px; height: 6px; background: #fff; }
-
-/* Sammelsachen-Zähler (sammeln.js): oben links, Gold-Raute, Grund aus dem Stil-Blatt (Oberfläche) */
-#sammel { position: fixed; left: 18px; top: 16px; z-index: 4; pointer-events: none; display: none; align-items: center; gap: .5em;
-  padding: 6px 14px 6px 10px; color: #F4EFE6; background: rgba(21, 19, 43, .72);
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
-body.gefangen #sammel:not([hidden]) { display: flex; }
-#sammel i { width: 12px; height: 16px; background: #FFC83A; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-#sammel b { font: 600 20px/1 var(--mono); font-variant-numeric: tabular-nums; }
-#sammel span { font-size: 13px; opacity: .75; }
-#sammel.alle i, #sammel.alle b { color: #FFC83A; }
-#sammel.neu b { animation: sammelNeu .3s steps(3) 1; }
-@keyframes sammelNeu { 0% { color: #FFF6D6; } 100% { color: #F4EFE6; } }
-@media (prefers-reduced-motion: reduce) { #sammel.neu b { animation: none; } }
-/* Nacht: Tempo-Anzeige dunkel wie die Oberfläche */
-body.nacht #tempo { color: #F4EFE6; background: rgba(21, 19, 43, .72); border-color: rgba(244, 239, 230, .12); }
-body.nacht #tempo .balken { background: rgba(244, 239, 230, .15); }
-body.nacht #tempo .balken i { background: #FF7A1A; }
-body.nacht #tempo small { color: rgba(244, 239, 230, .65); }
-body.nacht #tasten { color: #F4EFE6; background: rgba(21, 19, 43, .72); border-color: rgba(244, 239, 230, .12); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: .01s !important; } #ort.da { animation: none; opacity: 0; } }

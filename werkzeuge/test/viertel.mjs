@@ -36,6 +36,8 @@ await p.addInitScript(() => { try { localStorage.setItem('vaultline.wackeln', 'v
 await p.goto('http://vaultline.test/?ohnefang&webgl');
 await p.waitForFunction(() => window.__tg && document.querySelector('#laden').hidden, null, { timeout: 120000 });
 await p.evaluate(() => { localStorage.removeItem('vaultline.sammel.viertel'); __tg.sammeln.zuruecksetzen(); __tg.festDt = 1 / 60; __tg.schritte = 0; __tg.eingabe.fangen(); });
+// Ohne --bilder nur die ersten Bilder wirklich zeichnen (Shader prüfen), danach rechnet der Test nur die Bewegung (viel schneller)
+const ohneBild = an => p.evaluate(an => { __tg.ohneBild = an; }, an);
 const bilder = n => p.evaluate(n => new Promise(r => { __tg.schritte = n; const t = () => __tg.schritte > 0 ? requestAnimationFrame(t) : r(); t(); }), n);
 // Figur setzen: gier = Blickrichtung der Kamera (0 = nach -z, π = nach +z, π/2 = nach -x, -π/2 = nach +x)
 const setze = (x, y, z, gier) => p.evaluate(([x, y, z, gier]) => { const s = __tg.steuerung; s.zurueck(s.fuss.clone().set(x, y, z), gier + Math.PI); __tg.kam.gier = gier; __tg.kam.nick = -0.15; }, [x, y, z, gier]);
@@ -50,7 +52,8 @@ const SPUR = !!process.env.SPUR;
 pruef(await p.evaluate(() => __tg.karte === 'viertel' && document.body.classList.contains('nacht')), 'Viertel geladen, Nacht-Look an (' + await p.evaluate(() => document.querySelector('#technik').textContent) + ')');
 const anz = await p.evaluate(() => ({ n: __tg.sammeln.punkte.length, anker: __tg.anker.length, waende: __tg.laufwaende.length, schienen: __tg.schienen.length }));
 pruef(anz.n >= 20 && anz.anker >= 4 && anz.waende >= 3 && anz.schienen >= 2, `Viertel hat ${anz.n} Sammelsachen, ${anz.anker} Anker, ${anz.waende} Lauf-Wände, ${anz.schienen} Schienen`);
-await bilder(30);
+await bilder(3); if (!BILDER) await ohneBild(true);
+await bilder(27);
 const z0 = await st();
 pruef(z0.boden && Math.abs(z0.y - 30) < 0.2, 'Figur steht auf dem Start-Dach (Höhe ' + z0.y.toFixed(2) + ' m)');
 pruef(await p.isVisible('#sammel') && (await p.textContent('#sammel')).replace(/\s/g, '') === '0/' + anz.n, 'Zähler sichtbar: ' + (await p.textContent('#sammel')).replace(/\s+/g, ' '));

@@ -3,9 +3,9 @@
 import * as T from 'drei';
 
 export const STUFEN = {
-  leicht: { pixel: 0.75, schatten: 1024, kanten: false },
-  mittel: { pixel: 1, schatten: 2048, kanten: true },
-  hoch: { pixel: 2, schatten: 4096, kanten: true },
+  leicht: { pixel: 0.75, welt: 2048, kanten: false, lampen: 3 },
+  mittel: { pixel: 1, welt: 4096, kanten: true, lampen: 6 },
+  hoch: { pixel: 2, welt: 4096, kanten: true, lampen: 8 },
 };
 const SCHLUESSEL = 'vaultline.grafik';
 
@@ -34,32 +34,39 @@ export class Grafik {
       if (this.gpuFehler.length >= 12) stoerung('Grafikfehler in Folge: ' + (info?.message || ''));
     };
     this.backend = this.r.backend?.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
-    this.r.toneMapping = T.ACESFilmicToneMapping;
-    this.r.toneMappingExposure = 1.0;
+    this.r.toneMapping = T.NoToneMapping;   // die Farben stecken fertig in den Stoffen (stoffe.js)
     this.r.shadowMap.enabled = true;
     this.r.shadowMap.type = T.PCFShadowMap;
 
     this.szene = new T.Scene();
-    this.szene.background = new T.Color('#cdd6de');
-    this.szene.fog = new T.Fog('#cdd6de', 90, 320);
     this.kamera = new T.PerspectiveCamera(64, 1, 0.05, 600);
-
-    // Helles Arbeitslicht: Himmel von oben, Sonne schräg für klare Schatten (Tageszeit ändert Farben und Richtung)
-    this.himmel = new T.HemisphereLight('#eef3f8', '#8d8c86', 1.35);
-    this.szene.add(this.himmel);
-    this.sonne = new T.DirectionalLight('#fff4e4', 2.6);
+    this.sonne = new T.DirectionalLight('#ffffff', 1);   // das Mondlicht, siehe nachtLicht()
     this.sonne.castShadow = true;
-    const sk = this.sonne.shadow.camera;
-    sk.left = -32; sk.right = 32; sk.top = 32; sk.bottom = -32; sk.near = 1; sk.far = 160;
-    this.sonne.shadow.bias = -0.0004;
-    this.sonne.shadow.normalBias = 0.03;
     this.szene.add(this.sonne, this.sonne.target);
-    this.sonnenRichtung = new T.Vector3(0.55, 1, 0.35).normalize();
+    this.mondRichtung = new T.Vector3(0, 1, 0);
 
     this.stufeSetzen(stufe);
     addEventListener('resize', () => this.groesse());
     this.groesse();
   }
+
+  // Nacht (v0.10): das Mondlicht ist ein weißes Richtungslicht (die Farben stecken in den Stoffen, stoffe.js). Der Schatten der
+  // unbewegten Stadt wird einmal in eine große Karte gerechnet (feld = halbe Kantenlänge in m um mitte), danach kostet er je
+  // Bild nichts mehr. Die Figur hat ihr eigenes kleines Schattenlicht (Schicht 2), das ihr folgt: scharf und billig.
+  nachtLicht(richtung, { mitte = new T.Vector3(), feld = 140, zahlen = null, weit = 300 } = {}) {
+    this.lampenUniform = zahlen; this.mondRichtung = richtung;
+    const s = this.sonne, k = s.shadow.camera, w = STUFEN[this.stufe];
+    k.left = -feld; k.right = feld; k.top = feld; k.bottom = -feld; k.near = 1; k.far = weit * 2 + 20; k.layers.set(1); k.updateProjectionMatrix();
+    s.shadow.mapSize.set(w.welt, w.welt); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.09;
+    s.target.position.copy(mitte); s.position.copy(mitte).addScaledVector(richtung, weit);
+    s.shadow.autoUpdate = false; s.shadow.needsUpdate = true;
+    const f = this.figurLicht = new T.DirectionalLight('#ffffff', 1);
+    f.userData.nurFigur = true; f.castShadow = true; f.shadow.mapSize.set(1024, 1024); f.shadow.bias = -0.002; f.shadow.normalBias = 0.01;
+    const c = f.shadow.camera; c.left = -3; c.right = 3; c.top = 3; c.bottom = -3; c.near = 1; c.far = 90; c.layers.set(2);
+    this.szene.add(f, f.target);
+    this.lampenSetzen();
+  }
+  lampenSetzen() { if (this.lampenUniform) this.lampenUniform.value = STUFEN[this.stufe].lampen; }
 
   stufeSetzen(stufe) {
     this.stufe = stufe;
@@ -69,7 +76,7 @@ export class Grafik {
     // Nur die Größe setzen: der Schatten-Knoten passt sein Ziel beim nächsten Bild selbst an. Früher wurde das Ziel hier
     // weggeworfen (Weg aus dem alten Renderer): mit WebGPU zeigten die Materialien danach auf zerstörte Texturen, jedes Bild
     // scheiterte an der Prüfung und das Bild blieb stehen (Standbild nach Grafikwechsel, Rückmeldung 09.12.)
-    this.sonne.shadow.mapSize.set(s.schatten, s.schatten);
+    this.sonne.shadow.mapSize.set(s.welt, s.welt); this.sonne.shadow.needsUpdate = true; this.lampenSetzen();
     this.nachbild?.stufeSetzen(stufe);
     this.groesse();
   }
@@ -91,25 +98,9 @@ export class Grafik {
     this.kamera.updateProjectionMatrix();
   }
 
-  // Sonne und Schattenbereich wandern mit dem Helden mit (auf ganze Schattenpixel gerastert gegen Flimmern)
-  sonneFolgen(p) {
-    const raster = 64 / STUFEN[this.stufe].schatten;
-    const x = Math.round(p.x / raster) * raster, z = Math.round(p.z / raster) * raster;
-    this.sonne.target.position.set(x, 0, z);
-    this.sonne.position.set(x, 0, z).addScaledVector(this.sonnenRichtung, 80);
-  }
+  // Das kleine Schattenlicht der Figur folgt ihr
+  lichtFolgen(p) { const f = this.figurLicht; if (!f) return; f.target.position.set(p.x, p.y + 0.6, p.z); f.position.copy(f.target.position).addScaledVector(this.mondRichtung, 12); }
 
-  // Mit Nachbild (Leuchten, Hitzeflimmern, Frost) über die Pipeline, sonst direkt
+  // Mit Nachbild (Umrisse, Leuchten, Tempo-Zug) über die Pipeline, sonst direkt
   bild() { if (this.nachbild?.an) this.nachbild.render(); else this.r.render(this.szene, this.kamera); }
-}
-
-// Schachbrett in Weltkoordinaten auf jeder Fläche (wie eine Entwickler-Testkarte), Kantenlänge in Metern.
-// lokal: Muster hängt am Körper (fahrende Plattformen), sonst bliebe es beim Fahren in der Welt stehen.
-export function schachMaterial(hell = '#ececec', dunkel = '#b4b4b4', groesse = 1, { lokal = false } = {}) {
-  const { positionWorld, normalWorld, positionLocal, normalLocal, floor, fract, step, mix, color } = T.TSL;
-  const m = new T.MeshStandardNodeMaterial({ roughness: 0.82, metalness: 0 });
-  const p = lokal ? positionLocal.sub(normalLocal.mul(0.004)).div(groesse) : positionWorld.sub(normalWorld.mul(0.004)).div(groesse);
-  const summe = floor(p.x).add(floor(p.y)).add(floor(p.z));
-  m.colorNode = mix(color(dunkel), color(hell), step(0.25, fract(summe.mul(0.5))));
-  return m;
 }

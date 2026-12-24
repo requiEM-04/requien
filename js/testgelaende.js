@@ -1,38 +1,54 @@
-// Das Testgelände: graues Schachbrett wie eine Entwickler-Karte. Ebene Fläche, ein Hügel, ein Steilhang, Kisten,
-// Rampen, eine Wand für die Kamera, eine Laufbahn mit Metermarken und ein Parkour in acht Abschnitten (Treppe, Lücken,
-// Balken, Säulen, Turm, weiter Sprung, fahrende Plattform, Ziel) mit Kontrollpunkten und Zeit. Jede Fläche hat ihren festen Körper.
+// Das Testgelände: ein Übungshof vor der Stadt. Ebene Fläche, ein Hügel, ein Steilhang, Kisten, Rampen, eine Wand für die Kamera,
+// eine Laufbahn mit Metermarken und ein Parkour in acht Abschnitten (Treppe, Lücken, Balken, Säulen, Turm, weiter Sprung,
+// fahrende Plattform, Ziel) mit Kontrollpunkten und Zeit. Jede Fläche hat ihren festen Körper.
 import * as T from 'drei';
-import { schachMaterial } from './grafik.js?v=v0.9';
-import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.9';
-import { ankerBauen } from './haken.js?v=v0.9';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.9';
+import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.10';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren, ankerFeld } from './strecke.js?v=v0.10';
+import { MOND, WELT, toon, glut } from './stoffe.js?v=v0.10';
+import { PALETTE } from './farben.js?v=v0.10';
+import { Bau } from './baukasten.js?v=v0.10';
+import { Bauwerke } from './bauwerke.js?v=v0.10';
+import { Lichter } from './lichter.js?v=v0.10';
+import { himmelBauen } from './himmel.js?v=v0.10';
+import { himmelsLaternen } from './dampf.js?v=v0.10';
 
 export const START = new T.Vector3(0, 0, 6);
 export const START_BLICK = 0; // Kamera schaut nach -Z, zum Parkour
+export const NAME = 'Testgelände', UNTER = 'Zum Üben';
+export const STAUB = PALETTE.wolke[0];
 
-export function gelaendeBauen(szene, welt) {
-  const boden = schachMaterial('#eeeeee', '#bdbdbd', 1);
-  const block = schachMaterial('#dedede', '#9c9c9c', 1);
-  const huegelMat = schachMaterial('#e6e6e6', '#ababab', 2);
+export function gelaendeBauen(szene, welt, { grafik } = {}) {
   const gruppe = new T.Group();
   szene.add(gruppe);
+  const lichter = new Lichter(), H = new Bauwerke({ saat: 31, lichter }), B = H.bau, M = H.M;
+  const HELL = [0.56, 0.56, 0.56];
+  // aufgemalte Linien und Felder auf dem Boden
+  const linie = toon('stein', { ton: true, muster: null, lage: 1 }); linie.polygonOffset = true; linie.polygonOffsetFactor = -1; linie.polygonOffsetUnits = -2;
+  const strich = (x, z, b, t, h, y = 0.012) => B.flaeche(linie, [[x - b / 2, y, z + t / 2], [x + b / 2, y, z + t / 2], [x + b / 2, y, z - t / 2], [x - b / 2, y, z - t / 2]], [h, h, h * 1.04]);
 
-  const netz = (geo, mat) => { const m = new T.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; gruppe.add(m); return m; };
-
-  // Quader mit Unterkante auf y0 (Standard 0): x, z = Mitte, b/t = Breite (x) und Tiefe (z), h = Höhe
-  const quader = (x, z, b, h, t, { y0 = 0, drehY = 0, mat = block } = {}) => {
-    const m = netz(new T.BoxGeometry(b, h, t), mat);
-    m.position.set(x, y0 + h / 2, z);
-    m.rotation.y = drehY;
-    m.updateMatrixWorld();
-    festerQuader(welt, m.position, { x: b / 2, y: h / 2, z: t / 2 }, m.quaternion);
-    return m;
+  // Quader mit Unterkante auf y0 (Standard 0): x, z = Mitte, b/t = Breite (x) und Tiefe (z), h = Höhe; oben ein heller Rand
+  const quader = (x, z, b, h, t, { y0 = 0, drehY = 0, stein = 'stein' } = {}) => {
+    const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), drehY), p = new T.Vector3(x, y0 + h / 2, z);
+    festerQuader(welt, p, { x: b / 2, y: h / 2, z: t / 2 }, q);
+    const ton = H.tonwert(0.05), kopf = Math.min(0.22, h * 0.4), klein = Math.min(b, t) < 0.9;
+    B.kiste(M[stein], x, z, b, t, y0, y0 + h - (klein ? 0 : kopf), { dreh: drehY, ton, fase: 0.05, ohne: y0 > 0 ? '' : '-y' });
+    if (!klein) B.kiste(M[stein], x, z, b + 0.1, t + 0.1, y0 + h - kopf, y0 + h, { dreh: drehY, ton: ton.map(v => v * 1.14), fase: 0.06, ohne: '' });
+  };
+  // schräge Platte (Rampe): Mitte, Neigung w um x, Breite, Länge
+  const rampe = (p, w, b, l) => {
+    const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), w);
+    festerQuader(welt, p, { x: b / 2, y: 0.2, z: l / 2 }, q);
+    B.quader(M.stein2, new T.Matrix4().compose(p, q, new T.Vector3(1, 1, 1)), b / 2, 0.2, l / 2, { ton: HELL, fase: 0.05, ohne: '' });
+  };
+  // Mast mit Fuß, Kopf bei y = h
+  const mast = (x, z, h, r0, r1, rFest) => {
+    festeSaeule(welt, new T.Vector3(x, h / 2, z), h / 2, rFest);
+    B.rund(M.eisen, x, z, r0 * 1.8, r0 * 1.2, 0, 0.5, { seiten: 10 }); B.rund(M.eisen, x, z, r0, r1, 0.5, h, { seiten: 10 }); B.rund(M.metall, x, z, r1 * 1.5, r1 * 1.5, h - 0.35, h, { seiten: 10 });
   };
 
   // ---------- Boden ----------
-  const flaeche = netz(new T.PlaneGeometry(400, 400), boden);
-  flaeche.rotation.x = -Math.PI / 2;
-  flaeche.castShadow = false;
+  const flaeche = new T.Mesh(new T.PlaneGeometry(3000, 3000), toon('stein2', { muster: 'mauer' }));
+  flaeche.rotation.x = -Math.PI / 2; flaeche.receiveShadow = true; gruppe.add(flaeche);
   festerBoden(welt, 0);
 
   // ---------- Hügel (sanft, begehbar) und Steilhang (zu steil zum Hochlaufen) ----------
@@ -58,7 +74,7 @@ export function gelaendeBauen(szene, welt) {
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    netz(geo, huegelMat);
+    const m = new T.Mesh(geo, toon('gruen', { muster: null })); m.castShadow = m.receiveShadow = true; m.layers.enable(1); gruppe.add(m);
     festesNetz(welt, geo);
   }
 
@@ -77,12 +93,7 @@ export function gelaendeBauen(szene, welt) {
   // ---------- Rampen: 20°, 35° (noch begehbar), 50° (zu steil) ----------
   [[20, '20°'], [35, '35°'], [50, '50°']].forEach(([grad, t], i) => {
     const w = grad * Math.PI / 180, laenge = 9, x = 14 + i * 5;
-    const m = netz(new T.BoxGeometry(3.4, 0.4, laenge), block);
-    const h = Math.sin(w) * laenge / 2;
-    m.position.set(x, h - 0.2 * Math.cos(w), 12);
-    m.rotation.x = w;
-    m.updateMatrixWorld();
-    festerQuader(welt, m.position, { x: 1.7, y: 0.2, z: laenge / 2 }, m.quaternion);
+    rampe(new T.Vector3(x, Math.sin(w) * laenge / 2 - 0.2 * Math.cos(w), 12), w, 3.4, laenge);
     // Plattform oben, damit man von der flachen Rampe aus weiterkommt
     const oben = Math.sin(w) * laenge;
     if (grad < 50) quader(x, 12 - Math.cos(w) * laenge / 2 - 1.5, 3.4, oben, 3);
@@ -95,24 +106,18 @@ export function gelaendeBauen(szene, welt) {
 
   // ---------- Laufbahn mit Metermarken (für Tempo und Sprungweite) ----------
   for (let m = 0; m <= 50; m += 5) {
-    const strich = new T.Mesh(new T.PlaneGeometry(3, m % 10 === 0 ? 0.12 : 0.06), new T.MeshBasicMaterial({ color: m % 10 === 0 ? '#33373b' : '#555' }));
-    strich.rotation.x = -Math.PI / 2;
-    strich.position.set(-3, 0.012, 2 + m);
-    gruppe.add(strich);
+    strich(-3, 2 + m, 3, m % 10 === 0 ? 0.14 : 0.07, 0.62);
     if (m % 10 === 0) schild(m + ' m', -5.6, 2 + m, Math.PI / 2, true);
   }
 
   // ---------- Parkour: Start am Bogen, acht Abschnitte, Kontrollpunkte, Ziel mit Fahne ----------
-  const plattformen = [];
-  const fahrMat = schachMaterial('#e9dcc8', '#b39a78', 0.7, { lokal: true });   // Muster fährt mit
+  const plattformen = [], kante = glut(PALETTE.orange[1], 1.25);
   const parkour = { kontrollpunkte: [], startZ: -3.2, x: 6 };
   const X = 6;
   // Kontrollpunkt: schmale Säule mit leuchtendem Kopf; Berühren merkt den Punkt (R bringt dorthin zurück)
-  const kpMat = new T.MeshStandardMaterial({ color: '#3a3a3a', roughness: 0.6 });
-  const kpKopf = new T.MeshBasicMaterial({ color: '#33373b' });
   function kp(x, y, zz, name) {
-    const s1 = netz(new T.CylinderGeometry(0.06, 0.06, 1.3, 10), kpMat); s1.position.set(x, y + 0.65, zz);
-    const k = new T.Mesh(new T.OctahedronGeometry(0.16), kpKopf.clone()); k.position.set(x, y + 1.45, zz); gruppe.add(k);
+    B.rund(M.eisen, x, zz, 0.12, 0.06, y, y + 1.3, { seiten: 8 });
+    const k = new T.Mesh(new T.OctahedronGeometry(0.17), new T.MeshBasicMaterial({ color: PALETTE.eisen[0] })); k.position.set(x, y + 1.5, zz); gruppe.add(k);
     parkour.kontrollpunkte.push({ p: new T.Vector3(x, y, zz), blick: Math.PI, name, kopf: k });
   }
   // Startbogen
@@ -148,12 +153,10 @@ export function gelaendeBauen(szene, welt) {
   kp(X + 0.9, 1.5, z - 1.5, 'Balken');
   z -= 3;
   // 4 Säulen: jede 90 cm höher, bis 6 m
-  const saeulenMat = block;
   [2.4, 3.3, 4.2, 5.1, 6.0].forEach((h, i) => {
     const sx = X + (i % 2 ? 1.2 : -1.2), sz = z - 1.6 - i * 2.5;
-    const m = netz(new T.CylinderGeometry(0.6, 0.6, h, 28), saeulenMat);
-    m.position.set(sx, h / 2, sz);
-    festeSaeule(welt, m.position, h / 2, 0.6);
+    festeSaeule(welt, new T.Vector3(sx, h / 2, sz), h / 2, 0.6);
+    B.rund(M.stein3, sx, sz, 0.72, 0.66, 0, 0.3, { seiten: 14 }); B.rund(M.stein3, sx, sz, 0.56, 0.54, 0.3, h - 0.25, { seiten: 14 }); B.rund(M.stein3, sx, sz, 0.64, 0.64, h - 0.25, h, { seiten: 14, ton: HELL });
   });
   schild('Säulen · je 90 cm höher', X + 3, z - 1, 0);
   z -= 1.6 + 4 * 2.5 + 0.6;
@@ -175,10 +178,9 @@ export function gelaendeBauen(szene, welt) {
   // 8 Ziel
   quader(X, z - 2, 4, 7, 4);
   parkour.ziel = new T.Vector3(X, 7, z - 2);
-  const stange = netz(new T.CylinderGeometry(0.05, 0.05, 2.6, 8), new T.MeshStandardMaterial({ color: '#555' }));
-  stange.position.set(X + 1.2, 8.3, z - 2.8);
-  const fahne = netz(new T.PlaneGeometry(1.2, 0.75), new T.MeshStandardMaterial({ color: '#33373b', side: T.DoubleSide }));
-  fahne.position.set(X + 1.82, 9.2, z - 2.8);
+  B.rund(M.eisen, X + 1.2, z - 2.8, 0.07, 0.04, 7, 9.9, { seiten: 6 });
+  const tuch = toon('dach', { ton: true, muster: null, beidseitig: true });
+  for (let i = 0; i < 4; i++) { const u = 0.4 * i, w = q => Math.sin(q * 3.2) * 0.12; B.flaeche(tuch, [[X + 1.24 + u, 8.95, z - 2.8 + w(u)], [X + 1.64 + u, 8.95, z - 2.8 + w(u + 0.4)], [X + 1.64 + u, 9.8, z - 2.8 + w(u + 0.4)], [X + 1.24 + u, 9.8, z - 2.8 + w(u)]], i % 2 ? [0.44, 0.44, 0.44] : [0.56, 0.56, 0.56]); }
   schild('Ziel', X - 1.2, z - 0.4, 0, false, 7);
   // Abstieg: Treppe an der Seite des Ziels hinunter
   for (let i = 0; i < 27; i++) quader(X - 2.6 - 0.3, z - 3.6 + i * 0.5, 1.6, 7 - 0.25 * (i + 1), 0.5);
@@ -193,19 +195,23 @@ export function gelaendeBauen(szene, welt) {
   schild('Aufzug 6 m', 48.2, -11, 0);
   function plattform(a, e, halb, dauer) {
     const pl = new Plattform(welt, a, e, halb, dauer);
-    pl.netz = netz(new T.BoxGeometry(halb.x * 2, halb.y * 2, halb.z * 2), fahrMat);
-    pl.netz.position.set(a.x, a.y, a.z);
+    // eigenes kleines Netz um den Nullpunkt, damit es mitfährt: Holzplatte mit orange Kante
+    const C = new Bau({ feld: 5000 }), m = new T.Matrix4();
+    C.quader(M.eisen, m, halb.x, halb.y, halb.z, { fase: 0.06, ohne: '' });
+    C.quader(M.holz, new T.Matrix4().makeTranslation(0, halb.y - 0.02, 0), halb.x - 0.12, 0.03, halb.z - 0.12, { fase: 0.01, ohne: '-y', ton: HELL });
+    C.quader(kante, m, halb.x + 0.02, 0.05, halb.z + 0.02, { fase: 0, ohne: '+y-y' });
+    pl.netz = new T.Group(); C.backen(pl.netz, { schatten: () => false }); for (const n of pl.netz.children) n.layers.disable(1);
+    pl.netz.position.set(a.x, a.y, a.z); gruppe.add(pl.netz);
     plattformen.push(pl);
   }
 
   // ---------- Tempobahn (M0b): 300 m gerade bei z = 70, Marken alle 10 m, zum Hochschaukeln mit der Slide-Sprung-Kette ----------
   {
     const Z = 70, X0 = -150, L = 300;
-    const bahn = new T.Mesh(new T.PlaneGeometry(L, 6), new T.MeshBasicMaterial({ color: '#cfd3d7' }));
-    bahn.rotation.x = -Math.PI / 2; bahn.position.set(X0 + L / 2, 0.008, Z); gruppe.add(bahn);
+    for (let i = 0; i < 6; i++) strich(X0 + L * (i + 0.5) / 6, Z, L / 6, 6, 0.4, 0.008);
     for (let m = 0; m <= L; m += 10) {
-      const strich = new T.Mesh(new T.PlaneGeometry(m % 50 === 0 ? 0.16 : 0.06, 6), new T.MeshBasicMaterial({ color: m % 50 === 0 ? '#33373b' : '#6b7075' }));
-      strich.rotation.x = -Math.PI / 2; strich.position.set(X0 + m, 0.012, Z); gruppe.add(strich);
+      strich(X0 + m, Z, m % 50 === 0 ? 0.3 : 0.1, 6, 0.7);
+      if (m % 50 === 0) H.laterne(X0 + m, 0, Z + 3.6, { h: 4.2, r: 13 });
       if (m % 50 === 0) schild(m + ' m', X0 + m, Z - 4.2, Math.PI / 2, true);
     }
     schild('Tempobahn 300 m', X0 - 1.5, Z + 4.2, -Math.PI / 2);
@@ -216,28 +222,20 @@ export function gelaendeBauen(szene, welt) {
   const anker = [];
   {
     const X = -70, H0 = 10, w = 25 * Math.PI / 180, laenge = H0 / Math.sin(w);
-    const m = netz(new T.BoxGeometry(4, 0.4, laenge), block);
-    const z0 = -2 - Math.cos(w) * laenge / 2;
-    m.position.set(X, H0 / 2 - 0.2 * Math.cos(w), z0); m.rotation.x = w; m.updateMatrixWorld();
-    festerQuader(welt, m.position, { x: 2, y: 0.2, z: laenge / 2 }, m.quaternion);
+    rampe(new T.Vector3(X, H0 / 2 - 0.2 * Math.cos(w), -2 - Math.cos(w) * laenge / 2), w, 4, laenge);
     schild('Haken-Strecke · E halten', X + 3.4, -1, 0);
     const zStart = -2 - Math.cos(w) * laenge - 3;
     quader(X, zStart, 6, H0, 6);
-    const mastMat = schachMaterial('#d5d5d5', '#8a8a8a', 1);
     [[X - 4, zStart - 18], [X + 4, zStart - 40], [X - 4, zStart - 62], [X + 4, zStart - 84]].forEach(([x, z]) => {
-      const hM = 19.4, mast = netz(new T.CylinderGeometry(0.3, 0.45, hM, 12), mastMat);
-      mast.position.set(x, hM / 2, z);
-      festeSaeule(welt, mast.position, hM / 2, 0.4);
-      const a = new T.Vector3(x, 22, z);
-      ankerBauen(gruppe, a); anker.push(a);
+      mast(x, z, 19.4, 0.45, 0.3, 0.4); B.balken(M.eisen, new T.Vector3(x, 19.4, z), new T.Vector3(x, 21.4, z), 0.12);
+      anker.push(new T.Vector3(x, 22, z));
     });
     quader(X, zStart - 106, 14, 8, 14);
     schild("Ziel Haken", X, zStart - 98.8, 0, false, 8);
     // zwei freie Anker über dem Boden nahe dem Start zum Ausprobieren
     for (const [x, z] of [[-24, 30], [-36, 30]]) {
-      const hM = 13.4, mast = netz(new T.CylinderGeometry(0.25, 0.4, hM, 12), mastMat);
-      mast.position.set(x, hM / 2, z); festeSaeule(welt, mast.position, hM / 2, 0.35);
-      const a = new T.Vector3(x, 14, z); ankerBauen(gruppe, a); anker.push(a);
+      mast(x, z, 13.4, 0.4, 0.25, 0.35);
+      anker.push(new T.Vector3(x, 14, z));
     }
   }
 
@@ -252,7 +250,7 @@ export function gelaendeBauen(szene, welt) {
     wandMarkieren(gruppe, w); laufwaende.push(w);
     return w;
   };
-  const schiene = (stuetzen, n) => { const sch = new Schiene(kurve(stuetzen, n)); schieneBauen(gruppe, sch); schienen.push(sch); return sch; };
+  const schiene = (stuetzen, n) => { const sch = new Schiene(kurve(stuetzen, n)); schieneBauen(gruppe, sch, { bau: B, fussBis: 0 }); schienen.push(sch); return sch; };
   // Übungsplatz (x 50 … 60): eine Lauf-Wand links und rechts einer Gasse, eine flache Schiene daneben
   laufwandZ(55, 24, 50, 5, 1);
   laufwandZ(61, 24, 50, 5, -1);
@@ -266,11 +264,9 @@ export function gelaendeBauen(szene, welt) {
     schild('Kette · Wand → Haken → Schiene', X, 16, Math.PI);
     laufwandZ(X - 3, 6, -20, 7, 1);
     // Mast steht seitlich, ein Ausleger trägt den Anker genau über der Laufspur (x = X - 2)
-    const hM = 24.6, mast = netz(new T.CylinderGeometry(0.3, 0.45, hM, 12), schachMaterial('#d5d5d5', '#8a8a8a', 1));
-    mast.position.set(X + 4, hM / 2, -27); festeSaeule(welt, mast.position, hM / 2, 0.4);
-    const arm = netz(new T.BoxGeometry(6.4, 0.4, 0.4), schachMaterial('#d5d5d5', '#8a8a8a', 1));
-    arm.position.set(X + 1, 24.4, -27); gruppe.add(arm);
-    const a = new T.Vector3(X - 2, 24, -27); ankerBauen(gruppe, a); anker.push(a);
+    mast(X + 4, -27, 25.4, 0.45, 0.3, 0.4);
+    B.balken(M.eisen, new T.Vector3(X + 4, 25, -27), new T.Vector3(X - 2.3, 25, -27), 0.24, 0.3); B.balken(M.eisen, new T.Vector3(X + 4, 21.5, -27), new T.Vector3(X, 25, -27), 0.14);
+    anker.push(new T.Vector3(X - 2, 24, -27));
     schiene([new T.Vector3(X - 2, 7, -44), new T.Vector3(X - 2, 6.4, -58), new T.Vector3(X - 1.5, 5, -72), new T.Vector3(X, 3.2, -86)], 40);
     quader(X, -93, 8, 3, 8);
     schild('Ende Kette', X, -88.6, Math.PI, false, 3);
@@ -278,30 +274,45 @@ export function gelaendeBauen(szene, welt) {
 
   // ---------- Schilder ----------
   function schild(text, x, zz, drehY, liegend = false, hoch = 0) {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 128;
+    const c = document.createElement('canvas'), W = 512, h = 128;
+    c.width = W; c.height = h;
     const g = c.getContext('2d');
-    g.fillStyle = liegend ? 'rgba(0,0,0,0)' : '#2b2d2c';
-    g.fillRect(0, 0, 512, 128);
-    g.fillStyle = liegend ? '#2b2d2c' : '#f2f0ea';
+    if (!liegend) {
+      // dunkle Tafel mit gefasten Ecken und Rahmen
+      const f = 22, rand = (i, farbe) => { g.fillStyle = farbe; g.beginPath(); g.moveTo(f, i); g.lineTo(W - i, i); g.lineTo(W - i, h - f); g.lineTo(W - f, h - i); g.lineTo(i, h - i); g.lineTo(i, f); g.fill(); };
+      rand(0, PALETTE.eisen[0]); rand(5, '#1A1838');
+    }
+    g.fillStyle = liegend ? PALETTE.stein[0] : '#F4EFE6';
     g.font = '600 64px Figtree, system-ui, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, 256, 68);
+    g.fillText(text, W / 2, 68, W - 44);
     const tex = new T.CanvasTexture(c);
     tex.colorSpace = T.SRGBColorSpace;
     tex.anisotropy = 4;
-    const mat = new T.MeshBasicMaterial({ map: tex, transparent: liegend, toneMapped: false });
-    const m = new T.Mesh(new T.PlaneGeometry(2, 0.5), mat);
-    if (liegend) { m.rotation.set(-Math.PI / 2, 0, drehY); m.position.set(x, 0.015 + hoch, zz); }
+    const m = new T.Mesh(new T.PlaneGeometry(2, 0.5), new T.MeshBasicMaterial({ map: tex, transparent: true, side: liegend ? T.FrontSide : T.DoubleSide, alphaTest: 0.05 }));
+    if (liegend) { m.rotation.set(-Math.PI / 2, 0, drehY); m.position.set(x, 0.02 + hoch, zz); }
     else {
-      m.position.set(x, 1.1 + hoch, zz); m.rotation.y = drehY;
-      const pfahl = new T.Mesh(new T.BoxGeometry(0.06, 0.85, 0.06), new T.MeshStandardMaterial({ color: '#444' }));
-      pfahl.position.set(x, 0.42 + hoch, zz); gruppe.add(pfahl);
-      const rueck = m.clone(); rueck.rotation.y = drehY + Math.PI; gruppe.add(rueck);
+      m.material.side = T.FrontSide; m.position.set(x + Math.sin(drehY) * 0.04, 1.1 + hoch, zz + Math.cos(drehY) * 0.04); m.rotation.y = drehY;
+      const rueck = m.clone(); rueck.position.set(x - Math.sin(drehY) * 0.04, 1.1 + hoch, zz - Math.cos(drehY) * 0.04); rueck.rotation.y = drehY + Math.PI; gruppe.add(rueck);
+      B.kiste(M.eisen, x, zz, 0.07, 0.07, hoch, 1.3 + hoch, { dreh: drehY, fase: 0.01 });
     }
     gruppe.add(m);
   }
 
-  gruppe.updateMatrixWorld(true);
-  return { gruppe, plattformen, parkour, anker, laufwaende, schienen };
+  // ---------- Licht, Himmel, Stadt am Horizont ----------
+  for (const [x, z] of [[-10, -6], [12, 3], [-16, 14], [2, 18], [24, 18], [-10, 40], [1.5, -28], [12, -44], [1, -62], [36, 8], [52, 34], [64, 34], [-62, 2], [-60, -40], [-80, -70], [84, 12], [96, -14], [82, -56], [98, -80], [-30, 38]])
+    H.laterne(x, 0, z, { h: 4.4, r: 13 });
+  H.ferne(gruppe, { innen: 190, mitte: 400, aussen: 1100 });
+  ankerFeld(gruppe, anker, { lichter });
+  H.fertig(gruppe);
+  lichter.bauen(gruppe);
+  himmelsLaternen(gruppe);
+  const kuppel = himmelBauen(szene);
+  WELT.dunstOben.value = -10; WELT.dunstUnten.value = -30;   // kein Dunst am Boden: hier will man alles sehen
+  if (grafik) {
+    grafik.nachtLicht(MOND, { mitte: new T.Vector3(0, 0, -10), feld: 150, zahlen: WELT.lampenZahl });
+    grafik.kamera.far = 1700; grafik.kamera.near = 0.08; grafik.kamera.updateProjectionMatrix();
+  }
+  const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); };
+  return { gruppe, plattformen, parkour, anker, laufwaende, schienen, bild };
 }
