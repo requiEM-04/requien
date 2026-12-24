@@ -2,36 +2,37 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=v0.12';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.12';
-import { physikStart, Kapsel } from './physik.js?v=v0.12';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.12';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.12';
-import * as VIERTEL from './viertel.js?v=v0.12';
-import { toon } from './stoffe.js?v=v0.12';
-import { Sammeln } from './sammeln.js?v=v0.12';
-import { Geheimnisse } from './geheimnisse.js?v=v0.12';
-import { Funde } from './funde.js?v=v0.12';
-import { tuchStoss } from './wind.js?v=v0.12';
-import { Effekte } from './effekte.js?v=v0.12';
-import { Eingabe } from './eingabe.js?v=v0.12';
-import { Verfolger } from './kamera.js?v=v0.12';
-import { Figur } from './figur.js?v=v0.12';
-import { Steuerung } from './steuerung.js?v=v0.12';
-import { Pruefstand } from './pruefstand.js?v=v0.12';
-import { Regler } from './regler.js?v=v0.12';
-import { W } from './werte.js?v=v0.12';
-import { Haken } from './haken.js?v=v0.12';
-import { GRIFF } from './steuerung.js?v=v0.12';
-import { Bewegungston } from './bewegungston.js?v=v0.12';
-import { Parkour } from './parkour.js?v=v0.12';
-import { einstellungenBauen } from './einstellungen.js?v=v0.12';
-import { Anzeige } from './anzeige.js?v=v0.12';
-import { RUHE } from './ruhe.js?v=v0.12';
-import { musikStart, musikSchwung } from './musik.js?v=v0.12';
-import { HANDY } from './geraet.js?v=v0.12';
-import { Touch } from './touch.js?v=v0.12';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.12';
+import { Nachbild } from './nachbild.js?v=v0.13';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.13';
+import { physikStart, Kapsel } from './physik.js?v=v0.13';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.13';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.13';
+import * as VIERTEL from './viertel.js?v=v0.13';
+import { toon } from './stoffe.js?v=v0.13';
+import { Sammeln } from './sammeln.js?v=v0.13';
+import { Geheimnisse } from './geheimnisse.js?v=v0.13';
+import { Funde } from './funde.js?v=v0.13';
+import { tuchStoss } from './wind.js?v=v0.13';
+import { Effekte } from './effekte.js?v=v0.13';
+import { Eingabe } from './eingabe.js?v=v0.13';
+import { Verfolger } from './kamera.js?v=v0.13';
+import { Figur } from './figur.js?v=v0.13';
+import { Steuerung } from './steuerung.js?v=v0.13';
+import { Pruefstand } from './pruefstand.js?v=v0.13';
+import { Regler } from './regler.js?v=v0.13';
+import { W } from './werte.js?v=v0.13';
+import { Haken } from './haken.js?v=v0.13';
+import { GRIFF } from './steuerung.js?v=v0.13';
+import { Bewegungston } from './bewegungston.js?v=v0.13';
+import { Parkour } from './parkour.js?v=v0.13';
+import { einstellungenBauen } from './einstellungen.js?v=v0.13';
+import { Anzeige } from './anzeige.js?v=v0.13';
+import { RUHE } from './ruhe.js?v=v0.13';
+import { musikStart, musikSchwung } from './musik.js?v=v0.13';
+import { Bildtakt } from './bildtakt.js?v=v0.13';
+import { HANDY } from './geraet.js?v=v0.13';
+import { Touch } from './touch.js?v=v0.13';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.13';
 
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
@@ -149,9 +150,8 @@ async function start() {
   kam.folgen(0.016, steuerung.fuss, true);
   grafik.lichtFolgen(steuerung.fuss);
   weltBild?.(0, grafik.kamera, steuerung.fuss);
-  fx.vorwaermen(steuerung.fuss); haken.vorwaermen?.(steuerung.fuss);
-  if (grafik.r.compileAsync) { try { await grafik.r.compileAsync(grafik.szene, grafik.kamera); } catch (e) { /* zeichnet dann beim ersten Bild */ } }
-  grafik.bild();
+  fx.vorwaermen(steuerung.fuss);
+  await grafik.vorwaermen(a => fortschritt(0.8 + 0.19 * a, 'Shader …'));
   fx.leeren();
   fortschritt(1, 'Fertig');
   spielLaeuft = true; fertigGestartet?.();
@@ -173,7 +173,7 @@ async function start() {
   pause.addEventListener('click', e => { if (e.target === pause) eingabe.fangen(); });
   eingabe.beiFang = (an, abgelehnt) => {
     if (an) { regler.umschalten(false); if (!ortDa) { ortDa = true; anzeige.ort(NAME, KARTE.UNTER || ''); } } else einst.maus();
-    if (!an) touch.alleLos();
+    if (!an) touch.alleLos(); else bewTon.vorbereiten();
     haken.hilfe = eingabe.touch;
     pause.hidden = an || regler.offen; if (!an) funde?.zeigen();
     if (abgelehnt) document.querySelector('#los em').textContent = 'Noch einmal klicken';
@@ -202,8 +202,8 @@ async function start() {
   // letzten zwei Schritten, so bleibt es auch bei 144 Hz weich.
   const DT = 1 / 60;
   let vorher = performance.now(), rest = 0, tempo = 0;
-  let messStart = 0, messBilder = 0, messDauer = 0;
-  let aufT = 0, aufN = 0, aufRuhe = 0, pauseBild = 0, deckelN = 0, gedeckelt = false;
+  let pauseBild = 0;
+  const takt = new Bildtakt({ handy: HANDY });
   const fussAlt = steuerung.fuss.clone(), fussZ = new T.Vector3();
   let figurY = steuerung.fuss.y;
   for (const pl of plattformen) pl.pAlt = pl.p;
@@ -356,33 +356,9 @@ async function start() {
     });
     eingabe.bildEnde();
 
-    // Auflösung nachführen: alle 2 s die mittlere Bildrate prüfen (nur im Spiel)
-    if (eingabe.gefangen && dtEcht < 0.25) {
-      aufT += dtEcht; aufN++; aufRuhe -= dtEcht;
-      if (aufT >= 2) {
-        const fps = aufN / aufT, s = grafik.skala ?? 1;
-        // Stromsparmodus am iPhone: Safari zeigt fest 30 Bilder/s. Bleibt es dabei, obwohl das Bild schon kleiner ist, liegt es nicht
-        // an der Grafik: wieder volle Auflösung und in Ruhe lassen
-        const bei30 = HANDY && fps > 28 && fps < 31.5;
-        if (!bei30) { deckelN = 0; gedeckelt = false; } else if (s < 1 && ++deckelN >= 3) { gedeckelt = true; deckelN = 0; grafik.aufloesung(1); }
-        if (gedeckelt) { /* bleibt so */ }
-        else if (fps < 40 && s > 0.55) { grafik.aufloesung(s - (fps < 28 ? 0.15 : 0.08)); aufRuhe = 4; }
-        else if (fps > 57 && s < 1 && aufRuhe <= 0) grafik.aufloesung(s + 0.05);
-        aufT = 0; aufN = 0;
-      }
-    }
-    // Grafikstufe automatisch: in den ersten Sekunden messen, bei zu wenig Bildern auf "leicht"
-    if (!eigeneStufe && eingabe.gefangen) {
-      if (!messStart) messStart = jetzt;
-      else if (jetzt - messStart > 1500) {
-        messBilder++; messDauer += dtEcht;
-        if (messDauer > 3) {
-          const fps = messBilder / messDauer;
-          if (fps < (HANDY ? 26 : 42) && grafik.stufe !== 'leicht') { grafik.stufeSetzen('leicht'); einst.grafik(); }
-          eigeneStufe = true;
-        }
-      }
-    }
+    // Auflösung und Grafikstufe nachführen (bildtakt.js)
+    const neu = takt.bild(dtEcht, { spielt: eingabe.gefangen, steht: steuerung.amBoden && vh < 0.5, skala: grafik.skala ?? 1, stufeFrei: !eigeneStufe && grafik.stufe !== 'leicht' });
+    if (neu?.leicht) { grafik.stufeSetzen('leicht'); einst.grafik(); } else if (neu) grafik.aufloesung(neu.skala);
   });
 }
 

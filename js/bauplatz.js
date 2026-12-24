@@ -1,8 +1,8 @@
 // Bauplatz: Bausteine, mit denen die Viertel ihre Wege bauen. Jeder legt Bild (Bauwerke) und feste Form (Physik) zusammen an und
 // trägt Anker, Lauf-Wände, Schienen, Aufwinde und Funde in die Listen der Karte ein.
 import * as T from 'drei';
-import { festerQuader } from './physik.js?v=v0.12';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.12';
+import { festerQuader } from './physik.js?v=v0.13';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren } from './strecke.js?v=v0.13';
 
 export const SOCKEL = -70;       // feste Formen reichen bis unter das Wolkenmeer
 const V = (x, y, z) => new T.Vector3(x, y, z);

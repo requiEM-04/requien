@@ -2,10 +2,10 @@
 // Look (Stil-Blatt 1, 5): beides trägt Signalorange, weil die Bewegung es nutzt. Lauf-Wände mit orangem Markierungsstreifen,
 // Schienen als Rohr mit dunklem Rand und orangem Kern (wie das Seil).
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.12';
-import { WELT, toon, dunst } from './stoffe.js?v=v0.12';
-import { rauschKarte } from './rauschbild.js?v=v0.12';
-import { Bau } from './baukasten.js?v=v0.12';
+import { PALETTE } from './farben.js?v=v0.13';
+import { WELT, toon, dunst } from './stoffe.js?v=v0.13';
+import { rauschKarte } from './rauschbild.js?v=v0.13';
+import { Bau } from './baukasten.js?v=v0.13';
 
 // Lauf-Wand: senkrechte Fläche von a nach b (waagrecht, x/z), Normale n zeigt zur Läuferseite, Höhe y0 … y1
 export class Laufwand {
@@ -37,15 +37,15 @@ export class Schiene {
   }
   // nächster Punkt zum Fußpunkt f, nur waagrecht gemessen: { i, u, p (Punkt auf der Schiene), dh (waagrechter Abstand) }
   naechster(f, ziel = new T.Vector3()) {
-    let best = null;
+    // läuft je Schritt für jede Schiene: nur eine Rückgabe anlegen, nicht eine je Stück
+    let bi = 0, bu = 0, bd = Infinity;
     for (let i = 0; i < this.p.length - 1; i++) {
       const a = this.p[i], b = this.p[i + 1], dx = b.x - a.x, dz = b.z - a.z, ll = dx * dx + dz * dz;
       const u = ll > 1e-6 ? Math.max(0, Math.min(1, ((f.x - a.x) * dx + (f.z - a.z) * dz) / ll)) : 0;
-      const px = a.x + dx * u, pz = a.z + dz * u, dh = Math.hypot(f.x - px, f.z - pz);
-      if (!best || dh < best.dh) best = { i, u, dh };
+      const px = a.x + dx * u, pz = a.z + dz * u, dh = (f.x - px) * (f.x - px) + (f.z - pz) * (f.z - pz);
+      if (dh < bd) { bi = i; bu = u; bd = dh; }
     }
-    best.p = this.punkt(best.i, best.u, ziel);
-    return best;
+    return { i: bi, u: bu, dh: Math.sqrt(bd), p: this.punkt(bi, bu, ziel) };
   }
   punkt(i, u, ziel = new T.Vector3()) { return ziel.lerpVectors(this.p[i], this.p[i + 1], u); }
   // Richtung des Stücks i (normiert, in Laufrichtung der Punkte)

@@ -6,7 +6,7 @@
 // - Gold: Töne aus der Tonart der Musik (d-Moll), jeder weitere Splitter in kurzer Folge klingt höher
 // - Eintauchen ins Wolkenmeer, ferne Turmglocke
 // Gleicher Ausgang wie alle Effekt-Töne (klang.js: Regler, Aus-Schalter, Begrenzer, Raumhall).
-import { ausgang } from './klang.js?v=v0.12';
+import { ausgang } from './klang.js?v=v0.13';
 
 let RAUSCH = null;
 const rauschen = ac => {
@@ -40,6 +40,8 @@ const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 
 export class Bewegungston {
   constructor() { this.wind = null; this.schleif = null; this.glockeT = 25; }
+  // beim Tippen auf „Weiter“: das Rauschen jetzt rechnen, nicht erst beim ersten Schritt
+  vorbereiten() { const a = ausgang(); if (a) rauschen(a.ac); }
 
   // je Schritt: tempo m/s waagrecht, vy m/s senkrecht, luft = nicht am Boden, slide / schiene laufen, seil = hängt am Haken
   bild(dt, { tempo = 0, vy = 0, luft = false, slide = false, schiene = false, seil = false, laufen = 7, rennen = 11, an = true, glocke = false } = {}) {

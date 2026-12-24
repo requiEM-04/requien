@@ -2,7 +2,7 @@
 // Lagen: warme Fläche, Glockenspiel mit fester Melodie, Bass, gezupfte Achtel und Sechzehntel, weiche Trommeln, hohe Streicher.
 // Je schneller man unterwegs ist, desto mehr Lagen kommen dazu, immer am Taktanfang. Stehen, Menü und Laden: nur Fläche und Glocken.
 // In der Pause klingt es wie durch eine Tür. Eigener Schieber (ton_einstellung.js), unabhängig von den Effekt-Tönen.
-import { musikEingang } from './klang.js?v=v0.12';
+import { musikEingang } from './klang.js?v=v0.13';
 
 const BPM = 108, S16 = 60 / BPM / 4, TAKT = S16 * 16;
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -57,23 +57,30 @@ export class Stueck {
   schlag(t, v) { const g = this.huelle(t, 0.002, 0.03, 0.34, v, this.aus), o = this.osz('sine', 118, t, t + 0.5, g); o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.09); }
   zisch(t, art, f0, q, dauer, v, pan = 0, hall = 0) { const ac = this.ac, s = ac.createBufferSource(); s.buffer = this.rausch; const f = ac.createBiquadFilter(); f.type = art; f.frequency.value = f0; f.Q.value = q; const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(this.aus); if (hall) { const h = ac.createGain(); h.gain.value = hall; p.connect(h); h.connect(this.hall); } const g = this.huelle(t, 0.002, 0, dauer, v, p); s.connect(f); f.connect(g); s.start(t, Math.random() * 0.7); s.stop(t + dauer * 1.5); }
 
-  // ein Takt ab Zeit t; nr läuft durch, i = Schwung 0 … 1
-  takt(t, nr, i) {
+  // ein Takt ab Zeit t; nr läuft durch, i = Schwung 0 … 1. In Häppchen (yield): ein voller Takt legt über 200 Klangbausteine an, auf
+  // einmal wäre das alle gut zwei Sekunden ein kleiner Haker im Bild
+  *takt(t, nr, i) {
     const b = nr % 16, runde = Math.floor(nr / 16), k = FORM[b], zufall = () => Math.random();
     // Fläche: ein Klang über zwei Takte, wenn er gleich bleibt
     const lang = FORM[(b + 1) % 16] === k; if (b === 0 || FORM[b - 1] !== k || nr === this.erster) this.flaeche(t, k, TAKT * (lang && (b === 0 || FORM[b - 1] !== k) ? 2 : 1) + 0.15, i);
     // Glocken: jede zweite Runde nur angedeutet, dann bleibt Luft
     const licht = runde % 2 === 1; MELODIE[b].forEach(([s, m], j) => { if (licht && (j > 0 || b % 2)) return; this.glocke(t + s * S16, licht ? m + 12 : m, (licht ? 0.036 : 0.058) * (0.85 + 0.3 * zufall())); });
+    yield;
     if (i > 0.16) {
       const laut = 0.030 + 0.026 * i; if (i < 0.42) this.bass(t, k[0], TAKT * 0.86, laut, i); else for (const [s, d, o] of [[0, 4.6, 0], [6, 2.6, 0], [10, 3, b % 2 ? 7 : 0], [14, 1.4, 12]]) this.bass(t + s * S16, k[0] + (o === 7 && (k[0] + 7) % 12 === 4 ? 12 : o), d * S16, laut * (s ? 0.8 : 1), i);
     }
-    if (i > 0.26) for (let s = 0; s < 16; s += i > 0.6 ? 1 : 2) this.zupfen(t + s * S16, k[ZUPF[(s + b * 3) % 16]] + (s % 8 === 6 ? 24 : 12), (s % 4 === 0 ? 0.052 : 0.036) * (0.6 + 0.5 * i) * (0.85 + 0.3 * zufall()), i);
+    yield;
+    if (i > 0.26) for (let s = 0; s < 16; s += i > 0.6 ? 1 : 2) { if (s && s % 4 === 0) yield; this.zupfen(t + s * S16, k[ZUPF[(s + b * 3) % 16]] + (s % 8 === 6 ? 24 : 12), (s % 4 === 0 ? 0.052 : 0.036) * (0.6 + 0.5 * i) * (0.85 + 0.3 * zufall()), i); }
+    yield;
     if (i > 0.36) {
       for (const s of i > 0.62 ? [0, 4, 8, 12] : [0, 10]) { this.schlag(t + s * S16, 0.12 + 0.07 * i); const g = this.pump.gain, x = t + s * S16; g.setValueAtTime(1, x); g.linearRampToValueAtTime(1 - 0.38 * i, x + 0.03); g.linearRampToValueAtTime(1, x + 0.24); }
       for (let s = 2; s < 16; s += 4) this.zisch(t + s * S16, 'highpass', 7600, 0.7, 0.07, 0.034 + 0.03 * i, 0.25);
+      yield;
       if (i > 0.5) for (const s of [4, 12]) { this.zisch(t + s * S16, 'bandpass', 1750, 0.8, 0.2, 0.12 * i, -0.08, 0.35); this.zisch(t + s * S16, 'highpass', 4200, 0.6, 0.12, 0.04 * i, 0.1, 0.2); }
+      yield;
       if (i > 0.62) for (let s = 0; s < 16; s++) if (s % 4) this.zisch(t + s * S16, 'highpass', 9000, 0.7, 0.035, 0.024 * (s % 2 ? 0.7 : 1.1), s % 2 ? -0.35 : 0.35);
     }
+    yield;
     // Streicher: nur bei vollem Schwung, oberster Ton der Fläche zwei Lagen höher
     if (i > 0.78) for (const [m, pan] of [[k[4] + 12, -0.35], [k[3] + 12, 0.35]]) { const f = this.ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2700; const p = this.ac.createStereoPanner(); p.pan.value = pan; p.connect(this.aus); const h = this.ac.createGain(); h.gain.value = 0.6; p.connect(h); h.connect(this.hall); const g = this.huelle(t, 0.35, TAKT - 0.35, 0.7, 0.024, p); f.connect(g); for (const v of [-9, 0, 9]) this.osz('sawtooth', hz(m), t, t + TAKT + 0.8, f, v); }
   }
@@ -83,6 +90,9 @@ export class Stueck {
 let wahl = { an: true, laut: 0.6 }, S = null, tor = null, uhr = 0, naechster = 0, nr = 0, soll = 0, ist = 0, laufend = false, voraus = 9, zu = false;
 const pegel = () => wahl.an && laufend && document.visibilityState !== 'hidden' ? Math.pow(wahl.laut, 1.5) * 1.9 : 0;
 function nachregeln(tau = 0.25) { if (tor) tor.gain.setTargetAtTime(pegel() * (zu ? 0.6 : 1), S.ac.currentTime, tau); if (S) S.tuer.frequency.setTargetAtTime(zu ? 520 : 18000, S.ac.currentTime, 0.15); }
+// geplante Takte Häppchen für Häppchen abarbeiten, eins alle 16 ms (ein Takt braucht so höchstens 0,2 s, geplant wird 0,6 s voraus)
+const offen = []; let laeuft = false;
+function haeppchen() { if (!offen.length) { laeuft = false; return; } if (offen[0].next().done) offen.shift(); setTimeout(haeppchen, 16); }
 function ticken() {
   if (!laufend || !wahl.an || document.visibilityState === 'hidden') return;
   const e = musikEingang(); if (!e || e.ac.state !== 'running') return;
@@ -90,8 +100,9 @@ function ticken() {
   const jetzt = e.ac.currentTime;
   if (naechster < jetzt + 0.02) { naechster = jetzt + 0.12; S.erster = nr; }   // Anfang oder nach einer Lücke
   while (naechster < jetzt + voraus) {
-    ist += Math.max(-0.22, Math.min(0.34, soll - ist)); S.takt(naechster, nr, Math.max(0, Math.min(1, ist))); nr++; naechster += TAKT;
+    ist += Math.max(-0.22, Math.min(0.34, soll - ist)); offen.push(S.takt(naechster, nr, Math.max(0, Math.min(1, ist)))); nr++; naechster += TAKT;
   }
+  if (offen.length && !laeuft) { laeuft = true; haeppchen(); }
 }
 export function musikEinstellen(w) { wahl = w; nachregeln(0.08); if (w.an) ticken(); }
 // los (nach dem ersten Klick hörbar); imSpiel: kurz vorausplanen, damit der Schwung schnell ankommt. Vorher weit voraus, damit

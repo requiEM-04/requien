@@ -36,7 +36,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- 1. Versionen: jeder Modul-Import trägt dieselbe ?v= ----------
-const VERSION = 'v0.12';
+const VERSION = 'v0.13';
 if (TEIL === 'menue') {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
   const falsch = [];
@@ -79,6 +79,15 @@ const zielen = i => p.evaluate(i => { const a = __tg.haken.anker[i], k = __tg.ka
   __tg.kam.gier = Math.atan2(-dx, -dz); __tg.kam.nick = Math.max(-1.2, Math.min(0.8, Math.atan2(dy, Math.hypot(dx, dz)) - 0.05)); }, i);
 const setze = (x, y, z, gier) => p.evaluate(([x, y, z, gier]) => { const s = __tg.steuerung; s.zurueck(s.fuss.clone().set(x, y, z), gier + Math.PI); __tg.kam.gier = gier; __tg.kam.nick = -0.15; }, [x, y, z, gier]);
 const st = () => p.evaluate(() => { const s = __tg.steuerung; return { x: s.fuss.x, y: s.fuss.y, z: s.fuss.z, v: Math.hypot(s.v.x, s.v.z), wand: s.wand ? s.laufwaende.indexOf(s.wand.w) : -1, gleiten: !!s.gleiten, gt: s.gleiten?.tempo || 0, boden: s.amBoden }; });
+
+// ---------- 1b. Bildtakt: Auflösung pendelt nicht, einzelne Haker und der Stromsparmodus ändern nichts ----------
+if (TEIL === 'menue') {
+  const { Bildtakt } = await import('../../js/bildtakt.js');
+  const lauf = (abschnitte, handy = true) => { const t = new Bildtakt({ handy }); let skala = 1, n = 0, leicht = false; for (const [s, fps, o = {}] of abschnitte) for (let z = 0, i = 0; z < s; i++) { const dt = o.haker && i % 40 === 0 ? 0.12 : 1 / fps; z += dt; const e = t.bild(dt, { spielt: true, skala, ...o }); if (e?.skala) { skala = e.skala; n++; } if (e?.leicht) leicht = true; } return { skala, n, leicht }; };
+  const pause = { spielt: false }, a = lauf([[2, 60, pause], [60, 60, { haker: true }]]), b2 = lauf([[2, 30, pause], [60, 30, { stufeFrei: true }]]), c = lauf([[2, 60, pause], [12, 33], [40, 60], [3, 60, { steht: true }]]), d = lauf([[2, 60, pause], [12, 24, { stufeFrei: true }]]);
+  pruef(a.n === 0 && b2.n === 0 && !b2.leicht, 'Bildtakt: einzelne Haker und fest 30 Bilder/s im Stromsparmodus ändern nichts');
+  pruef(c.n > 0 && c.n <= 4 && c.skala < 1 && d.leicht, 'Bildtakt: dauerhaft langsam wird kleiner, ohne zu pendeln (' + c.n + ' Änderungen in 1 min), sehr langsam geht auf „leicht“');
+}
 
 // ---------- 2. Hauptmenü und Einstellungen ----------
 if (TEIL === 'menue') {
@@ -213,7 +222,7 @@ pruef(vNach > 14, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m
 await p.keyboard.up('KeyW'); await bilder(90);
 // Wackeln aus: keine Windlinien, kein Tempo-Sichtfeld
 await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.12'); ruheSetzen('wackeln', 'aus'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.13'); ruheSetzen('wackeln', 'aus'); });
 await aufBahn(); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
 let liAus = 0, fovAus = 0;
@@ -223,7 +232,7 @@ for (let r = 0; r < 5; r++) {
 }
 await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
 pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Windlinien, kein Tempo-Zug, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.12'); ruheSetzen('wackeln', 'voll'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.13'); ruheSetzen('wackeln', 'voll'); });
 }
 
 // ---------- 5. Wurfhaken: Haken-Strecke vom Startturm über vier Anker zum Zielturm ----------
@@ -367,7 +376,7 @@ pruef(fxMax >= 6 && schweif > 0.5, `Rennen-Effekte bei ${vFx.toFixed(1)} m/s: bi
 {
   const dach = await p.evaluate(async () => {
     // Dachhöhe des Hauses bei (0, -64): von oben nach unten tasten
-    const m = await import('./js/physik.js?v=v0.12');
+    const m = await import('./js/physik.js?v=v0.13');
     const frei = m.freieStrecke(__tg.welt, { x: 0, y: 400, z: -60 }, { x: 0, y: -1, z: 0 }, 400, null);
     return 400 - frei;
   });
@@ -445,6 +454,17 @@ if (TEIL === 'touch') {
   pruef(await p.isVisible('[data-wahl="folgt"]') && !(await p.innerText('#hauptmenue .einstellungen')).toUpperCase().includes('MAUS'), 'Einstellungen: „Kamera folgt“ da, keine Maus');
   if (BILDER) await p.screenshot({ path: join(BILDER, 't_einstellungen.png') });
 
+  // Nach dem Laden darf nichts mehr übersetzt oder in großen Stücken hochgeladen werden, das ruckt am Handy
+  await p.addInitScript(() => { const z = window.__neu = { shader: 0, netze: 0 }, P = WebGL2RenderingContext.prototype, l = P.linkProgram, d = P.bufferData;
+    P.linkProgram = function (...a) { z.shader++; return l.apply(this, a); }; P.bufferData = function (...a) { if ((typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0) > 20000) z.netze++; return d.apply(this, a); }; });
+  await karteLaden('viertel');
+  await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; });
+  for (let i = 0; i < 4; i++) { await p.evaluate(i => { __tg.kam.gier = i * Math.PI / 2; }, i); await bilder(1); }
+  await p.evaluate(() => { const s = __tg.steuerung, a = __tg.anker.reduce((b, a) => a.distanceTo(s.fuss) < b.distanceTo(s.fuss) ? a : b); s.einhaken(a); __tg.haken.seil.werfen(a); __tg.haken.sternBei = a; __tg.haken.sternT = 0; __tg.haken.sternLaeuft = true; __tg.eingabe.unten.add('KeyE'); });
+  await bilder(3); await p.evaluate(() => { __tg.eingabe.unten.clear(); const s = __tg.steuerung; s.zurueck(s.fuss.clone().set(0, 45, -170), 0); s.v.set(20, 0, 0); });
+  for (let i = 0; i < 4; i++) { await p.evaluate(i => { __tg.kam.gier = i * Math.PI / 2; }, i); await bilder(2); }
+  const neu = await p.evaluate(() => ({ ...__neu }));
+  pruef(neu.shader === 0 && neu.netze === 0, 'Umdrehen, erster Haken, Windhafen: nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
   await karteLaden('test');
   pruef(await p.isVisible('#touch .k-haken') && await p.isHidden('#pause'), 'Stick und Knöpfe da');
   pruef(await p.evaluate(() => __tg.grafik.r.getPixelRatio()) > 1.5, 'Auflösung fürs Handy: ' + (await p.evaluate(() => __tg.grafik.r.getPixelRatio())).toFixed(2) + ' Bildpunkte je CSS-Pixel');

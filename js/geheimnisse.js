@@ -3,8 +3,8 @@
 // Mit allen acht wird der Schal golden (start.js). Gespeichert im Browser unter vaultline.sterne.<karte>, nach Namen,
 // damit später Verstecke dazukommen oder umziehen können.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.12';
-import { glut, WELT } from './stoffe.js?v=v0.12';
+import { PALETTE } from './farben.js?v=v0.13';
+import { glut, WELT } from './stoffe.js?v=v0.13';
 
 const RADIUS = 1.9, FLUG = 1.7;
 // Sternbild in Grad um seine Mitte: ein V an einem Seil, darüber der Ring, darunter das Lot; Linien verbinden Nachbarn

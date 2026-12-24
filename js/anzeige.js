@@ -1,9 +1,9 @@
 // Anzeige im Spiel (v0.10): Tempo als Reihe schräger Felder, zwei Rauten für Doppelsprung und Luft-Dash, Punkt in der Bildmitte,
 // große Ortszeile beim Start und Hinweise mit Tasten, die genau dann kommen, wenn man sie braucht, und nach dem Benutzen nie wieder.
 // Ersetzt die lange Tastenliste oben rechts. Alles liest nur aus der Steuerung und schreibt nur geänderte Werte ins Bild.
-import { W } from './werte.js?v=v0.12';
-import { ZEICHEN } from './touch.js?v=v0.12';
-import { TOUCH } from './geraet.js?v=v0.12';
+import { W } from './werte.js?v=v0.13';
+import { ZEICHEN } from './touch.js?v=v0.13';
+import { TOUCH } from './geraet.js?v=v0.13';
 
 const FELDER = 18, MERK = 'vaultline.gelernt';
 const taste = t => `<kbd>${t}</kbd>`, knopf = k => `<i class="zeichen-knopf">${ZEICHEN[k]}</i>`;
