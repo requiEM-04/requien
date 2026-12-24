@@ -237,6 +237,8 @@ body.touch #hinweis { bottom: auto; top: max(14px, var(--ro)); width: max-conten
 #funde .fund-zeile b { font-weight: 600; }
 #funde .fund-zeile span { color: var(--ui-leise); font-variant-numeric: tabular-nums; }
 #funde .fund-zeile i { position: absolute; left: 0; right: 0; bottom: .35rem; height: 4px; transform: skewX(-30deg); background: linear-gradient(90deg, var(--gold) var(--anteil), rgba(184, 200, 255, .16) var(--anteil)); }
+#funde .fund-zeile small { position: absolute; left: 0; bottom: -.8rem; font-size: 12px; color: var(--ui-leise); }
+#funde .fund-zeile { margin-bottom: 1.05rem; }
 #funde h3 { margin: 1rem 0 .5rem; font: 600 13px/1 var(--schrift); letter-spacing: .12em; text-transform: uppercase; color: var(--mondlicht); }
 #funde ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: 14px; line-height: 1.4; }
 #funde li { position: relative; padding-left: 1.7rem; color: var(--ui-leise); }

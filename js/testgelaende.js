@@ -2,15 +2,15 @@
 // eine Laufbahn mit Metermarken und ein Parkour in acht Abschnitten (Treppe, Lücken, Balken, Säulen, Turm, weiter Sprung,
 // fahrende Plattform, Ziel) mit Kontrollpunkten und Zeit. Jede Fläche hat ihren festen Körper.
 import * as T from 'drei';
-import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.15';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren, ankerFeld } from './strecke.js?v=v0.15';
-import { MOND, WELT, toon, glut } from './stoffe.js?v=v0.15';
-import { PALETTE } from './farben.js?v=v0.15';
-import { Bau } from './baukasten.js?v=v0.15';
-import { Bauwerke } from './bauwerke.js?v=v0.15';
-import { Lichter } from './lichter.js?v=v0.15';
-import { himmelBauen } from './himmel.js?v=v0.15';
-import { himmelsLaternen } from './dampf.js?v=v0.15';
+import { festerQuader, festerBoden, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.16';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren, ankerFeld } from './strecke.js?v=v0.16';
+import { MOND, WELT, toon, glut } from './stoffe.js?v=v0.16';
+import { PALETTE } from './farben.js?v=v0.16';
+import { Bau } from './baukasten.js?v=v0.16';
+import { Bauwerke } from './bauwerke.js?v=v0.16';
+import { Lichter } from './lichter.js?v=v0.16';
+import { himmelBauen } from './himmel.js?v=v0.16';
+import { himmelsLaternen } from './dampf.js?v=v0.16';
 
 export const START = new T.Vector3(0, 0, 6);
 export const START_BLICK = 0; // Kamera schaut nach -Z, zum Parkour

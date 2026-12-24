@@ -2,40 +2,41 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=v0.15';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.15';
-import { physikStart, Kapsel } from './physik.js?v=v0.15';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.15';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.15';
-import * as VIERTEL from './viertel.js?v=v0.15';
-import { toon } from './stoffe.js?v=v0.15';
-import { Sammeln } from './sammeln.js?v=v0.15';
-import { Geheimnisse } from './geheimnisse.js?v=v0.15';
-import { Funde } from './funde.js?v=v0.15';
-import { tuchStoss } from './wind.js?v=v0.15';
-import { Effekte } from './effekte.js?v=v0.15';
-import { Eingabe } from './eingabe.js?v=v0.15';
-import { Verfolger } from './kamera.js?v=v0.15';
-import { Figur } from './figur.js?v=v0.15';
-import { Steuerung } from './steuerung.js?v=v0.15';
-import { Pruefstand } from './pruefstand.js?v=v0.15';
-import { Regler } from './regler.js?v=v0.15';
-import { W } from './werte.js?v=v0.15';
-import { Haken } from './haken.js?v=v0.15';
-import { GRIFF } from './steuerung.js?v=v0.15';
-import { Bewegungston } from './bewegungston.js?v=v0.15';
-import { Parkour } from './parkour.js?v=v0.15';
-import { einstellungenBauen } from './einstellungen.js?v=v0.15';
-import { Anzeige } from './anzeige.js?v=v0.15';
-import { RUHE } from './ruhe.js?v=v0.15';
-import { musikStart, musikSchwung } from './musik.js?v=v0.15';
-import { Bildtakt } from './bildtakt.js?v=v0.15';
-import { HANDY, art, beiWechsel } from './geraet.js?v=v0.15';
-import { Touch } from './touch.js?v=v0.15';
-import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=v0.15';
-import { padPause } from './padmenue.js?v=v0.15';
-import { wachHalten } from './wach.js?v=v0.15';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.15';
+import { Nachbild } from './nachbild.js?v=v0.16';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.16';
+import { physikStart, Kapsel } from './physik.js?v=v0.16';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.16';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.16';
+import * as VIERTEL from './viertel.js?v=v0.16';
+import { toon } from './stoffe.js?v=v0.16';
+import { Sammeln } from './sammeln.js?v=v0.16';
+import { Geheimnisse } from './geheimnisse.js?v=v0.16';
+import { Funde } from './funde.js?v=v0.16';
+import { Lotse, Schwaerme } from './voegel.js?v=v0.16';
+import { tuchStoss } from './wind.js?v=v0.16';
+import { Effekte } from './effekte.js?v=v0.16';
+import { Eingabe } from './eingabe.js?v=v0.16';
+import { Verfolger } from './kamera.js?v=v0.16';
+import { Figur } from './figur.js?v=v0.16';
+import { Steuerung } from './steuerung.js?v=v0.16';
+import { Pruefstand } from './pruefstand.js?v=v0.16';
+import { Regler } from './regler.js?v=v0.16';
+import { W } from './werte.js?v=v0.16';
+import { Haken } from './haken.js?v=v0.16';
+import { GRIFF } from './steuerung.js?v=v0.16';
+import { Bewegungston } from './bewegungston.js?v=v0.16';
+import { Parkour } from './parkour.js?v=v0.16';
+import { einstellungenBauen } from './einstellungen.js?v=v0.16';
+import { Anzeige } from './anzeige.js?v=v0.16';
+import { RUHE } from './ruhe.js?v=v0.16';
+import { musikStart, musikSchwung } from './musik.js?v=v0.16';
+import { Bildtakt } from './bildtakt.js?v=v0.16';
+import { HANDY, art, beiWechsel } from './geraet.js?v=v0.16';
+import { Touch } from './touch.js?v=v0.16';
+import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=v0.16';
+import { padPause } from './padmenue.js?v=v0.16';
+import { wachHalten } from './wach.js?v=v0.16';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.16';
 
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
@@ -92,7 +93,7 @@ async function start() {
   try { await document.fonts.load('600 64px Figtree'); } catch (e) { /* Schilder nehmen Ersatzschrift */ }
   const loader = new T.GLTFLoader();
   const { START, START_BLICK } = KARTE;
-  const { plattformen = [], parkour = null, anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], stroeme = [], bezirke = null, bild: weltBild = null } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
+  const { plattformen = [], parkour = null, anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], stroeme = [], bezirke = null, bild: weltBild = null, finale = null } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
   const NAME = KARTE.NAME || 'Vaultline';
   document.title = 'Vaultline · ' + NAME; canvas.setAttribute('aria-label', NAME);
   grafik.nachbild = new Nachbild(grafik);
@@ -126,10 +127,13 @@ async function start() {
   const tiefe = KARTE.TIEFE ?? -30;   // darunter: zurück zum letzten sicheren Punkt (Hochhäuser) bzw. zum Start
   const lauf = parkour ? new Parkour(parkour, $('#parkour')) : null;
   const anzeige = new Anzeige({ steuerung, haken, laufwaende, schienen });
-  // Bezirke, Belohnungen (Leuchtfeuer, goldener Schal) und die Liste in der Pause
-  const funde = sammeln && bezirke ? new Funde({ sammeln, geheim, bezirke, anzeige, goldeneFahnen: () => fx.goldeneFahnen(),
-    goldenerSchal: () => held.innen.traverse(o => { if (o.isMesh && o.material?.o?.rolle === 'tuch') o.material = toon('gold', { figur: true, leucht: 0.6 }); }) }) : null;
   const bewTon = new Bewegungston();
+  // Bezirke, Belohnungen (Leuchtfeuer, goldener Schal) und die Liste in der Pause
+  const funde = sammeln && bezirke ? new Funde({ sammeln, geheim, bezirke, anzeige, goldeneFahnen: () => fx.goldeneFahnen(), finale,
+    beiErwachen: () => { bewTon.stern(true); kam.stoss({ sicht: 5 }); ruetteln(0.4, 0.6, 500); },
+    goldenerSchal: () => held.innen.traverse(o => { if (o.isMesh && o.material?.o?.rolle === 'tuch') o.material = toon('gold', { figur: true, leucht: 0.6 }); }) }) : null;
+  const lotse = funde ? new Lotse(grafik.szene, { sammeln, funde, welt, ohne: kapsel.collider }) : null, schwaerme = funde ? new Schwaerme(grafik.szene, welt, bezirke.flatMap(b => sammel.slice(b.ab, b.bis).map((p, i) => [i / (b.bis - b.ab), p])).sort((a, b) => a[0] - b[0]).map(q => q[1]), kapsel.collider) : null;
+  if (funde) bezirke[0].zeichen.beiSchlag = k => bewTon.grosseGlocke(k, Math.hypot(steuerung.fuss.x, steuerung.fuss.y - 66, steuerung.fuss.z + 66));
   const regler = new Regler(k => { if (k === 'breite' || k === 'alles') held.breiteSetzen(W.breite); });
 
   // Zurück zum Start (T): Parkour-Kontrollpunkt oder Startpunkt
@@ -141,7 +145,7 @@ async function start() {
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, pad, bewTon, regler, zumStart, sammeln, geheim, funde, winde, tuecher, sicher, karte: KARTE_NAME, anker, laufwaende, schienen, weltBild };
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, pad, bewTon, regler, zumStart, sammeln, geheim, funde, winde, tuecher, sicher, karte: KARTE_NAME, anker, laufwaende, schienen, weltBild, lotse, schwaerme };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -255,7 +259,7 @@ async function start() {
         if (KARTE.TIEFE != null) { steuerung.zurueck(sicher.p, sicher.blick); kam.gier = sicher.blick - Math.PI; sicher.t = 0; } else zumStart();
       } else if (sturz.t > STURZ_ZU + 0.4) sturz = null;
     }
-    if (sammeln && sammeln.schritt(steuerung.fuss, dt) >= 0) { bewTon.sammeln(sammeln.kette, sammeln.zahl() === sammeln.bereich[1] - sammeln.bereich[0]); fx.gold(sammeln.neuP); kam.stoss({ sicht: 1.5 }); funde?.splitter(); }
+    if (sammeln && sammeln.schritt(steuerung.fuss, dt) >= 0) { bewTon.sammeln(sammeln.kette, sammeln.zahl() === sammeln.bereich[1] - sammeln.bereich[0]); fx.gold(sammeln.neuP); kam.stoss({ sicht: 1.5 }); funde?.splitter(); lotse?.gefunden(); }
     { const s = geheim?.schritt(steuerung.fuss); if (s) { fx.gold(s.p); fx.doppel(steuerung.fuss); bewTon.stern(geheim.fertig(s.bild)); ruetteln(0.2, 0.6, 320); kam.stoss({ sicht: 4 }); funde?.stern(s); } }
     funde?.schritt(dt, steuerung.fuss, !steuerung.amBoden);
     lauf?.bild(dt, steuerung.fuss);
@@ -339,6 +343,7 @@ async function start() {
     // Am Seil: Seite des Ankers relativ zum Kamerablick (für die Neigung)
     // Wandlauf: Bild neigt sich von der Wand weg (wie beim Seil, andere Richtung)
     kam.wandSeite = steuerung.wand ? -(steuerung.wand.w.n.x * Math.cos(kam.gier) - steuerung.wand.w.n.z * Math.sin(kam.gier)) : null;
+    lotse?.bild(dt, fz, steuerung.v, eingabe.gefangen, kam.gier); { const l = schwaerme?.bild(dt, fz, steuerung.v); if (l) bewTon.fluegel(l); }
     sammeln?.bild(dt, fz, RUHE.wackeln === 'aus');
     if (steuerung.haken) { const a = steuerung.haken.a, dx = a.x - fz.x, dz = a.z - fz.z, l = Math.hypot(dx, dz) || 1; kam.seilSeite = (dx * Math.cos(kam.gier) - dz * Math.sin(kam.gier)) / l; }
     else kam.seilSeite = null;
@@ -353,7 +358,7 @@ async function start() {
       zug += (ziel - zug) * Math.min(1, dt * 4); }
     held.griffPunkt(griffBild);   // das Seil läuft durch die Hand
     haken.bild(dt, griffBild, grafik.breite, grafik.hoehe, eingabe.gefangen);
-    anzeige.bild(dt, { gefangen: eingabe.gefangen });
+    anzeige.wahr.lotse = !!lotse?.sichtbar; anzeige.bild(dt, { gefangen: eingabe.gefangen });
     // Musik folgt dem Schwung: schnell hinauf, langsam wieder hinunter, damit sie nicht bei jedem Stehenbleiben abbricht
     { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); musikSchwung(schwung, !eingabe.gefangen); }
     grafik.lichtFolgen(fz);

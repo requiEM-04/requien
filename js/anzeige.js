@@ -1,10 +1,10 @@
 // Anzeige im Spiel (v0.10): Tempo als Reihe schräger Felder, zwei Rauten für Doppelsprung und Luft-Dash, Punkt in der Bildmitte,
 // große Ortszeile beim Start und Hinweise mit Tasten, die genau dann kommen, wenn man sie braucht, und nach dem Benutzen nie wieder.
 // Ersetzt die lange Tastenliste oben rechts. Alles liest nur aus der Steuerung und schreibt nur geänderte Werte ins Bild.
-import { W } from './werte.js?v=v0.15';
-import { ZEICHEN } from './touch.js?v=v0.15';
-import { art } from './geraet.js?v=v0.15';
-import { padText } from './pad.js?v=v0.15';
+import { W } from './werte.js?v=v0.16';
+import { ZEICHEN } from './touch.js?v=v0.16';
+import { art } from './geraet.js?v=v0.16';
+import { padText } from './pad.js?v=v0.16';
 
 const FELDER = 18, MERK = 'vaultline.gelernt';
 const taste = t => `<kbd>${t}</kbd>`, knopf = k => `<i class="zeichen-knopf">${ZEICHEN[k]}</i>`;
@@ -21,6 +21,7 @@ const HINWEISE = [
   { id: 'wand', pad: 'Schräg an die Wand mit den orangen Winkeln springen und {links} darauf zu halten', touch: 'Schräg an die Wand mit den orangen Winkeln springen und darauf zu lenken', text: 'Schräg an die Wand mit den orangen Winkeln springen und ' + taste('W') + ' halten', wann: z => z.nahWand, da: z => z.wand, dauer: 0.3, vor: true },
   { id: 'wind', text: 'Lauf in den blauen Wind, er trägt dich hinauf', wann: z => z.nahWind, da: z => z.wind, dauer: 0.3, vor: true },
   { id: 'strom', text: 'Lauf in den Windstrom, er reißt dich mit', wann: z => z.nahStrom, da: z => z.strom, dauer: 0.3, vor: true },
+  { id: 'lotse', text: 'Der goldene Vogel fliegt zum nächsten Splitter', wann: z => z.lotse, da: z => z.lotse, dauer: 5, vor: true },
   { id: 'tuch', text: 'Spring auf das Segeltuch, es federt. Springen halten: noch höher', wann: z => z.nahTuch, da: z => z.ereignis === 'tuch', dauer: 0, vor: true },
   { id: 'schiene', text: 'Auf die orange Schiene springen', wann: z => z.nahSchiene, da: z => z.gleiten, dauer: 0.3, vor: true },
 ];
@@ -33,7 +34,7 @@ export class Anzeige {
     const reihe = $('#tempo .felder'); reihe.innerHTML = '<i></i>'.repeat(FELDER); this.felder = [...reihe.children];
     this.v = 0; this.best = 0; this.voll = -1; this.text = ''; this.stillT = 0; this.zustand = {};
     let g = []; try { g = JSON.parse(localStorage.getItem(MERK) || '[]'); } catch (e) { /* ohne Speicher */ }
-    this.gelernt = new Set(Array.isArray(g) ? g : []); this.offen = null; this.daT = 0; this.zeigT = 0; this.pause = 1.5; this.nahT = 0; this.wahr = { nahWand: false, nahSchiene: false, nahWind: false, nahTuch: false, nahStrom: false };
+    this.gelernt = new Set(Array.isArray(g) ? g : []); this.offen = null; this.daT = 0; this.zeigT = 0; this.pause = 1.5; this.nahT = 0; this.wahr = { nahWand: false, nahSchiene: false, nahWind: false, nahTuch: false, nahStrom: false, lotse: false };
   }
   // Ortszeile: großer Name mit Zeile darunter, blendet nach gut 3 s wieder aus
   ort(name, unter = '') { const o = this.el.ort; o.querySelector('b').textContent = name; o.querySelector('span').textContent = unter; o.classList.remove('da'); void o.offsetWidth; o.classList.add('da'); }

@@ -7,8 +7,8 @@
 // - Laternen: die nächsten acht werfen warmes Licht in harten Ringen.
 // - Dunst: nach unten tief blauviolett (Höhe = Klarheit), in die Ferne die Himmelsfarbe der Blickrichtung.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.15';
-import { rauschKarte } from './rauschbild.js?v=v0.15';
+import { PALETTE } from './farben.js?v=v0.16';
+import { rauschKarte } from './rauschbild.js?v=v0.16';
 
 const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
 
@@ -25,6 +25,7 @@ export const WELT = {
   lampen: uniformArray(Array.from({ length: LAMPEN_MAX }, () => new T.Vector4(0, -9999, 0, 1)), 'vec4'),
   lampenZahl: uniform(LAMPEN_MAX, 'int'),
   nass: uniform(1),
+  wach: uniform(0), wachAlt: uniform(0), welle: uniform(new T.Vector4(0, 0, 0, 9999)),   // Stadtlicht (stadtlicht.js)
 };
 export const MOND = mondRichtung;
 
@@ -293,10 +294,14 @@ function zimmer(q, w, h0, z, an, n) {
   innen.assign(mix(innen, mix(C(PALETTE.fensterAus), C(PALETTE.holz[2]), 0.5), float(1).sub(smoothstep(0.03, float(0.03).add(pix), sp))));
   return innen;
 }
+// Stadtlicht: Anteil der geweckten Fenster an dieser Stelle (hinter der Welle der neue, davor der alte) und Glanz an der Wellenfront
+const wachHier = p => mix(WELT.wachAlt, WELT.wach, step(length(p.sub(WELT.welle.xyz)), WELT.welle.w));
+const wellenGlanz = p => smoothstep(9, 0, abs(length(p.sub(WELT.welle.xyz)).sub(WELT.welle.w))).mul(exp(WELT.welle.w.div(-120))).mul(0.8).add(1);
 // Instanz-Attribut fd = (Zufall, an, Breite, Höhe). Lokale Fläche: Ebene 1 × 1, nach +z schauend.
 export function fensterStoff() {
   const m = new T.NodeMaterial(); m.lights = false; m.fog = false;
-  m.colorNode = Fn(() => { const fd = varying(attribute('fd', 'vec4')); return vec4(dunst(zimmer(varying(positionGeometry.xy).mul(fd.zw), fd.z, fd.w, fd.x, fd.y, normalWorldGeometry), positionWorld), 1); })();
+  m.colorNode = Fn(() => { const fd = varying(attribute('fd', 'vec4')); const an = max(fd.y, step(fract(fd.x.mul(57.31)).add(0.004), wachHier(positionWorld).pow(0.8).mul(0.85)));
+    return vec4(dunst(zimmer(varying(positionGeometry.xy).mul(fd.zw), fd.z, fd.w, fd.x, an, normalWorldGeometry).mul(mix(float(1), wellenGlanz(positionWorld), an)), positionWorld), 1); })();
   return m;
 }
 // Hochhaus-Fassade (o.fassade): Fensterraster auf der Wand, aus der Nähe Zimmer, aus der Ferne Lichtpunkte.
@@ -332,7 +337,7 @@ export function ferneStoff(rolle = 'stein') {
     const pix = max(length(dFdx(p)), length(dFdy(p)));
     const z = floor(vec2(u, v)), f = fract(vec2(u, v)), haus = floor(t.a.mul(255).add(0.5)), h = zufall2(z.add(haus.mul(3.83)));
     const auf = step(abs(n.y), 0.3), da = step(0.28, f.x).mul(step(f.x, 0.72)).mul(step(0.24, f.y)).mul(step(f.y, 0.78));
-    const an = step(0.7, h).mul(step(0.25, zufall2(vec2(z.y, haus.mul(1.22)))));
+    const an = step(float(0.7).sub(wachHier(p).mul(0.26)), h).mul(step(0.25, zufall2(vec2(z.y, haus.mul(1.22)))));
     const nah = smoothstep(2.0, 0.7, pix);
     c.assign(mix(c, C(PALETTE.fensterAus), da.mul(auf).mul(nah).mul(0.55)));
     // weit weg wird aus dem Fenster ein weicher Lichtpunkt

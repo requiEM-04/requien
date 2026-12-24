@@ -2,10 +2,10 @@
 // Look (Stil-Blatt 1, 5): beides trägt Signalorange, weil die Bewegung es nutzt. Lauf-Wände mit orangem Markierungsstreifen,
 // Schienen als Rohr mit dunklem Rand und orangem Kern (wie das Seil).
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.15';
-import { WELT, toon, dunst } from './stoffe.js?v=v0.15';
-import { rauschKarte } from './rauschbild.js?v=v0.15';
-import { Bau } from './baukasten.js?v=v0.15';
+import { PALETTE } from './farben.js?v=v0.16';
+import { WELT, toon, dunst } from './stoffe.js?v=v0.16';
+import { rauschKarte } from './rauschbild.js?v=v0.16';
+import { Bau } from './baukasten.js?v=v0.16';
 
 // Lauf-Wand: senkrechte Fläche von a nach b (waagrecht, x/z), Normale n zeigt zur Läuferseite, Höhe y0 … y1
 export class Laufwand {

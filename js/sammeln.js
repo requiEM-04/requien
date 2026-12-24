@@ -3,8 +3,8 @@
 // letzte Stück zur Figur. Zähler oben links, Fortschritt bleibt im Browser gespeichert (vaultline.sammel.<karte>).
 // Alle Splitter sind zusammen zwei Zeichenaufrufe (v0.10, vorher über 200).
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.15';
-import { WELT } from './stoffe.js?v=v0.15';
+import { PALETTE } from './farben.js?v=v0.16';
+import { WELT } from './stoffe.js?v=v0.16';
 
 const RADIUS = 2.0;     // Abstand Brustmitte → Splitter, ab dem er eingesammelt wird
 const FLUG = 0.16;      // s: so lange fliegt er zur Figur

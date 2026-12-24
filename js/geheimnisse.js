@@ -3,8 +3,8 @@
 // Ist der Anker fertig, wird der Schal golden; die Schwalbe färbt die Luftfahnen an Händen und Füßen (start.js). Gespeichert im Browser unter vaultline.sterne.<karte>, nach Namen,
 // damit später Verstecke dazukommen oder umziehen können.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.15';
-import { glut, WELT } from './stoffe.js?v=v0.15';
+import { PALETTE } from './farben.js?v=v0.16';
+import { glut, WELT } from './stoffe.js?v=v0.16';
 
 const RADIUS = 1.9, FLUG = 1.7;
 // Sternbilder in Grad um ihre Mitte. „Der Anker“ (Glockenhof und Windhafen): ein V an einem Seil, darüber der Ring, darunter das Lot.

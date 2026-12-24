@@ -5,25 +5,27 @@
 // Bild (bauwerke.js) und feste Formen (hier: fest()) sind getrennt: Gesimse, Rahmen und Dachränder sind nur Bild.
 // Gibt dieselbe Form zurück wie das Testgelände, dazu die Sammel-Punkte und die Höhe, unter der man zurückgesetzt wird.
 import * as T from 'drei';
-import { ankerFeld } from './strecke.js?v=v0.15';
-import { PALETTE } from './farben.js?v=v0.15';
-import { MOND, WELT, toon } from './stoffe.js?v=v0.15';
-import { vieleck, Feinheiten } from './baukasten.js?v=v0.15';
-import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.15';
-import { hafenBauen, HAFEN } from './windhafen.js?v=v0.15';
-import { klammBauen, KLAMM } from './klamm.js?v=v0.15';
-import { windeBauen } from './wind.js?v=v0.15';
-import { stroemeBauen } from './strom.js?v=v0.15';
-import { HANDY } from './geraet.js?v=v0.15';
-import { Bauwerke } from './bauwerke.js?v=v0.15';
-import { Lichter } from './lichter.js?v=v0.15';
-import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.15';
-import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.15';
-import { uhrBauen } from './uhr.js?v=v0.15';
+import { ankerFeld } from './strecke.js?v=v0.16';
+import { PALETTE } from './farben.js?v=v0.16';
+import { MOND, WELT, toon } from './stoffe.js?v=v0.16';
+import { vieleck, Feinheiten } from './baukasten.js?v=v0.16';
+import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.16';
+import { hafenBauen, HAFEN } from './windhafen.js?v=v0.16';
+import { klammBauen, KLAMM } from './klamm.js?v=v0.16';
+import { windeBauen } from './wind.js?v=v0.16';
+import { stroemeBauen } from './strom.js?v=v0.16';
+import { HANDY } from './geraet.js?v=v0.16';
+import { Bauwerke } from './bauwerke.js?v=v0.16';
+import { Lichter } from './lichter.js?v=v0.16';
+import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.16';
+import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.16';
+import { glockeBauen } from './glocke.js?v=v0.16';
+import { STADTLICHT } from './stadtlicht.js?v=v0.16';
+import { uhrBauen } from './uhr.js?v=v0.16';
 
 export const START = new T.Vector3(0, 30.05, 6);
 export const START_BLICK = 0;   // Blick nach -z, zum Glockenturm
-export const NAME = 'Glockenhof', UNTER = 'Finde die goldenen Splitter';
+export const NAME = 'Glockenhof', UNTER = 'Weck die Stadt: finde die goldenen Splitter';
 export const TIEFE = 9;          // darunter (Wolkenmeer): zurück zum letzten sicheren Punkt
 export const STAUB = PALETTE.wolke[0];
 
@@ -71,9 +73,7 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   fest(0, GZ, 12, 12, 72, 73.4);
   B.kiste(M.stein, 0, GZ, 11.6, 11.6, 72, 72.6, { ton: [0.57, 0.55, 0.54], ohne: '', fase: 0.1 }); B.kiste(M.stein, 0, GZ, 12.1, 12.1, 72.6, 73.4, { ton: [0.6, 0.58, 0.57], ohne: '', fase: 0.14 });
   // Glocke mit Joch und Klöppel, darunter warmes Licht: von weitem die hellste Stelle der Stadt
-  { const ring = vieleck(20, 1); B.turm(M.metall, 0, GZ, ring, [[2.75, 65.6], [2.62, 66.0], [2.1, 66.9], [1.75, 68.2], [1.6, 69.3], [1.2, 69.9], [0.35, 70.1]], { ton: [0.62, 0.5, 0.36] });
-    B.turm(M.metall, 0, GZ, ring, [[2.86, 65.5], [2.86, 65.8]], { ton: [0.7, 0.56, 0.4] }); B.turm(M.metall, 0, GZ, ring, [[1.84, 68.0], [1.8, 68.25]], { ton: [0.7, 0.56, 0.4] });
-    B.balken(M.holz, V(-4.6, 70.6, GZ), V(4.6, 70.6, GZ), 0.7, 0.8); B.balken(M.metall, V(0, 66, GZ), V(0, 64.9, GZ), 0.18); B.rund(M.metall, 0, GZ, 0.2, 0.42, 65.1, 64.6, { seiten: 8 }); }
+  const glocke = glockeBauen(gruppe, M, { x: 0, z: GZ });
   lichter.laterne(V(0, 64.2, GZ), 15, 3.4); lichter.schein(V(0, 67, GZ), 11, PALETTE.lampe[1], 0.32);
   // Spitze: Trommel mit leuchtenden Fenstern, Rippenhelm in Patina, Wetterfahne
   { const acht = vieleck(8, 1), o = { ton: [0.57, 0.55, 0.54] };
@@ -277,6 +277,10 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   lichter.bauen(gruppe);
   rauchBauen(gruppe, H.rauch);
   himmelsLaternen(gruppe);
+  // Finale: Laternen steigen überall zwischen den Häusern auf, sobald alle drei Viertel wach sind
+  const fest3 = himmelsLaternen(gruppe, { zahl: 260, innen: 8, aussen: 185, mitte: [26, -117], rundum: true, gross: 3, tempo: 2.2 });
+  fest3.visible = false; let festZiel = 0;
+  const finale = sofort => { fest3.visible = true; festZiel = 1; if (sofort) fest3.userData.kraft.value = 1; else glocke.laeuten(20); };
   const kuppel = himmelBauen(szene); wolkenmeerBauen(szene);
   if (grafik) {
     grafik.nachtLicht(MOND, { mitte: V(26, 40, -117), feld: [206, 162], zahlen: WELT.lampenZahl });
@@ -284,12 +288,12 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   }
 
   // je Bild: Kuppel mitnehmen, Zeit weiterstellen, nächste Laternen wählen
-  const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); feinheiten.bild(kamera, HANDY ? 60 : 95); hafen.bild(dt); klamm.bild(dt); };
+  const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); feinheiten.bild(kamera, HANDY ? 60 : 95); hafen.bild(dt); klamm.bild(dt); glocke.bild(dt); STADTLICHT.bild(dt); if (festZiel) { const k = fest3.userData.kraft; k.value += (festZiel - k.value) * Math.min(1, dt * 0.4); } };
   // Bezirke: Name, Zeile beim Betreten, welche Funde dazugehören (für Anzeige und Pause)
   const bezirke = [
-    { name: NAME, unter: UNTER, in: p => p.z > HAFEN.ab && !KLAMM.in(p), ab: 0, bis: stadtFunde, start: { p: START, blick: START_BLICK } },
-    { name: HAFEN.name, unter: HAFEN.unter, in: p => p.z <= HAFEN.ab && !KLAMM.in(p), ab: stadtFunde, bis: hafenFunde, start: HAFEN.start, zeichen: hafen.feuer, erwacht: ['Das Leuchtfeuer brennt', 'Der Windhafen ist wach'] },
-    { name: KLAMM.name, unter: KLAMM.unter, in: KLAMM.in, ab: hafenFunde, bis: sammel.length, start: KLAMM.start, zeichen: klamm.zeichen, erwacht: ['Das Windrad läuft', 'Die Sturmklamm ist wach'] },
+    { name: NAME, unter: UNTER, in: p => p.z > HAFEN.ab && !KLAMM.in(p), ab: 0, bis: stadtFunde, start: { p: START, blick: START_BLICK }, zeichen: glocke, schlaeft: 'Die große Glocke schläft', erwacht: ['Die große Glocke läutet', 'Der Glockenhof ist wach'] },
+    { name: HAFEN.name, unter: HAFEN.unter, in: p => p.z <= HAFEN.ab && !KLAMM.in(p), ab: stadtFunde, bis: hafenFunde, start: HAFEN.start, zeichen: hafen.feuer, schlaeft: 'Das Leuchtfeuer ist dunkel', erwacht: ['Das Leuchtfeuer brennt', 'Der Windhafen ist wach'] },
+    { name: KLAMM.name, unter: KLAMM.unter, in: KLAMM.in, ab: hafenFunde, bis: sammel.length, start: KLAMM.start, zeichen: klamm.zeichen, schlaeft: 'Das Windrad steht fast still', erwacht: ['Das Windrad läuft', 'Die Sturmklamm ist wach'] },
   ];
-  return { gruppe, plattformen, parkour: null, anker, laufwaende, schienen, sammel, sterne, winde, tuecher, stroeme, bezirke, bild };
+  return { gruppe, plattformen, parkour: null, anker, laufwaende, schienen, sammel, sterne, winde, tuecher, stroeme, bezirke, bild, finale };
 }
