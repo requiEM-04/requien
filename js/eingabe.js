@@ -4,7 +4,7 @@
 // spielt man mit freier Maus: der Zeiger ist versteckt, die Bewegung dreht die Kamera, am linken/rechten Rand dreht sie weiter,
 // Esc hält an.
 // Mit Fingern (geraet.js) gibt es nichts zu fangen: touch.js drückt dieselben Tasten und setzt die Achse des Sticks.
-import { TOUCH, IOS, EIGENES_FENSTER } from './geraet.js?v=v0.11';
+import { TOUCH, IOS, EIGENES_FENSTER } from './geraet.js?v=v0.12';
 
 export class Eingabe {
   constructor(canvas) {

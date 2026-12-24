@@ -2,7 +2,7 @@
 // Lagen: warme Fläche, Glockenspiel mit fester Melodie, Bass, gezupfte Achtel und Sechzehntel, weiche Trommeln, hohe Streicher.
 // Je schneller man unterwegs ist, desto mehr Lagen kommen dazu, immer am Taktanfang. Stehen, Menü und Laden: nur Fläche und Glocken.
 // In der Pause klingt es wie durch eine Tür. Eigener Schieber (ton_einstellung.js), unabhängig von den Effekt-Tönen.
-import { musikEingang } from './klang.js?v=v0.11';
+import { musikEingang } from './klang.js?v=v0.12';
 
 const BPM = 108, S16 = 60 / BPM / 4, TAKT = S16 * 16;
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);

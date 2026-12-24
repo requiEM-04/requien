@@ -6,7 +6,7 @@
 // - Gold: Töne aus der Tonart der Musik (d-Moll), jeder weitere Splitter in kurzer Folge klingt höher
 // - Eintauchen ins Wolkenmeer, ferne Turmglocke
 // Gleicher Ausgang wie alle Effekt-Töne (klang.js: Regler, Aus-Schalter, Begrenzer, Raumhall).
-import { ausgang } from './klang.js?v=v0.11';
+import { ausgang } from './klang.js?v=v0.12';
 
 let RAUSCH = null;
 const rauschen = ac => {
@@ -122,6 +122,12 @@ export class Bewegungston {
     toene.forEach((m, j) => ton(a, t + j * (alle ? 0.09 : 0.065), { f0: hz(m), att: 0.002, rel: alle ? 1.1 : 0.55, gain: 0.030, teile: [[1, 1, 1], [2.01, 0.4, 0.6], [3.98, 0.16, 0.3]], pan: (j % 2 ? 0.2 : -0.2) }));
     stoss(a, t, { typ: 'highpass', q: 0.7, f0: 6500, f1: 9000, att: 0.01, rel: 0.22, gain: 0.014 });
   }); }
+  // Sprungtuch: gespanntes Segel schlägt, dann federt es hell nach oben
+  tuch() { this.los((a, t) => { ton(a, t, { f0: 92, f1: 210, zug: 0.16, att: 0.003, rel: 0.26, gain: 0.15 }); stoss(a, t, { typ: 'lowpass', q: 0.9, f0: 1300, f1: 260, att: 0.002, rel: 0.12, gain: 0.13 }); stoss(a, t + 0.03, { q: 0.8, f0: 500, f1: 2600, att: 0.05, rel: 0.34, gain: 0.09 }); }); }
+  // Aufwind: ein langer Zug nach oben
+  aufwind() { this.los((a, t) => { stoss(a, t, { q: 0.9, f0: 260, f1: 1500, att: 0.18, rel: 0.75, gain: 0.13 }); stoss(a, t + 0.1, { q: 3, f0: 900, f1: 2300, att: 0.2, rel: 0.6, gain: 0.03 }); }); }
+  // Sternlicht: offener Akkord, der in die Höhe steigt
+  stern(alle = false) { this.los((a, t) => { const m = alle ? [62, 69, 74, 77, 81, 86, 89, 93, 98] : [69, 74, 81, 86, 93]; m.forEach((n, i) => ton(a, t + i * 0.13, { f0: hz(n), att: 0.01, rel: 1.9, gain: 0.026, teile: [[1, 1, 1], [2, 0.3, 0.7], [3.01, 0.14, 0.4]], pan: (i % 2 ? 0.3 : -0.3) })); stoss(a, t + 0.2, { typ: 'highpass', q: 0.7, f0: 4000, f1: 9000, att: 0.4, rel: 1, gain: 0.012 }); }); }
   aufsetzen() { this.los((a, t) => { ton(a, t, { f0: 760, att: 0.001, rel: 0.26, gain: 0.035, teile: [[1, 1, 1], [2.76, 0.6, 0.6], [5.4, 0.25, 0.3]] }); stoss(a, t, { q: 3, f0: 2600, f1: 1600, att: 0.001, rel: 0.08, gain: 0.07 }); ton(a, t, { f0: 160, f1: 70, rel: 0.1, gain: 0.11 }); }); }
   // Landung: fall m/s bestimmt Gewicht, Tiefe und Nachrieseln
   landung(fall) { if (fall < 3) return; this.los((a, t) => {

@@ -131,7 +131,7 @@ export class Kapsel {
   untergrund() {
     const p = this.koerper.translation();
     const h = this.welt.castRayAndGetNormal(new R.Ray({ x: p.x, y: p.y - this.halb, z: p.z }, { x: 0, y: -1, z: 0 }), this.radius * 2.8, true, undefined, OHNE_GEGNER, this.collider);
-    if (!h) return null;
+    if (!h || h.normal.y === 0) return null;   // Strahl beginnt in einem Körper: keine Normale (gab früher NaN im Tempo)
     return { t: h.timeOfImpact ?? h.time_of_impact ?? h.toi, n: h.normal };
   }
 
@@ -216,8 +216,8 @@ export class Kapsel {
 
 // Fahrende Plattform: kinematischer Quader, pendelt zwischen a und b (Dauer einer Strecke in s, kurze Pause an den Enden)
 export class Plattform {
-  constructor(welt, a, b, halb, dauer = 4) {
-    this.a = a; this.b = b; this.dauer = dauer; this.t = 0; this.halb = halb;
+  constructor(welt, a, b, halb, dauer = 4, pause = 1) {
+    this.a = a; this.b = b; this.dauer = dauer; this.pause = pause; this.t = 0; this.halb = halb;
     this.koerper = welt.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(a.x, a.y, a.z));
     this.collider = welt.createCollider(R.ColliderDesc.cuboid(halb.x, halb.y, halb.z).setFriction(1), this.koerper);
     this.p = { x: a.x, y: a.y, z: a.z };
@@ -225,9 +225,9 @@ export class Plattform {
   }
   bild(dt) {
     this.t += dt;
-    const zyklus = this.dauer * 2 + 2, u = this.t % zyklus;
+    const P = this.pause, zyklus = (this.dauer + P) * 2, u = this.t % zyklus;
     let s;
-    if (u < 1) s = 0; else if (u < 1 + this.dauer) s = (u - 1) / this.dauer; else if (u < 2 + this.dauer) s = 1; else s = 1 - (u - 2 - this.dauer) / this.dauer;
+    if (u < P) s = 0; else if (u < P + this.dauer) s = (u - P) / this.dauer; else if (u < P * 2 + this.dauer) s = 1; else s = 1 - (u - P * 2 - this.dauer) / this.dauer;
     s = s * s * (3 - 2 * s);
     const n = { x: this.a.x + (this.b.x - this.a.x) * s, y: this.a.y + (this.b.y - this.a.y) * s, z: this.a.z + (this.b.z - this.a.z) * s };
     this.delta = { x: n.x - this.p.x, y: n.y - this.p.y, z: n.z - this.p.z };

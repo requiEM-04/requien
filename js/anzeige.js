@@ -1,9 +1,9 @@
 // Anzeige im Spiel (v0.10): Tempo als Reihe schräger Felder, zwei Rauten für Doppelsprung und Luft-Dash, Punkt in der Bildmitte,
 // große Ortszeile beim Start und Hinweise mit Tasten, die genau dann kommen, wenn man sie braucht, und nach dem Benutzen nie wieder.
 // Ersetzt die lange Tastenliste oben rechts. Alles liest nur aus der Steuerung und schreibt nur geänderte Werte ins Bild.
-import { W } from './werte.js?v=v0.11';
-import { ZEICHEN } from './touch.js?v=v0.11';
-import { TOUCH } from './geraet.js?v=v0.11';
+import { W } from './werte.js?v=v0.12';
+import { ZEICHEN } from './touch.js?v=v0.12';
+import { TOUCH } from './geraet.js?v=v0.12';
 
 const FELDER = 18, MERK = 'vaultline.gelernt';
 const taste = t => `<kbd>${t}</kbd>`, knopf = k => `<i class="zeichen-knopf">${ZEICHEN[k]}</i>`;
@@ -18,6 +18,8 @@ const HINWEISE = [
   { id: 'haken', zeig: 'haken', touch: knopf('haken') + ' halten: am orangen Ring schwingen', text: taste('E') + ' oder ' + taste('rechte Maus') + ' halten: am orangen Ring schwingen', wann: z => z.ziel, da: z => z.haken, dauer: 0.5, vor: true },
   { id: 'los', text: 'Loslassen, wenn es wieder aufwärts geht', wann: z => z.haken, da: z => z.perfekt, dauer: 0, vor: true },
   { id: 'wand', touch: 'Schräg an die Wand mit den orangen Winkeln springen und darauf zu lenken', text: 'Schräg an die Wand mit den orangen Winkeln springen und ' + taste('W') + ' halten', wann: z => z.nahWand, da: z => z.wand, dauer: 0.3, vor: true },
+  { id: 'wind', text: 'Lauf in den blauen Wind, er trägt dich hinauf', wann: z => z.nahWind, da: z => z.wind, dauer: 0.3, vor: true },
+  { id: 'tuch', text: 'Spring auf das Segeltuch, es federt. Springen halten: noch höher', wann: z => z.nahTuch, da: z => z.ereignis === 'tuch', dauer: 0, vor: true },
   { id: 'schiene', text: 'Auf die orange Schiene springen', wann: z => z.nahSchiene, da: z => z.gleiten, dauer: 0.3, vor: true },
 ];
 
@@ -29,7 +31,7 @@ export class Anzeige {
     const reihe = $('#tempo .felder'); reihe.innerHTML = '<i></i>'.repeat(FELDER); this.felder = [...reihe.children];
     this.v = 0; this.best = 0; this.voll = -1; this.text = ''; this.stillT = 0; this.zustand = {};
     let g = []; try { g = JSON.parse(localStorage.getItem(MERK) || '[]'); } catch (e) { /* ohne Speicher */ }
-    this.gelernt = new Set(Array.isArray(g) ? g : []); this.offen = null; this.daT = 0; this.zeigT = 0; this.pause = 1.5; this.nahT = 0; this.wahr = { nahWand: false, nahSchiene: false };
+    this.gelernt = new Set(Array.isArray(g) ? g : []); this.offen = null; this.daT = 0; this.zeigT = 0; this.pause = 1.5; this.nahT = 0; this.wahr = { nahWand: false, nahSchiene: false, nahWind: false, nahTuch: false };
   }
   // Ortszeile: großer Name mit Zeile darunter, blendet nach gut 3 s wieder aus
   ort(name, unter = '') { const o = this.el.ort; o.querySelector('b').textContent = name; o.querySelector('span').textContent = unter; o.classList.remove('da'); void o.offsetWidth; o.classList.add('da'); }
@@ -52,11 +54,13 @@ export class Anzeige {
   hinweise(dt, vh, gefangen) {
     const el = this.el.hinweis;
     if (this.gelernt.size >= HINWEISE.length && !this.offen) { if (!el.hidden) { el.hidden = true; delete document.body.dataset.zeig; } return; }
-    const S = this.S, z = { vh, boden: S.amBoden, slide: !!S.slide, haken: !!S.haken, wand: !!S.wand, gleiten: !!S.gleiten, ereignis: S.ereignis, perfekt: S.perfekt && !S.haken, ziel: !!this.haken.ziel, ...this.wahr };
+    const S = this.S, z = { vh, boden: S.amBoden, slide: !!S.slide, haken: !!S.haken, wand: !!S.wand, gleiten: !!S.gleiten, wind: !!S.wind, ereignis: S.ereignis, perfekt: S.perfekt && !S.haken, ziel: !!this.haken.ziel, ...this.wahr };
     // Nähe zu Lauf-Wand und Schiene nur viermal je Sekunde prüfen
     if ((this.nahT -= dt) <= 0) {
       this.nahT = 0.25; const f = S.fuss, q = this._q ||= f.clone();
       this.wahr.nahSchiene = this.schienen.some(s => { const p = s.naechster(f, q); return p.dh < 7 && Math.abs(f.y - p.p.y) < 5; });
+      this.wahr.nahWind = S.winde.some(w => Math.hypot(w.x - f.x, w.z - f.z) < 9 && f.y > w.y0 - 2 && f.y < w.y0 + 6);
+      this.wahr.nahTuch = S.tuecher.some(t => t.b && Math.hypot(t.x - f.x, t.z - f.z) < 10 && Math.abs(t.y - f.y) < 5);
       this.wahr.nahWand = this.laufwaende.some(w => w.traegt?.(f, 7, 2));
     }
     for (const h of HINWEISE) if (!this.gelernt.has(h.id) && h.da(z)) {

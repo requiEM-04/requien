@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Vaultline">
-  <link rel="stylesheet" href="css/stil.css?v=v0.11">
-  <link rel="stylesheet" href="css/menue.css?v=v0.11">
+  <link rel="stylesheet" href="css/stil.css?v=v0.12">
+  <link rel="stylesheet" href="css/menue.css?v=v0.12">
   <script type="importmap">
     { "imports": {
       "drei": "./vendor/gpu/drei-gpu.js?v=r187",
@@ -27,7 +27,7 @@
 
   <!-- Hauptmenü: liegt über allem, bis „Spielen“ das Spiel lädt -->
   <div id="hauptmenue" hidden>
-    <div class="marke"><svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path class="bahn" d="M6 30 Q32 64 58 30"/><path class="v" d="M10 12h11l11 30 11-30h11L38 56H26z"/><circle class="ring" cx="32" cy="9" r="5"/><path class="seil" d="M32 14v12"/></svg><h1>Vaultline</h1><p class="unter">Glockenhof bei Nacht</p></div>
+    <div class="marke"><svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path class="bahn" d="M6 30 Q32 64 58 30"/><path class="v" d="M10 12h11l11 30 11-30h11L38 56H26z"/><circle class="ring" cx="32" cy="9" r="5"/><path class="seil" d="M32 14v12"/></svg><h1>Vaultline</h1><p class="unter">Glockenhof und Windhafen</p></div>
     <nav class="menue" aria-label="Hauptmenü">
       <button class="punkt haupt" data-spiel=""><span class="raute l"></span>Spielen<span class="raute r"></span></button>
       <div class="trenner"></div>
@@ -40,7 +40,7 @@
       <div data-einstellungs-zeilen></div>
       <button class="zurueck">Zurück</button>
     </div>
-    <div class="fuss"><p class="vollbild-tipp">Ganzer Bildschirm: Teilen, dann „Zum Home-Bildschirm“</p>Vaultline · v0.11 · Prototyp</div>
+    <div class="fuss"><p class="vollbild-tipp">Ganzer Bildschirm: Teilen, dann „Zum Home-Bildschirm“</p>Vaultline · v0.12 · Prototyp</div>
   </div>
 
   <canvas id="welt" aria-label="Spielwelt"></canvas>
@@ -70,7 +70,7 @@
       </div>
     </div>
     <div class="tipp" id="ladeTipp" aria-live="off"></div>
-    <div class="fuss">Vaultline · v0.11 · Prototyp</div>
+    <div class="fuss">Vaultline · v0.12 · Prototyp</div>
   </div>
 
   <!-- Pause: gleiche Bausteine wie das Hauptmenü -->
@@ -80,6 +80,7 @@
       <nav class="menue" aria-label="Pause">
         <button id="los" class="punkt haupt"><span class="raute l"></span><em>Weiter</em><span class="raute r"></span></button>
         <div class="trenner"></div>
+        <button class="punkt" data-reiter="funde" hidden><span class="raute l"></span>Funde<span class="raute r"></span></button>
         <button class="punkt" data-reiter="einstellungen"><span class="raute l"></span>Einstellungen<span class="raute r"></span></button>
         <button class="punkt" data-reiter="steuerung"><span class="raute l"></span>Steuerung<span class="raute r"></span></button>
         <button id="zumStart" class="punkt nur-touch"><span class="raute l"></span>Zum Start<span class="raute r"></span></button>
@@ -91,6 +92,10 @@
         <h2>Einstellungen</h2>
         <div data-einstellungs-zeilen></div>
         <p class="klein" id="technik"></p>
+      </section>
+      <section data-reiter-inhalt="funde" hidden>
+        <h2>Funde</h2>
+        <div id="funde"></div>
       </section>
       <section data-reiter-inhalt="steuerung" hidden>
         <h2>Steuerung</h2>
@@ -113,7 +118,7 @@
           <dt data-zeichen="haken"></dt><dd>Wurfhaken (halten), loslassen nimmt den Schwung mit</dd>
           <dt data-zeichen="slide,dash"></dt><dd>Am Boden Slide, in der Luft Dash. Gehalten: Slide gleich beim Landen</dd>
         </dl>
-        <p class="klein farben"><i class="o"></i>Orange trägt dich: Anker, Schienen, Lauf-Wände <i class="g"></i>Gold zum Sammeln</p>
+        <p class="klein farben"><i class="o"></i>Orange trägt dich: Anker, Schienen, Lauf-Wände <i class="g"></i>Gold zum Sammeln <i class="w"></i>Blauer Wind hebt dich</p>
       </section>
     </div>
   </div>
@@ -128,7 +133,7 @@
   <!-- Handy hochkant: die Türme brauchen Breite -->
   <div id="drehen" class="tafel"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 10h20v44H22zM29 48h6"/></svg><b>Dreh dein Handy quer</b><p>Dreht sich nichts? Schalte im Kontrollzentrum die Ausrichtungssperre aus.</p></div>
 
-  <script type="module" src="js/einstieg.js?v=v0.11"></script>
-  <script type="module" src="js/ui_pause.js?v=v0.11"></script>
+  <script type="module" src="js/einstieg.js?v=v0.12"></script>
+  <script type="module" src="js/ui_pause.js?v=v0.12"></script>
 </body>
 </html>

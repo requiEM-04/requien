@@ -6,11 +6,12 @@
 //   verwäscht keine Posen.
 // - Boden: Gehen, Laufen, Rennen, Vollsprint teilen sich einen Schritt-Takt; jeder Clip kennt sein Tempo (extras.tempo), die
 //   Füße rutschen dadurch nicht. Luft: die Haltung hängt an der senkrechten Geschwindigkeit, nicht an der Zeit.
-// - Danach: Füße am Hang (Zwei-Knochen-IK), Einfedern bei der Landung, Kopf schaut mit, zuletzt der Schal (tuch.js).
+// - Danach: Füße am Hang (Zwei-Knochen-IK), Einfedern bei der Landung, Blick, Augen und Haare (kopf.js), zuletzt der Schal (tuch.js).
 // - Kein Salto (Wunsch Colini 15.12.), keine Seitenneigung in Kurven.
 import * as T from 'drei';
-import { freieStrecke } from './physik.js?v=v0.11';
-import { Tuch } from './tuch.js?v=v0.11';
+import { freieStrecke } from './physik.js?v=v0.12';
+import { Tuch } from './tuch.js?v=v0.12';
+import { Kopf } from './kopf.js?v=v0.12';
 
 const DATEI = new URL('../modelle/figur/laeufer.glb', import.meta.url).href;
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -89,7 +90,7 @@ export class Figur {
     this.neiger = new T.Group();       // Neigung: Seil, Schiene, Hang, Beschleunigung
     this.huelle.add(this.neiger); this.neiger.add(innen);
     this.namen = []; this.knochen = []; const index = this.index = new Map();
-    innen.traverse(o => { if (o.isBone && !o.name.startsWith('Tuch')) { index.set(o.name, this.knochen.length); this.namen.push(o.name); this.knochen.push(o); } });
+    innen.traverse(o => { if (o.isBone && !/^(Tuch|Haar|Auge|Iris)/.test(o.name)) { index.set(o.name, this.knochen.length); this.namen.push(o.name); this.knochen.push(o); } });
     this.stoffe(stoff, umriss);
     innen.updateMatrixWorld(true);
     this.skala = KOPF_HOEHE * groesse / Math.max(0.1, innen.getObjectByName('Head').getWorldPosition(new T.Vector3()).y);
@@ -111,7 +112,7 @@ export class Figur {
     this.ruck = 0;                     // kurzes Vorkippen, setzt start.js
     this.tritt = false;                // true in dem Bild, in dem ein Fuß aufsetzt (für Schritt-Töne)
     this.drehStand = { winkel: 0, w: 0, ruhe: 0, letzter: null, wirk: 0 };
-    this.kopf = innen.getObjectByName('Head'); this.schau = { gier: 0, nick: 0, w: 0 };
+    this.kopf = innen.getObjectByName('Head'); this.blickKopf = new Kopf(innen, this.huelle);
     this.beine = ['L', 'R'].map(s => ({ ober: this.k('UpperLeg' + s), unter: this.k('LowerLeg' + s), fuss: this.k('Foot' + s), versatz: 0, kipp: 0 }));
     this.ikW = 0;
     this.tuch = new Tuch(innen);
@@ -168,7 +169,7 @@ export class Figur {
   kopfZeigen(an) { this.kopf.scale.setScalar(an ? 1 : 0.001); for (const o of this.netze) if (o.name.startsWith('Gesicht') || o.userData.rolle === 'tuch') o.visible = an; if (this.umriss) this.umriss.visible = an; }
   auge(v) { this.kopf.getWorldPosition(v); v.y += 0.09 * this.skala; return v; }
   // Nach einem Versetzen (zurück zum Start): Haltung und Schal ohne Nachlauf
-  zuruecksetzen() { this.erstes = true; this.tuch.zuruecksetzen(); this.delle = this.delleV = 0; this.einmal = null; }
+  zuruecksetzen() { this.erstes = true; this.tuch.zuruecksetzen(); this.blickKopf.zuruecksetzen(); this.delle = this.delleV = 0; this.einmal = null; }
 
   // ---------- Drehen im Stand ----------
   // Gier des Beckens über die Zeit des Dreh-Clips, ab der Stand-Haltung gemessen (0 … 90°)
@@ -280,7 +281,7 @@ export class Figur {
 
     this.neigen(dt, { v, haken, griff, tempo });
     this.federn(dt);
-    this.kopfDrehen(dt, schau);
+    this.blickKopf.bild(dt, { schau, zustand: this.zustand, einmal: this.einmal, v, vy: this.vy, haken, wand, delle: this.delle, schlag: ereignis === 'landung' ? fall : 0 });
     this.fuesse(dt, grund);
     this.tuch.bild(dt, { boden: grund && (this.zustand === 'boden' || this.zustand === 'slide') ? grund.fuss.y : null });
     this.erstes = false;
@@ -416,20 +417,6 @@ export class Figur {
     this.delle = klemm(this.delle, 0, 0.24);
     if (this.delle > 0.002 && this.zustand === 'boden') { this._q.setFromAxisAngle(QUER, this.delle * 0.9); for (const b of ['Spine1', 'Spine2']) this.k(b).quaternion.multiply(this._q); this._q.setFromAxisAngle(QUER, -this.delle * 1.5); this.k('Neck').quaternion.multiply(this._q); }
   }
-  // Kopf folgt dem Blick (Kamera), Hals und Kopf teilen sich den Weg
-  kopfDrehen(dt, schau) {
-    const s = this.schau, an = schau && (this.zustand === 'boden' ? !this.einmal || this.einmal.art === 'landung' : this.zustand !== 'kante' && !(this.zustand === 'luft' && this.einmal)) ? 1 : 0;
-    const a = 1 - Math.exp(-dt * 7), g = schau ? winkel(schau.gier) : 0, hinten = 1 - weich(Math.abs(g), 1.75, 2.5);   // Blick nach hinten: Kopf nach vorn lassen
-    s.w += (an - s.w) * a; s.gier += ((schau ? klemm(g, -1.1, 1.1) * hinten : 0) - s.gier) * a; s.nick += ((schau ? klemm(schau.nick, -0.5, 0.45) * hinten : 0) - s.nick) * a;
-    if (s.w < 0.01 || Math.abs(s.gier) + Math.abs(s.nick) < 0.004) return;
-    this.innen.updateMatrixWorld(true); const fig = this.huelle.getWorldQuaternion(this._q3);
-    for (const [n, t] of [['Neck', 0.4], ['Head', 0.6]]) {
-      const b = this.k(n), welt = b.parent.getWorldQuaternion(this._q2).invert().multiply(fig);      // Figurachsen im Rahmen des Elternknochens
-      const d = this._q.setFromEuler(this._e.set(s.nick * t * s.w, s.gier * t * s.w, 0));
-      b.quaternion.premultiply(this._qz.copy(welt).invert()).premultiply(d).premultiply(welt); b.updateMatrixWorld(true);
-    }
-  }
-
   // ---------- Füße ----------
   // Boden unter jedem Fuß abtasten: Körper um den tieferen Fuß absenken, höheren Fuß anheben, Sohle an die Schräge legen.
   // Das Einfedern läuft über dieselbe IK: Becken sinkt, Füße bleiben stehen.

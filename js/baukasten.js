@@ -7,13 +7,22 @@ import * as T from 'drei';
 export const NEUTRAL = [0.5, 0.5, 0.5];
 const _a = new T.Vector3(), _b = new T.Vector3(), _n = new T.Vector3(), _v = new T.Vector3();
 
+// Wachsender Puffer: gleich im Zielformat statt als Zahlenliste, die im Speicher das Vielfache kostet (iPhone)
+class Puffer {
+  constructor(Art) { this.Art = Art; this.a = new Art(4096); this.length = 0; }
+  platz(n) { if (this.length + n > this.a.length) { const b = new this.Art(Math.max(this.a.length * 2, this.length + n)); b.set(this.a); this.a = b; } }
+  fertig() { return this.a.slice(0, this.length); }
+}
+const byte = x => Math.max(0, Math.min(255, x * 255));
+
 export class Bau {
-  constructor({ feld = 72 } = {}) { this.feld = feld; this.sammlung = new Map(); this.zahl = 0; }
+  // fein = true: was jetzt dazukommt, ist kleiner Schmuck in eigenen, kleineren Netzen, die aus der Ferne ausgeblendet werden
+  constructor({ feld = 72 } = {}) { this.feld = feld; this.sammlung = new Map(); this.zahl = 0; this.fein = false; }
 
   _ziel(stoff, x, z) {
-    const k = stoff.id + '|' + Math.floor(x / this.feld) + '|' + Math.floor(z / this.feld);
+    const f = this.fein ? this.feld * 0.6 : this.feld, k = (this.fein ? 'f' : '') + stoff.id + '|' + Math.floor(x / f) + '|' + Math.floor(z / f);
     let s = this.sammlung.get(k);
-    if (!s) this.sammlung.set(k, s = { stoff, pos: [], nor: [], ton: [] });
+    if (!s) this.sammlung.set(k, s = { stoff, fein: this.fein, pos: new Puffer(Float32Array), nor: new Puffer(Int8Array), ton: new Puffer(Uint8Array) });
     return s;
   }
   // ebenes Vieleck (gegen den Uhrzeigersinn von außen gesehen), p = Liste von [x, y, z]
@@ -26,10 +35,15 @@ export class Bau {
     const l = Math.hypot(nx, ny, nz); if (l < 1e-7) return;
     nx /= l; ny /= l; nz /= l;
     const s = this._ziel(stoff, this.anker ? this.anker[0] : o[0], this.anker ? this.anker[1] : o[2]);
+    const n = (q.length - 2) * 3, P = s.pos, N = s.nor, C = s.ton, r = byte(ton[0]), g = byte(ton[1]), bl = byte(ton[2]), kk = byte(kante);
+    P.platz(n * 3); N.platz(n * 4); C.platz(n * 4);
     for (let i = 1; i < q.length - 1; i++) {
-      const a = q[i], b = q[i + 1];
-      s.pos.push(o[0], o[1], o[2], a[0], a[1], a[2], b[0], b[1], b[2]);
-      for (let k = 0; k < 3; k++) { s.nor.push(nx, ny, nz); s.ton.push(ton[0], ton[1], ton[2], kante); }
+      for (const e of [o, q[i], q[i + 1]]) {
+        const pa = P.a, na = N.a, ca = C.a;
+        pa[P.length++] = e[0]; pa[P.length++] = e[1]; pa[P.length++] = e[2];
+        na[N.length++] = nx * 127; na[N.length++] = ny * 127; na[N.length++] = nz * 127; na[N.length++] = 0;
+        ca[C.length++] = r; ca[C.length++] = g; ca[C.length++] = bl; ca[C.length++] = kk;
+      }
       this.zahl++;
     }
   }
@@ -120,21 +134,29 @@ export class Bau {
   // Netze anlegen. je Feld und Stoff eins; schatten = wirft Schatten in die Weltkarte (Schicht 1)
   backen(gruppe, { schatten = () => true } = {}) {
     const netze = [];
-    for (const s of this.sammlung.values()) {
+    for (const [schluessel, s] of this.sammlung) {
       const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.BufferAttribute(new Float32Array(s.pos), 3));
-      const n = new Int8Array(s.nor.length / 3 * 4); for (let i = 0, k = 0; i < s.nor.length; i += 3, k += 4) { n[k] = s.nor[i] * 127; n[k + 1] = s.nor[i + 1] * 127; n[k + 2] = s.nor[i + 2] * 127; }
-      g.setAttribute('normal', new T.BufferAttribute(n, 4, true));
-      const t = new Uint8Array(s.ton.length); for (let i = 0; i < t.length; i++) t[i] = Math.max(0, Math.min(255, s.ton[i] * 255));
-      g.setAttribute('ton', new T.BufferAttribute(t, 4, true));
+      g.setAttribute('position', new T.BufferAttribute(s.pos.fertig(), 3));
+      g.setAttribute('normal', new T.BufferAttribute(s.nor.fertig(), 4, true));
+      g.setAttribute('ton', new T.BufferAttribute(s.ton.fertig(), 4, true));
+      this.sammlung.delete(schluessel);   // Arbeitspuffer gleich freigeben
       g.computeBoundingSphere();
       const m = new T.Mesh(g, s.stoff);
       m.castShadow = schatten(s.stoff); m.receiveShadow = true; m.matrixAutoUpdate = false;
       m.layers.enable(1);
+      m.userData.fein = s.fein;
       gruppe.add(m); netze.push(m);
     }
-    this.sammlung.clear();
     return netze;
+  }
+}
+
+// Kleinen Schmuck weit weg ausblenden (weit = Abstand in m zwischen Kamera und Rand des Netzes)
+export class Feinheiten {
+  constructor(netze) { this.netze = netze.filter(n => n.userData.fein); this.takt = 0; }
+  bild(kamera, weit) {
+    if (this.takt++ % 8) return;
+    for (const n of this.netze) { const k = n.geometry.boundingSphere; n.visible = k.center.distanceTo(kamera.position) - k.radius < weit; }
   }
 }
 

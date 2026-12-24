@@ -3,8 +3,8 @@
 // letzte Stück zur Figur. Zähler oben links, Fortschritt bleibt im Browser gespeichert (vaultline.sammel.<karte>).
 // Alle Splitter sind zusammen zwei Zeichenaufrufe (v0.10, vorher über 200).
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.11';
-import { WELT } from './stoffe.js?v=v0.11';
+import { PALETTE } from './farben.js?v=v0.12';
+import { WELT } from './stoffe.js?v=v0.12';
 
 const RADIUS = 2.0;     // Abstand Brustmitte → Splitter, ab dem er eingesammelt wird
 const FLUG = 0.16;      // s: so lange fliegt er zur Figur
@@ -34,7 +34,7 @@ export class Sammeln {
     try { gefunden = JSON.parse(localStorage.getItem(this.schluessel) || '[]'); } catch (e) { /* ohne Speicher */ }
     this.gefunden = new Set(Array.isArray(gefunden) ? gefunden.filter(i => Number.isInteger(i) && i >= 0 && i < punkte.length) : []);
     this.kette = 0; this.ketteT = 9; this.neu = -1; this.neuP = new T.Vector3(); this.ruhig = uniform(1);
-    this.fluege = [];
+    this.fluege = []; this.bereich = [0, punkte.length];   // welcher Teil gerade angezeigt wird (Bezirk)
 
     const n = punkte.length, lage = this.lage = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); lage.setUsage(T.DynamicDrawUsage);
     punkte.forEach((p, i) => lage.setXYZW(i, p.x, p.y, p.z, this.gefunden.has(i) ? 0 : 1));
@@ -76,9 +76,12 @@ export class Sammeln {
     this.anzeigen();
   }
   get anzahl() { return this.gefunden.size; }
+  // Funde im Bereich [von, bis)
+  zahl([von, bis] = this.bereich) { let n = 0; for (const i of this.gefunden) if (i >= von && i < bis) n++; return n; }
+  zeigeBereich(b) { this.bereich = b; this.anzeigen(); }
   anzeigen() {
     if (!this.anzeige) return;
-    const n = this.gefunden.size, alle = this.punkte.length;
+    const n = this.zahl(), alle = this.bereich[1] - this.bereich[0];
     this.anzeige.querySelector('b').textContent = n;
     this.anzeige.querySelector('span').textContent = '/ ' + alle;
     this.anzeige.style.setProperty('--anteil', (n / alle * 100).toFixed(1) + '%');

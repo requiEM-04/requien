@@ -2,9 +2,9 @@
 // Nur Bild; die festen Formen (Physik) legt die Karte an, damit Wege und Sprungweiten unabhängig vom Schmuck bleiben.
 // Vorsprünge an Wänden bleiben unter 0,3 m (Kapselradius), so streift die Figur nirgends sichtbar durch Mauerwerk.
 import * as T from 'drei';
-import { Bau, NEUTRAL, rechteck, vieleck } from './baukasten.js?v=v0.11';
-import { toon, glut, fensterStoff, ferneStoff } from './stoffe.js?v=v0.11';
-import { PALETTE } from './farben.js?v=v0.11';
+import { Bau, NEUTRAL, rechteck, vieleck } from './baukasten.js?v=v0.12';
+import { toon, glut, fensterStoff, ferneStoff } from './stoffe.js?v=v0.12';
+import { PALETTE } from './farben.js?v=v0.12';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const mal = (t, f) => t.map(v => v * f);
@@ -30,6 +30,7 @@ export class Bauwerke {
     q(stoff, 0, -h / 2 - 0.08, 0.1, w / 2 + 0.2, 0.08, 0.12, { ton: hell, fase: 0.03 });          // Sohlbank
     if (an && !einfach) q(this.M.warm, 0, -h / 2 + 0.012, 0.08, w / 2, 0.012, 0.09, { ohne: '-z-y' });    // Lichtschein auf der Bank
     if (einfach) return;
+    const feinWar = B.fein; B.fein = true;
     q(stoff, -w / 2 - 0.07, 0, 0.06, 0.08, h / 2, 0.07); q(stoff, w / 2 + 0.07, 0, 0.06, 0.08, h / 2, 0.07);
     if (art === 'bogen') {
       // Zwickel über dem Rundbogen und Bogensteine
@@ -54,6 +55,7 @@ export class Bauwerke {
       q(this.M.eisen, 0, -h / 2 + 0.8, 1.0, w / 2 + 0.43, 0.03, 0.035, { ohne: '' });
       for (const s of [-1, 1]) q(this.M.eisen, s * (w / 2 + 0.41), -h / 2 + 0.8, 0.5, 0.03, 0.03, 0.5, { ohne: '' });
     }
+    B.fein = feinWar;
   }
 
   // ---------- Haus ----------
@@ -74,14 +76,17 @@ export class Bauwerke {
       const ohne = frei.some(f => f[0] === nx && f[1] === nz), dreh = Math.atan2(nx, nz);
       const P = (u, y, d) => [x + nx * (tief / 2 + d) + nz * u, y, z + nz * (tief / 2 + d) - nx * u];
       const teil = (s, u, y0, y1, br, d, k = {}) => { const [px, , pz] = P(u, 0, d / 2 - 0.02); B.kiste(s, px, pz, br, d + 0.04, y0, y1, { dreh, fase: 0.03, ton, ohne: '-z', ...k }); };
+      B.fein = true;
       // Kragsteine unter der Dachplatte
       const nk = Math.max(2, Math.round((len - 0.8) / 1.25));
       for (let i = 0; i <= nk; i++) teil(stein, (i / nk - 0.5) * (len - 1.2), top - 1.12, top - 0.5, 0.34, 0.2, { ton: hell, ohne: '-z+y' });
       if (!ohne) {
         // Ecksteine (abwechselnd lang und kurz) und Lisenen
         if (!o.schlicht) for (let y = top - 2.6, i = 0; y > Math.max(unten, -4); y -= 1.0, i++) for (const s of [-1, 1]) teil(stein, s * (len / 2 - (i % 2 ? 0.62 : 0.46) - kappe * 0.9), y - 0.9, y, i % 2 ? 0.95 : 0.62, 0.055, { ton: i % 2 ? hell : ton, fase: 0.02 });
+        B.fein = false;
         for (let y = top - reihe * 2 - 1.5; y > Math.max(unten, 0); y -= reihe * 3) teil(stein, 0, y - 0.15, y + 0.15, len - kappe * 2, 0.13, { ton: hell });
       }
+      B.fein = false;
       const n = Math.max(1, Math.floor((len - 2.2) / abstand));
       const balkonSpalte = !ohne && r() < 0.3 ? Math.floor(r() * n) : -1;
       if (lisenen && !ohne && n > 1) for (let i = 1; i < n; i++) teil(stein, (i / n - 0.5) * (len - 2.0), Math.max(unten, -6), top - 1.95, 0.42, 0.12, { ton: dunkel });
@@ -91,7 +96,7 @@ export class Bauwerke {
         this.fenster(px, y, pz, nx, nz, fw, fh, { art, stoff: stein, ton, laden, einfach: y < 4, balkon });
       }
       // Fallrohr an einer Kante
-      if (!ohne && r() < 0.5) { const u = (r() < 0.5 ? -1 : 1) * (len / 2 - 1.35), [px, , pz] = P(u, 0, 0.14); B.rohr(M.eisen, [V(px, top - 1.95, pz), V(px, Math.max(unten, -8), pz)], 0.085, { seiten: 6 }); for (let y = top - 4; y > 0; y -= 5) teil(M.eisen, u, y - 0.08, y + 0.08, 0.3, 0.2); }
+      if (!ohne && r() < 0.5) { B.fein = true; const u = (r() < 0.5 ? -1 : 1) * (len / 2 - 1.35), [px, , pz] = P(u, 0, 0.14); B.rohr(M.eisen, [V(px, top - 1.95, pz), V(px, Math.max(unten, -8), pz)], 0.085, { seiten: 6 }); for (let y = top - 4; y > 0; y -= 5) teil(M.eisen, u, y - 0.08, y + 0.08, 0.3, 0.2); B.fein = false; }
     }
     if (o.rand !== false) this.dachrand(x, z, b, t, top, stein, hell);
     if (o.dach) this.dach(x, z, b, t, top, o.dach, M[o.dachStoff || 'dach'], o);
@@ -265,7 +270,7 @@ export class Bauwerke {
         // Kennzahl des Hauses steckt im a-Kanal (Fenster-Zufall)
         const ziel = B._ziel(mat, 0, 0), ab = ziel.ton.length;
         B.anker = [0, 0]; B.turm(mat, x, z, g, [[1, y], [0.985, y + hh]], { ton, dreh });
-        for (let k = ab + 3; k < ziel.ton.length; k += 4) ziel.ton[k] = id;
+        for (let k = ab + 3; k < ziel.ton.length; k += 4) ziel.ton.a[k] = id * 255;
         if (fein) B.turm(D[0], x, z, rechteck(b * w + 0.9, t * w + 0.9, b * w * 0.08), [[1, y + hh - 0.6], [1, y + hh + 0.5]], { ton, dreh });
         y += hh; rest -= hh; w *= 0.66 + r() * 0.16;
       }
