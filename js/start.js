@@ -2,33 +2,36 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=v0.11';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.11';
-import { physikStart, Kapsel } from './physik.js?v=v0.11';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.11';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.11';
-import * as VIERTEL from './viertel.js?v=v0.11';
-import { toon } from './stoffe.js?v=v0.11';
-import { Sammeln } from './sammeln.js?v=v0.11';
-import { Effekte } from './effekte.js?v=v0.11';
-import { Eingabe } from './eingabe.js?v=v0.11';
-import { Verfolger } from './kamera.js?v=v0.11';
-import { Figur } from './figur.js?v=v0.11';
-import { Steuerung } from './steuerung.js?v=v0.11';
-import { Pruefstand } from './pruefstand.js?v=v0.11';
-import { Regler } from './regler.js?v=v0.11';
-import { W } from './werte.js?v=v0.11';
-import { Haken } from './haken.js?v=v0.11';
-import { GRIFF } from './steuerung.js?v=v0.11';
-import { Bewegungston } from './bewegungston.js?v=v0.11';
-import { Parkour } from './parkour.js?v=v0.11';
-import { einstellungenBauen } from './einstellungen.js?v=v0.11';
-import { Anzeige } from './anzeige.js?v=v0.11';
-import { RUHE } from './ruhe.js?v=v0.11';
-import { musikStart, musikSchwung } from './musik.js?v=v0.11';
-import { HANDY } from './geraet.js?v=v0.11';
-import { Touch } from './touch.js?v=v0.11';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.11';
+import { Nachbild } from './nachbild.js?v=v0.12';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.12';
+import { physikStart, Kapsel } from './physik.js?v=v0.12';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.12';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.12';
+import * as VIERTEL from './viertel.js?v=v0.12';
+import { toon } from './stoffe.js?v=v0.12';
+import { Sammeln } from './sammeln.js?v=v0.12';
+import { Geheimnisse } from './geheimnisse.js?v=v0.12';
+import { Funde } from './funde.js?v=v0.12';
+import { tuchStoss } from './wind.js?v=v0.12';
+import { Effekte } from './effekte.js?v=v0.12';
+import { Eingabe } from './eingabe.js?v=v0.12';
+import { Verfolger } from './kamera.js?v=v0.12';
+import { Figur } from './figur.js?v=v0.12';
+import { Steuerung } from './steuerung.js?v=v0.12';
+import { Pruefstand } from './pruefstand.js?v=v0.12';
+import { Regler } from './regler.js?v=v0.12';
+import { W } from './werte.js?v=v0.12';
+import { Haken } from './haken.js?v=v0.12';
+import { GRIFF } from './steuerung.js?v=v0.12';
+import { Bewegungston } from './bewegungston.js?v=v0.12';
+import { Parkour } from './parkour.js?v=v0.12';
+import { einstellungenBauen } from './einstellungen.js?v=v0.12';
+import { Anzeige } from './anzeige.js?v=v0.12';
+import { RUHE } from './ruhe.js?v=v0.12';
+import { musikStart, musikSchwung } from './musik.js?v=v0.12';
+import { HANDY } from './geraet.js?v=v0.12';
+import { Touch } from './touch.js?v=v0.12';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.12';
 
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
@@ -85,7 +88,7 @@ async function start() {
   try { await document.fonts.load('600 64px Figtree'); } catch (e) { /* Schilder nehmen Ersatzschrift */ }
   const loader = new T.GLTFLoader();
   const { START, START_BLICK } = KARTE;
-  const { plattformen = [], parkour = null, anker = [], laufwaende = [], schienen = [], sammel = [], bild: weltBild = null } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
+  const { plattformen = [], parkour = null, anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], bezirke = null, feuer = null, bild: weltBild = null } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
   const NAME = KARTE.NAME || 'Vaultline';
   document.title = 'Vaultline · ' + NAME; canvas.setAttribute('aria-label', NAME);
   grafik.nachbild = new Nachbild(grafik);
@@ -99,7 +102,7 @@ async function start() {
   welt.step();
   const kapsel = new Kapsel(welt, START);
   const steuerung = new Steuerung(kapsel);
-  steuerung.laufwaende = laufwaende; steuerung.schienen = schienen;
+  steuerung.laufwaende = laufwaende; steuerung.schienen = schienen; steuerung.winde = winde; steuerung.tuecher = tuecher;
   steuerung.zurueck(START, START_BLICK + Math.PI);
   const eingabe = new Eingabe(canvas);
   const touch = new Touch(eingabe);
@@ -114,10 +117,14 @@ async function start() {
   // Sammelsachen (nur im Viertel) und sicherer Punkt: wer ins Wolkenmeer fällt, steht wieder dort, wo er zuletzt fest stand
   const sammeln = sammel.length ? new Sammeln(grafik.szene, sammel, { karte: KARTE_NAME, anzeige: $('#sammel') }) : null;
   $('#sammel').hidden = !sammeln;
+  const geheim = sterne.length ? new Geheimnisse(grafik.szene, sterne, { karte: KARTE_NAME }) : null;
   const sicher = { p: START.clone(), blick: START_BLICK + Math.PI, t: 0 };
   const tiefe = KARTE.TIEFE ?? -30;   // darunter: zurück zum letzten sicheren Punkt (Hochhäuser) bzw. zum Start
   const lauf = parkour ? new Parkour(parkour, $('#parkour')) : null;
   const anzeige = new Anzeige({ steuerung, haken, laufwaende, schienen });
+  // Bezirke, Belohnungen (Leuchtfeuer, goldener Schal) und die Liste in der Pause
+  const funde = sammeln && bezirke ? new Funde({ sammeln, geheim, bezirke, feuer, anzeige, ton: () => bewTon,
+    goldenerSchal: () => held.innen.traverse(o => { if (o.isMesh && o.material?.o?.rolle === 'tuch') o.material = toon('gold', { figur: true, leucht: 0.6 }); }) }) : null;
   const bewTon = new Bewegungston();
   const regler = new Regler(k => { if (k === 'breite' || k === 'alles') held.breiteSetzen(W.breite); });
 
@@ -125,12 +132,12 @@ async function start() {
   const zumStart = () => {
     const kp = lauf?.zurueckPunkt();
     if (kp) { steuerung.zurueck(kp.p, kp.blick); kam.gier = kp.blick - Math.PI; }
-    else { steuerung.zurueck(START, START_BLICK + Math.PI); kam.gier = START_BLICK; }
+    else { const s = funde?.bezirk.start || { p: START, blick: START_BLICK }; steuerung.zurueck(s.p, s.blick + Math.PI); kam.gier = s.blick; }
     kam.nick = -0.18;
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, bewTon, regler, zumStart, sammeln, sicher, karte: KARTE_NAME, anker, laufwaende, schienen };
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, bewTon, regler, zumStart, sammeln, geheim, funde, winde, tuecher, sicher, karte: KARTE_NAME, anker, laufwaende, schienen };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -153,7 +160,7 @@ async function start() {
   // ---------- Pause-Tafel: Weiter, Einstellungen (Grafik, Töne, Blitze, Wackeln), Steuerung, Hauptmenü ----------
   const pause = $('#pause');
   $('#laden').hidden = true;
-  pause.hidden = false;
+  pause.hidden = false; funde?.zeigen();
   $('#technik').textContent = `Technik: ${grafik.backend} · three.js r${T.REVISION} · Rapier`;
   let eigeneStufe = eigen, ortDa = false;
   const einst = einstellungenBauen(document.querySelector('#pause [data-einstellungs-zeilen]'), { stufe: () => grafik.stufe, beiStufe: w => { grafik.stufeSetzen(w); stufeMerken(w); eigeneStufe = true; } });
@@ -168,7 +175,7 @@ async function start() {
     if (an) { regler.umschalten(false); if (!ortDa) { ortDa = true; anzeige.ort(NAME, KARTE.UNTER || ''); } } else einst.maus();
     if (!an) touch.alleLos();
     haken.hilfe = eingabe.touch;
-    pause.hidden = an || regler.offen;
+    pause.hidden = an || regler.offen; if (!an) funde?.zeigen();
     if (abgelehnt) document.querySelector('#los em').textContent = 'Noch einmal klicken';
   };
   // Mit Fingern: App gewechselt, Bildschirm aus oder hochkant gedreht hält an
@@ -237,11 +244,15 @@ async function start() {
         if (KARTE.TIEFE != null) { steuerung.zurueck(sicher.p, sicher.blick); kam.gier = sicher.blick - Math.PI; sicher.t = 0; } else zumStart();
       } else if (sturz.t > STURZ_ZU + 0.4) sturz = null;
     }
-    if (sammeln && sammeln.schritt(steuerung.fuss, dt) >= 0) { bewTon.sammeln(sammeln.kette, sammeln.anzahl === sammel.length); fx.gold(sammeln.neuP); kam.stoss({ sicht: 1.5 }); }
+    if (sammeln && sammeln.schritt(steuerung.fuss, dt) >= 0) { bewTon.sammeln(sammeln.kette, sammeln.zahl() === sammeln.bereich[1] - sammeln.bereich[0]); fx.gold(sammeln.neuP); kam.stoss({ sicht: 1.5 }); funde?.splitter(); }
+    { const s = geheim?.schritt(steuerung.fuss); if (s) { fx.gold(s.p); fx.doppel(steuerung.fuss); bewTon.stern(geheim.alle); kam.stoss({ sicht: 4 }); funde?.stern(s); } }
+    funde?.schritt(dt, steuerung.fuss, !steuerung.amBoden);
     lauf?.bild(dt, steuerung.fuss);
     const E = steuerung.ereignis, vx = steuerung.v;
     if (E === 'sprung') fx.absprung(steuerung.fuss, vx, Math.min(1, Math.hypot(vx.x, vx.z) / 16));
     if (E === 'doppel') fx.doppel(steuerung.fuss);
+    if (E === 'tuch') { tuchStoss(steuerung.fuss); fx.doppel(steuerung.fuss); fx.absprung(steuerung.fuss, vx, 0.8); kam.stoss({ sicht: 3 }); bewTon.tuch(); }
+    if (E === 'aufwind') { fx.doppel(steuerung.fuss); kam.stoss({ sicht: 3 }); bewTon.aufwind(); }
     if (E === 'wandsprung') fx.wandsprung(steuerung.fuss, { x: steuerung.wandNx || 0, z: steuerung.wandNz || 0 });
     // Landung: ab 4 m/s Staub, ab 11 m/s (gut 3 m) Druckring und Splitter, Kamera sackt kurz ab
     if (E === 'landung' && steuerung.fallTempo > 4) {
@@ -296,7 +307,7 @@ async function start() {
     const wl = steuerung.wand, wandSeite = wl ? (wl.dir * Math.sign(wl.w.n.x * wl.w.t.z - wl.w.n.z * wl.w.t.x) > 0 ? 'R' : 'L') : null;
     held.bild(dt, {
       tempo: steuerung.gleiten ? steuerung.gleiten.tempo : steuerung.tempoEcht, vy: steuerung.vy || 0,
-      amBoden: steuerung.amBoden || steuerung.rutscht, ereignis: steuerung.ereignis, fall: steuerung.fallTempo, rueck: steuerung.rueck || 0,
+      amBoden: steuerung.amBoden || steuerung.rutscht, ereignis: steuerung.ereignis === 'tuch' || steuerung.ereignis === 'aufwind' ? 'sprung' : steuerung.ereignis, fall: steuerung.fallTempo, rueck: steuerung.rueck || 0,
       rutscht: !!steuerung.rutschBild, wand: wandSeite, wandNormale: { x: steuerung.wandNx || 0, z: steuerung.wandNz || 0 },
       gleiten: !!steuerung.gleiten, haken: steuerung.haken ? steuerung.haken.a : null, griff: GRIFF, perfekt: steuerung.perfekt,
       klettert: steuerung.klettern || false, grund: { welt, ohne: kapsel.collider, fuss: fz },
@@ -317,6 +328,7 @@ async function start() {
     if (steuerung.haken) { const a = steuerung.haken.a, dx = a.x - fz.x, dz = a.z - fz.z, l = Math.hypot(dx, dz) || 1; kam.seilSeite = (dx * Math.cos(kam.gier) - dz * Math.sin(kam.gier)) / l; }
     else kam.seilSeite = null;
     kam.folgen(dt, fz);
+    geheim?.bild(dt, grafik.kamera, RUHE.wackeln === 'aus');
     // v0.7: Kamera steil nach oben gedreht liegt sie dicht unter der Figur; dann die Figur ausblenden statt das Bild zu füllen
     { const k = grafik.kamera.position, dx = k.x - fz.x, dy = k.y - (fz.y + 0.9), dz = k.z - fz.z;
       held.huelle.visible = dx * dx + dy * dy + dz * dz > 1.3 * 1.3 || !!kam.ego; }

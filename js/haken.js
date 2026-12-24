@@ -9,13 +9,13 @@
 // - Blickführung: gewählt wird der Anker nahe der Bildmitte in Reichweite und mit freier Sicht.
 // - Barrierefreiheit: Stern bei „Blitze gedämpft“ kleiner und blasser; Kamera-Neigung und Sichtfeld am Wackel-Regler (kamera.js).
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.11';
-import { GRIFF } from './steuerung.js?v=v0.11';
-import { freieStrecke } from './physik.js?v=v0.11';
-import { PALETTE } from './farben.js?v=v0.11';
-import { Seil } from './seil.js?v=v0.11';
-import { glut } from './stoffe.js?v=v0.11';
-import { RUHE } from './ruhe.js?v=v0.11';
+import { W } from './werte.js?v=v0.12';
+import { GRIFF } from './steuerung.js?v=v0.12';
+import { freieStrecke } from './physik.js?v=v0.12';
+import { PALETTE } from './farben.js?v=v0.12';
+import { Seil } from './seil.js?v=v0.12';
+import { glut } from './stoffe.js?v=v0.12';
+import { RUHE } from './ruhe.js?v=v0.12';
 
 const STERN_TAKT = 1 / 12, STERN_GROESSE = [0.7, 1.15, 0.8];   // 3 Bilder bei 12/s
 

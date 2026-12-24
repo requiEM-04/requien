@@ -2,17 +2,17 @@
 // Danach der Ladebildschirm über derselben Kulisse: Balken mit Prozent, Tipps zum Bewegen. Ist das Spiel da
 // (start.js blendet #laden aus), blendet die Kulisse weich aus und hält an.
 // Mit ?ohnefang (automatische Prüfungen) geht es ohne Kulisse gleich ins Spiel, mit ?direkt ohne Menü.
-import './browser_tasten.js?v=v0.11';
-import { TOUCH } from './geraet.js?v=v0.11';
-import { einstellungenBauen } from './einstellungen.js?v=v0.11';
-import { musikStart } from './musik.js?v=v0.11';
-import { kulisseStarten } from './kulisse.js?v=v0.11';
+import './browser_tasten.js?v=v0.12';
+import { TOUCH } from './geraet.js?v=v0.12';
+import { einstellungenBauen } from './einstellungen.js?v=v0.12';
+import { musikStart } from './musik.js?v=v0.12';
+import { kulisseStarten } from './kulisse.js?v=v0.12';
 
 const P = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const RUHIG = P.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let kulisse = null;
-const spiel = () => import('./start.js?v=v0.11');
+const spiel = () => import('./start.js?v=v0.12');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [
@@ -25,7 +25,7 @@ function vorausLaden() {
 
 // ---------- Ort je Karte (Ladebildschirm und Pause) ----------
 const ORTE = {
-  viertel: ['Glockenhof', 'Finde alle goldenen Splitter über den Dächern der Glockenstadt.'],
+  viertel: ['Glockenhof', 'Finde die goldenen Splitter und die acht versteckten Sternlichter. Im Norden liegt der Windhafen.'],
   hochhaus: ['Hochhäuser', 'Übe Schwünge zwischen den Türmen: Anker an jeder Fassade, Schienen und schräge Dächer.'],
   test: ['Testgelände', 'Rampen, Tempobahn, Hakenstrecke und ein Parkour auf Zeit.'],
 };
@@ -50,6 +50,10 @@ const TIPPS = [
   'Am Seil siehst du schon den nächsten Anker. Loslassen, zielen, wieder greifen.',
   'Orange trägt dich. Gold heißt: Hier gibt es etwas zu holen.',
   'Über weit entfernten Splittern steht ein goldener Lichtstrich.',
+  'Blauer Wind über einem Gitter trägt dich hinauf. Mit Tempo hindurch wirft er dich weit.',
+  'Gestreiftes Segeltuch federt. Halte Springen, dann geht es noch höher.',
+  'Hinter dem Glockenturm liegt der Windhafen. Eine Fähre legt am Garten-Dach im Norden ab.',
+  'Acht Sternlichter sind versteckt. In der Pause unter „Funde“ steht zu jedem ein Hinweis.',
 ];
 const TIPPS_TOUCH = [
   'Halte den Haken-Knopf, solange ein oranger Ring zu sehen ist: Du schwingst am Anker.',
@@ -64,6 +68,10 @@ const TIPPS_TOUCH = [
   'Nach Wand, Schiene oder Haken sind Doppelsprung und Dash wieder frei. Blasse Knöpfe sind gerade verbraucht.',
   'Orange trägt dich. Gold heißt: Hier gibt es etwas zu holen.',
   'Über weit entfernten Splittern steht ein goldener Lichtstrich.',
+  'Blauer Wind über einem Gitter trägt dich hinauf. Mit Tempo hindurch wirft er dich weit.',
+  'Gestreiftes Segeltuch federt. Halte Springen, dann geht es noch höher.',
+  'Hinter dem Glockenturm liegt der Windhafen. Eine Fähre legt am Garten-Dach im Norden ab.',
+  'Acht Sternlichter sind versteckt. In der Pause unter „Funde“ steht zu jedem ein Hinweis.',
 ];
 function ladenZeigen() {
   const tipps = TOUCH.an ? TIPPS_TOUCH : TIPPS;

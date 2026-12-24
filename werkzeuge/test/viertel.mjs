@@ -51,12 +51,12 @@ const SPUR = !!process.env.SPUR;
 // ---------- Laden und Look ----------
 pruef(await p.evaluate(() => __tg.karte === 'viertel' && !!__tg.grafik.figurLicht && !!__tg.grafik.lampenUniform), 'Viertel geladen, Nacht-Look an (' + await p.evaluate(() => document.querySelector('#technik').textContent) + ')');
 const anz = await p.evaluate(() => ({ n: __tg.sammeln.punkte.length, anker: __tg.anker.length, waende: __tg.laufwaende.length, schienen: __tg.schienen.length }));
-pruef(anz.n >= 20 && anz.anker >= 4 && anz.waende >= 3 && anz.schienen >= 2, `Viertel hat ${anz.n} Sammelsachen, ${anz.anker} Anker, ${anz.waende} Lauf-Wände, ${anz.schienen} Schienen`);
+pruef(anz.n >= 20 && anz.anker >= 4 && anz.waende >= 3 && anz.schienen >= 2, `Karte hat ${anz.n} Sammelsachen (Glockenhof 50, Windhafen 35), ${anz.anker} Anker, ${anz.waende} Lauf-Wände, ${anz.schienen} Schienen`);
 await bilder(3); if (!BILDER) await ohneBild(true);
 await bilder(27);
 const z0 = await st();
 pruef(z0.boden && Math.abs(z0.y - 30) < 0.2, 'Figur steht auf dem Start-Dach (Höhe ' + z0.y.toFixed(2) + ' m)');
-pruef(await p.isVisible('#sammel') && (await p.textContent('#sammel')).replace(/\s/g, '') === '0/' + anz.n, 'Zähler sichtbar: ' + (await p.textContent('#sammel')).replace(/\s+/g, ' '));
+pruef(await p.isVisible('#sammel') && (await p.textContent('#sammel')).replace(/\s/g, '') === '0/50', 'Zähler sichtbar: ' + (await p.textContent('#sammel')).replace(/\s+/g, ' '));
 if (BILDER) { await p.screenshot({ path: join(BILDER, 'v_start.png') }); }
 
 // ---------- Einsammeln und Speichern ----------

@@ -5,7 +5,7 @@
 // - Tempo: der äußere Bildrand zieht strahlenförmig, die Mitte bleibt scharf (ersetzt die Unschärfe über CSS).
 // - Randabdunklung und etwas mehr Kontrast.
 import * as T from 'drei';
-import { bloom } from '../vendor/gpu/bloom.js?v=v0.11';
+import { bloom } from '../vendor/gpu/bloom.js?v=v0.12';
 
 const { Fn, dot, float, length, max, mix, pass, perspectiveDepthToViewZ, screenSize, screenUV, smoothstep, uniform, vec2, vec3, vec4 } = T.TSL;
 

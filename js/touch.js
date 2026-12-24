@@ -7,7 +7,7 @@
 //   gedrückt, geht es dort gleich in den Slide (wie C auf der Tastatur).
 // - Die Kamera dreht von selbst sanft in die Laufrichtung, solange man nicht wischt (Einstellung „Kamera folgt“).
 // Die Knöpfe drücken dieselben Tasten wie die Tastatur (eingabe.js), der Stick geht als Achse hinein. Mehr weiß das Spiel nicht.
-import { TOUCH } from './geraet.js?v=v0.11';
+import { TOUCH } from './geraet.js?v=v0.12';
 
 const svg = d => `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}"/></svg>`;
 export const ZEICHEN = {

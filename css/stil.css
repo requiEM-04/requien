@@ -229,3 +229,18 @@ body.touch #hinweis { bottom: auto; top: max(14px, var(--ro)); width: max-conten
   #pause .menue .trenner { margin: 0 2rem; }
   #pause .pause-tafel { position: absolute; left: auto; right: max(14px, var(--rr)); top: 50%; transform: translateY(-50%); width: min(33rem, 52vw); max-height: 92dvh; margin: 0; padding: 1rem 1.2rem; touch-action: pan-y; }
 }
+
+/* ---------- Funde in der Pause (funde.js) ---------- */
+.farben i.w { background: #BFF1FF; margin-left: 1.2em; }
+#pause [hidden].punkt { display: none; }
+#funde .fund-zeile { position: relative; display: flex; justify-content: space-between; align-items: baseline; padding: .35rem 0 .8rem; font-size: 15px; }
+#funde .fund-zeile b { font-weight: 600; }
+#funde .fund-zeile span { color: var(--ui-leise); font-variant-numeric: tabular-nums; }
+#funde .fund-zeile i { position: absolute; left: 0; right: 0; bottom: .35rem; height: 4px; transform: skewX(-30deg); background: linear-gradient(90deg, var(--gold) var(--anteil), rgba(184, 200, 255, .16) var(--anteil)); }
+#funde h3 { margin: 1rem 0 .5rem; font: 600 13px/1 var(--schrift); letter-spacing: .12em; text-transform: uppercase; color: var(--mondlicht); }
+#funde ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: 14px; line-height: 1.4; }
+#funde li { position: relative; padding-left: 1.7rem; color: var(--ui-leise); }
+#funde li.da { color: var(--ui-schrift); }
+#funde li::before { content: ""; position: absolute; left: .1rem; top: .12em; width: 15px; height: 15px; background: rgba(184, 200, 255, .28); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+#funde li.da::before { background: var(--gold); }
+@media (orientation: landscape) and (max-height: 560px) { #funde ul { gap: .25rem; font-size: 13px; } #funde h3 { margin: .6rem 0 .4rem; } #funde .fund-zeile { padding-top: .1rem; } }

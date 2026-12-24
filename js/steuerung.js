@@ -2,8 +2,9 @@
 // kurzer Sprung beim frühen Loslassen, stärkere Schwerkraft beim Fallen, Rennen (Umschalt) und Gehen (X), fahrende Plattformen.
 // Die Geschwindigkeit ist die Absicht des Spielers: Hänge, Stufen und Kanten bremsen sie nicht, nur Wände, die wirklich aufhalten.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.11';
-import { STEIG_MAX, freieStrecke } from './physik.js?v=v0.11';
+import { W } from './werte.js?v=v0.12';
+import { STEIG_MAX, freieStrecke } from './physik.js?v=v0.12';
+import { windBei } from './wind.js?v=v0.12';
 
 const klemm01 = x => Math.max(0, Math.min(1, x));
 export const SCHALTER = { rennen: true, gehen: true };
@@ -12,6 +13,9 @@ const COS_STEIL = Math.cos(STEIG_MAX);   // Böden mit flacherer Normale sind zu
 const RUTSCH_MAX = 11;                   // m/s entlang des Hangs
 const SEIL_DEHN = 1.2;                   // m: so weit gibt das Seil beim Fangen höchstens nach
 export const GRIFF = 1.55;               // m über den Füßen: hier hängt das Seil (Hand über dem Kopf)
+
+// steht die Figur gerade auf einer Fähre?
+const traegt = (plattformen, S) => !!S.traeger && plattformen.includes(S.traeger);
 
 export class Steuerung {
   constructor(kapsel) {
@@ -45,9 +49,11 @@ export class Steuerung {
     this.wand = null;               // Wandlauf: { w: Laufwand, dir, t, tempo }
     this.gleiten = null;            // auf der Schiene: { s: Schiene, i, u, dir, tempo }
     this.laufwaende = []; this.schienen = [];   // setzt start.js aus der Karte
+    this.winde = []; this.tuecher = [];         // Aufwinde und Sprungtücher (wind.js), ebenso
+    this.wind = null;
     this._gp = new T.Vector3(); this._gr = new T.Vector3();
     this._hp = new T.Vector3(); this._hn = new T.Vector3(); this._hd = new T.Vector3(); this._hv = new T.Vector3(); this._hw = new T.Vector3();
-    this._w = new T.Vector3(); this._f = new T.Vector3(); this._r = new T.Vector3(); this._d = new T.Vector3();
+    this._w = new T.Vector3(); this._f2 = new T.Vector3(); this._f = new T.Vector3(); this._r = new T.Vector3(); this._d = new T.Vector3();
   }
 
   bild(dt, e, kam, plattformen = []) {
@@ -279,7 +285,21 @@ export class Steuerung {
 
     let g = this.vy > 0 ? W.schwerkraft : W.schwerkraft * W.fallfaktor;
     if (this.schwebe > 0) { this.schwebe -= dt; g *= 0.55; }
-    if (this.rutscht) { /* Tempo kommt aus dem Hang */ }
+    // Aufwind (wind.js): zieht auf eine Steiggeschwindigkeit, die zur Oberkante hin ausläuft, dort schwebt man. Der Schwung bleibt,
+    // Doppelsprung und Dash sind wieder frei
+    const wind = !this.luftDash && !traegt(plattformen, this) ? windBei(this.winde, this.fuss) : null;
+    if (wind) {
+      const ziel = Math.max(-3, Math.min(17, (wind.y1 - this.fuss.y) * 2.2));
+      if (!this.wind) { this.ereignis = 'aufwind'; this.sprungStart = this.sprungHoechst = this.fuss.y; }
+      this.vy = this.vy > ziel ? Math.max(ziel, this.vy - g * dt) : this.vy + (ziel - this.vy) * Math.min(1, dt * 7);
+      // ohne Eingabe hält der Wind einen in der Säule: mit dem Daumen heißt das hineinlaufen, loslassen, oben weiter
+      if (!hat) { const k = Math.min(1, dt * 9); this.v.x += ((wind.x - this.fuss.x) * 1.6 - this.v.x) * k; this.v.z += ((wind.z - this.fuss.z) * 1.6 - this.v.z) * k; }
+      this.amBoden = false; this.steigt = false; this.slide = null; this.luftSprung = true; this.luftDashFrei = true; this.wandTritte = 0;
+      this.kapsel.bodenfang(false);
+    }
+    this.wind = wind;
+    if (wind) { /* der Wind trägt */ }
+    else if (this.rutscht) { /* Tempo kommt aus dem Hang */ }
     else if (this.amBoden && this.vy <= 0) this.vy = -1;      // am Boden leicht andrücken, das Fangen hält die Füße am Boden
     else if (this.luftDash) this.vy = 0.3;                     // Luft-Dash: kurz gerade durch die Luft
     else this.vy = Math.max(-W.maxfall, this.vy - g * dt);
@@ -347,6 +367,17 @@ export class Steuerung {
       if (fw > 0.7 && this.fallTempo > 4) {
         const nv = Math.min(W.hoechsttempo, vL + Math.min(5, (this.fallTempo - 4) * W.landeBoost));
         this.v.x *= nv / vL; this.v.z *= nv / vL;
+      }
+    }
+    // Sprungtuch: jede Landung federt zurück, mit gehaltenem Sprung ein Drittel höher; der Schwung nach vorn bleibt
+    if (this.amBoden && !traeger && this.tuecher.length) {
+      const f = this._f2.copy(this.fuss); f.x += m.x; f.y += m.y; f.z += m.z;
+      const t = this.tuecher.find(q => q.traegt(f));
+      if (t) {
+        this.vy = Math.sqrt(2 * W.schwerkraft * t.hoch * (e.taste('Space') ? 1.34 : 1));
+        this.amBoden = false; this.steigt = false; this.slide = null; this.puffer = 0; this.kojote = 0; this.wandTritte = 0; this.luftSprung = true; this.luftDashFrei = true;
+        this.kapsel.bodenfang(false); this.sprungStart = this.sprungHoechst = f.y;
+        this.ereignis = 'tuch';
       }
     }
     this.vyVorher = this.vy;
@@ -660,6 +691,7 @@ export class Steuerung {
     this.kapsel.setzen(p);
     this.v.set(0, 0, 0); this.vy = 0;
     this.blick = blick; this.fuss.copy(p);
+    this.wind = null;
     this.versetzt = true;           // für die Grafik: nicht von der alten Stelle herübergleiten
   }
   // Übertritt durch einen Riss (arena.js): um d verschieben, Tempo, Blick und alles andere bleiben

@@ -5,67 +5,34 @@
 // Bild (bauwerke.js) und feste Formen (hier: fest()) sind getrennt: Gesimse, Rahmen und Dachränder sind nur Bild.
 // Gibt dieselbe Form zurück wie das Testgelände, dazu die Sammel-Punkte und die Höhe, unter der man zurückgesetzt wird.
 import * as T from 'drei';
-import { festerQuader } from './physik.js?v=v0.11';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren, ankerFeld } from './strecke.js?v=v0.11';
-import { PALETTE } from './farben.js?v=v0.11';
-import { MOND, WELT, toon } from './stoffe.js?v=v0.11';
-import { vieleck } from './baukasten.js?v=v0.11';
-import { Bauwerke } from './bauwerke.js?v=v0.11';
-import { Lichter } from './lichter.js?v=v0.11';
-import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.11';
-import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.11';
-import { uhrBauen } from './uhr.js?v=v0.11';
+import { ankerFeld } from './strecke.js?v=v0.12';
+import { PALETTE } from './farben.js?v=v0.12';
+import { MOND, WELT, toon } from './stoffe.js?v=v0.12';
+import { vieleck, Feinheiten } from './baukasten.js?v=v0.12';
+import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.12';
+import { hafenBauen, HAFEN } from './windhafen.js?v=v0.12';
+import { windeBauen } from './wind.js?v=v0.12';
+import { HANDY } from './geraet.js?v=v0.12';
+import { Bauwerke } from './bauwerke.js?v=v0.12';
+import { Lichter } from './lichter.js?v=v0.12';
+import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.12';
+import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.12';
+import { uhrBauen } from './uhr.js?v=v0.12';
 
 export const START = new T.Vector3(0, 30.05, 6);
 export const START_BLICK = 0;   // Blick nach -z, zum Glockenturm
 export const NAME = 'Glockenhof', UNTER = 'Finde die goldenen Splitter';
 export const TIEFE = 9;          // darunter (Wolkenmeer): zurück zum letzten sicheren Punkt
 export const STAUB = PALETTE.wolke[0];
-const SOCKEL = -70;              // feste Formen reichen bis unter das Wolkenmeer
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 
 export function gelaendeBauen(szene, welt, { grafik } = {}) {
   const gruppe = new T.Group(); szene.add(gruppe);
   const lichter = new Lichter(), H = new Bauwerke({ saat: 11, lichter }), B = H.bau, M = H.M, rnd = H.rnd;
-  const anker = [], laufwaende = [], schienen = [], sammel = [];
+  const anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], plattformen = [];
 
-  // feste Form ohne Bild: Mitte x/z, Breite b (x), Tiefe t (z), von y0 bis y1
-  const fest = (x, z, b, t, y0, y1) => festerQuader(welt, V(x, (y0 + y1) / 2, z), { x: b / 2, y: (y1 - y0) / 2, z: t / 2 });
-  const haus = (x, z, b, t, top, o = {}) => { fest(x, z, b, t, SOCKEL, top); return H.haus(x, z, b, t, top, o); };
-  // Kiste mit Bild und fester Form (Dach-Kästen, Stufen)
-  const kasten = (x, z, b, t, y0, y1, stoff = M.metall, o = {}) => { fest(x, z, b, t, y0, y1); B.kiste(stoff, x, z, b, t, y0, y1, { fase: 0.08, ton: H.tonwert(), ...o }); };
-  // Steg von p nach q, oben bündig: Bohlen auf zwei Trägern, an den Enden Laternen
-  const steg = (p, q, br = 1.6) => {
-    const d = V().subVectors(q, p), l = d.length(), mitte = V().addVectors(p, q).multiplyScalar(0.5), o = new T.Object3D();
-    o.position.copy(mitte); o.position.y -= 0.175; o.lookAt(o.position.clone().add(d)); o.updateMatrix();
-    festerQuader(welt, o.position, { x: br / 2, y: 0.175, z: l / 2 }, o.quaternion);
-    const quer = V(1, 0, 0).applyQuaternion(o.quaternion), n = Math.round(l / 0.42);
-    for (let i = 0; i < n; i++) { const m = new T.Matrix4().makeTranslation(0, 0.105, ((i + 0.5) / n - 0.5) * l).premultiply(o.matrix); B.quader(M.holz, m, br / 2 + (i % 3) * 0.04, 0.07, l / n / 2 - 0.02, { fase: 0.02, ohne: '', ton: H.tonwert(0.16) }); }
-    for (const s of [-1, 1]) { const a = p.clone().addScaledVector(quer, s * br * 0.36), b = q.clone().addScaledVector(quer, s * br * 0.36); a.y -= 0.24; b.y -= 0.24; B.balken(M.eisen, a, b, 0.14, 0.2); }
-  };
-  const laufwandX = (fx, z0, z1, y0, y1, seite) => { const w = new Laufwand({ x: fx, z: z0 }, { x: fx, z: z1 }, { x: seite, z: 0 }, y0, y1); wandMarkieren(gruppe, w); laufwaende.push(w); return w; };
-  const laufwandZ = (fz, x0, x1, y0, y1, seite) => { const w = new Laufwand({ x: x0, z: fz }, { x: x1, z: fz }, { x: 0, z: seite }, y0, y1); wandMarkieren(gruppe, w); laufwaende.push(w); return w; };
-  // Anker an einem Kranarm: Arm von einem Turmpunkt (fest) über den Ankerpunkt hinaus, der Ring hängt an einer kurzen Stange
-  const ausleger = (von, a) => {
-    const k = a.clone(); k.y += 1.0; const w = von.clone(); w.y = Math.max(von.y, a.y + 0.6);
-    const d = V().subVectors(k, w), l = d.length(), aus = k.clone().addScaledVector(d, 0.5 / Math.max(l, 0.1));
-    B.balken(M.eisen, w, aus, 0.24, 0.3, { fase: 0.04 });
-    const u = w.clone(); u.y -= Math.min(2.2, l * 0.4); B.balken(M.eisen, u, w.clone().addScaledVector(d, 0.55), 0.14, 0.14, { fase: 0.03 });
-    B.balken(M.eisen, k, V(a.x, a.y + 0.58, a.z), 0.06, 0.06);
-    B.kiste(M.eisen, k.x, k.z, 0.44, 0.44, k.y - 0.24, k.y + 0.24, { ohne: '', dreh: 0.78, fase: 0.06 });
-    anker.push(a.clone()); return a;
-  };
-  // Gittermast aus der Tiefe mit kleiner Plattform oben (fest: 1,2 × 1,2 m)
-  const mast = (x, z, top) => {
-    fest(x, z, 1.2, 1.2, SOCKEL, top);
-    const h = 0.52, P = (i, y) => V(x + [-h, h, h, -h][i % 4], y, z + [-h, -h, h, h][i % 4]);
-    for (let i = 0; i < 4; i++) B.balken(M.eisen, P(i, -26), P(i, top - 0.2), 0.14);
-    for (let y = -14, k = 0; y < top - 2; y += 2.4, k++) for (let i = 0; i < 4; i++) { B.balken(M.eisen, P(i, y), P(i + 1, y), 0.07); B.balken(M.eisen, P(i + (k % 2), y), P(i + 1 - (k % 2), y + 2.4), 0.06); }
-    B.kiste(M.eisen, x, z, 1.36, 1.36, top - 0.24, top, { ohne: '', fase: 0.05 });
-  };
-  const schiene = (stuetzen, n = 40, o = {}) => { const s = new Schiene(kurve(stuetzen, n)); schieneBauen(gruppe, s, { bau: B, ...o }); schienen.push(s); return s; };
-  const gold = (x, y, z) => sammel.push(V(x, y, z));
+  const { fest, haus, kasten, steg, laufwandX, laufwandZ, ausleger, mast, schiene, gold, stern, aufwind, stube } = bauplatz({ gruppe, welt, H, anker, laufwaende, schienen, sammel, sterne, winde });
 
   // ================= Mitte: Start-Dach S =================
   haus(0, 0, 24, 24, 30, { stein: 'stein', ton: [0.52, 0.5, 0.5], bogen: true, fensterAb: 5.2, fw: 1.35, fh: 2.4, abstand: 3.3, lisenen: true });
@@ -264,6 +231,22 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   schiene([V(-3, 40.2, -110), V(-20, 41, -112), V(-46, 39.6, -106), V(-66, 37, -92), V(-72, 34, -72), V(-63, 31.4, -62)], 64, { masten: [[-33, 40.4, -110.2, -30], [-72.4, 33.6, -72, -30]] });
   gold(-60, 39.6, -98.5); gold(50, 42, 52); gold(-46, 45, -41); gold(60, 45, -32); gold(-42, 41, 31); gold(20, 41, 76); gold(-68, 50, -62);
 
+  // ================= Verstecke (v0.12): vier Sternlichter abseits der Wege, jedes mit einem Weg zurück =================
+  // Hängegerüst unter der Westkante des Start-Dachs, nur beim Blick hinunter zu sehen; der Aufwind trägt wieder hinauf
+  const geruestBoden = (x, z, b, t, y) => { fest(x, z, b, t, y - 0.4, y); B.kiste(M.holz, x, z, b, t, y - 0.2, y, { ton: [0.54, 0.52, 0.52], ohne: '', fase: 0.04 }); for (const s of [-1, 1]) B.kiste(M.eisen, x + s * (b / 2 - 0.2), z, 0.2, t, y - 0.42, y - 0.2, { ohne: '' }); };
+  geruestBoden(-14.2, 7, 4, 9, 19); for (const z of [3, 11]) for (const x of [-15.8, -12.5]) B.balken(M.eisen, V(x, 19, z), V(-12.1, 29.4, z), 0.07);
+  aufwind(-14.2, 9, 19, 36, 1.6); stern(-14.2, 20.4, 4, 'Das Hängegerüst'); H.laterne(-15.8, 19, 3, { h: 2.2, r: 7 });
+  // Sims unter dem großen Zifferblatt
+  fest(0, GZ + 9.9, 9, 1.9, 41.4, 42); B.kiste(M.stein, 0, GZ + 9.9, 9, 1.9, 41.4, 42, { ton: [0.62, 0.6, 0.58], ohne: '', fase: 0.1 }); for (const x of [-3.4, 0, 3.4]) B.kiste(M.stein, x, GZ + 9.5, 0.7, 1.1, 40.2, 41.4, { ton: [0.56, 0.54, 0.53], ohne: '', fase: 0.1 });
+  stern(-3.4, 43.4, GZ + 10, 'Der Sims unter der Uhr');
+  // Taubenschlag im Westen und Sternwarte im Südosten: Stuben, deren Tür man vom Zentrum aus nicht sieht
+  stube(-82.6, -38.6, 4.6, 4.6, 38, 3, -1, 0, { dach: 'spitz', dachStoff: 'dach', hoehe: 3.4 }); stern(-82.4, 39.3, -38.6, 'Der Taubenschlag');
+  stube(63, 86, 5, 5, 43, 3.2, 0, 1, { stoff: M.stein2, dach: 'haube', dachStoff: 'metall', hoehe: 4 }); stern(63, 44.3, 85.8, 'Die Sternwarte');
+
+  // ================= Windhafen: das zweite Viertel im Norden =================
+  const stadtFunde = sammel.length;
+  const stadtNetze = [], hafen = hafenBauen({ gruppe, welt, lichter, anker, laufwaende, schienen, sammel, sterne, winde, tuecher, plattformen });
+
   // ================= Unterstadt: Dächer, die gerade aus den Wolken ragen (nur Bild), Brücken, Lichterketten =================
   const belegt = [[0, 0, 26, 26], [0, GZ, 28, 40], [15.4, -18, 8, 22], [3, -32, 20, 22], [-30, -6, 16, 18], [-63.7, -10, 18, 18], [-53.4, 4, 6, 16], [-62, 15, 16, 14], [46, 10, 16, 32], [44, -40, 18, 18], [0, 22, 34, 14], [0, 36, 12, 10], [0, 93, 20, 36], [-30, 30, 12, 14], [25, 7, 22, 8], [-47, 2, 4, 4], [-7, 52, 4, 4], [7, 66, 4, 4],
     ...ring.map(r => [r[0], r[1], r[2] + 2, r[3] + 2]), ...[[-21, -46], [28, -22], [-46, -26], [-42, 16], [24, 36], [60, -18], [62, 32], [-66, -78], [18, 62], [-28, 92], [-70, 32], [46, -98], [-14, -104]].map(p => [...p, 8, 8])];
@@ -281,19 +264,23 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   for (const [p, q, d] of [[[12, 28, -20], [12.4, 40, -26], 0.8], [[-21, 40, -43], [-6.4, 31, -36], 1.6], [[28, 44, -18], [18.4, 42, -16], 1.4], [[-42, 44, 12.8], [-37, 27.5, -3], 1.2], [[24, 44, 33], [16, 28.5, 24], 1.6]]) H.kabel(V(...p), V(...q), d);
 
   // ================= Himmel, Wolken, ferne Stadt, Licht =================
-  H.ferne(gruppe, { innen: 128, mitte: 330, aussen: 1050 });
+  // Ferne Türme überall außer dort, wo der Windhafen liegt und wo man zu ihm hinübersieht
+  H.ferne(gruppe, { innen: 128, mitte: 330, aussen: 1050, frei: (x, z) => !(x > -160 && x < 50 && z < -96 && z > -308) });
   ankerFeld(gruppe, anker, { lichter });
-  H.fertig(gruppe);
+  stadtNetze.push(...H.fertig(gruppe), ...hafen.netze); windeBauen(gruppe, winde);
+  const feinheiten = new Feinheiten(stadtNetze);
   lichter.bauen(gruppe);
   rauchBauen(gruppe, H.rauch);
   himmelsLaternen(gruppe);
   const kuppel = himmelBauen(szene); wolkenmeerBauen(szene);
   if (grafik) {
-    grafik.nachtLicht(MOND, { mitte: V(0, 20, -4), feld: 150, zahlen: WELT.lampenZahl });
+    grafik.nachtLicht(MOND, { mitte: V(-20, 20, -92), feld: 152, zahlen: WELT.lampenZahl });
     grafik.kamera.far = 1700; grafik.kamera.near = 0.08; grafik.kamera.updateProjectionMatrix();
   }
 
   // je Bild: Kuppel mitnehmen, Zeit weiterstellen, nächste Laternen wählen
-  const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); };
-  return { gruppe, plattformen: [], parkour: null, anker, laufwaende, schienen, sammel, bild };
+  const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); feinheiten.bild(kamera, HANDY ? 60 : 95); hafen.bild(dt); };
+  // Bezirke: Name, Zeile beim Betreten, welche Funde dazugehören (für Anzeige und Pause)
+  const bezirke = [{ name: NAME, unter: UNTER, in: p => p.z > HAFEN.ab, ab: 0, bis: stadtFunde, start: { p: START, blick: START_BLICK } }, { name: HAFEN.name, unter: HAFEN.unter, in: p => p.z <= HAFEN.ab, ab: stadtFunde, bis: sammel.length, start: HAFEN.start }];
+  return { gruppe, plattformen, parkour: null, anker, laufwaende, schienen, sammel, sterne, winde, tuecher, bezirke, feuer: hafen.feuer, bild };
 }
