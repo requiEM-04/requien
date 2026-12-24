@@ -2,8 +2,8 @@
 // kurzer Sprung beim frühen Loslassen, stärkere Schwerkraft beim Fallen, Rennen (Umschalt) und Gehen (X), fahrende Plattformen.
 // Die Geschwindigkeit ist die Absicht des Spielers: Hänge, Stufen und Kanten bremsen sie nicht, nur Wände, die wirklich aufhalten.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.10';
-import { STEIG_MAX, freieStrecke } from './physik.js?v=v0.10';
+import { W } from './werte.js?v=v0.11';
+import { STEIG_MAX, freieStrecke } from './physik.js?v=v0.11';
 
 const klemm01 = x => Math.max(0, Math.min(1, x));
 export const SCHALTER = { rennen: true, gehen: true };
@@ -53,8 +53,8 @@ export class Steuerung {
   bild(dt, e, kam, plattformen = []) {
     this.ereignis = null;
     // Wunschrichtung relativ zur Kamera
-    const vor = (e.taste('KeyW') ? 1 : 0) - (e.taste('KeyS') ? 1 : 0);
-    const seit = (e.taste('KeyD') ? 1 : 0) - (e.taste('KeyA') ? 1 : 0);
+    const vor = (e.taste('KeyW') ? 1 : 0) - (e.taste('KeyS') ? 1 : 0) + (e.achse?.y || 0);
+    const seit = (e.taste('KeyD') ? 1 : 0) - (e.taste('KeyA') ? 1 : 0) + (e.achse?.x || 0);   // Stick (touch.js): stufenlos
     const f = kam.vorne(this._f), r = this._r.set(-f.z, 0, f.x);
     const wunsch = this._w.set(0, 0, 0).addScaledVector(f, vor).addScaledVector(r, seit);
     const wr = { x: wunsch.x, z: wunsch.z };   // Eingaberichtung (wunsch wird unten zum Ziel umgerechnet)
@@ -63,7 +63,7 @@ export class Steuerung {
     if (SCHALTER.gehen && e.neu('KeyX')) this.gehModus = !this.gehModus;
     let tempo = W.laufen;
     if (SCHALTER.gehen && this.gehModus) tempo = W.gehen;
-    this.rennt = SCHALTER.rennen && (e.taste('ShiftLeft') || e.taste('ShiftRight'));
+    this.rennt = SCHALTER.rennen && (e.taste('ShiftLeft') || e.taste('ShiftRight') || !!(e.achse && (e.achse.x || e.achse.y)));
     if (this.rennt) tempo = W.rennen;
     tempo *= this.mod.tempo;
     // Bei fester Blickrichtung (Zielen) rückwärts langsamer: Rückwärtsgehen hat kurze Schritte

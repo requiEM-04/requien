@@ -5,16 +5,16 @@
 // Bild (bauwerke.js) und feste Formen (hier: fest()) sind getrennt: Gesimse, Rahmen und Dachränder sind nur Bild.
 // Gibt dieselbe Form zurück wie das Testgelände, dazu die Sammel-Punkte und die Höhe, unter der man zurückgesetzt wird.
 import * as T from 'drei';
-import { festerQuader } from './physik.js?v=v0.10';
-import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren, ankerFeld } from './strecke.js?v=v0.10';
-import { PALETTE } from './farben.js?v=v0.10';
-import { MOND, WELT, toon } from './stoffe.js?v=v0.10';
-import { vieleck } from './baukasten.js?v=v0.10';
-import { Bauwerke } from './bauwerke.js?v=v0.10';
-import { Lichter } from './lichter.js?v=v0.10';
-import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.10';
-import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.10';
-import { uhrBauen } from './uhr.js?v=v0.10';
+import { festerQuader } from './physik.js?v=v0.11';
+import { Laufwand, Schiene, kurve, schieneBauen, wandMarkieren, ankerFeld } from './strecke.js?v=v0.11';
+import { PALETTE } from './farben.js?v=v0.11';
+import { MOND, WELT, toon } from './stoffe.js?v=v0.11';
+import { vieleck } from './baukasten.js?v=v0.11';
+import { Bauwerke } from './bauwerke.js?v=v0.11';
+import { Lichter } from './lichter.js?v=v0.11';
+import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.11';
+import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.11';
+import { uhrBauen } from './uhr.js?v=v0.11';
 
 export const START = new T.Vector3(0, 30.05, 6);
 export const START_BLICK = 0;   // Blick nach -z, zum Glockenturm

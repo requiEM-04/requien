@@ -3,6 +3,9 @@
 // Lehnt der Browser das Fangen ab und hat es auf dieser Seite noch nie geklappt (eingebettete Browser, z. B. in Apps),
 // spielt man mit freier Maus: der Zeiger ist versteckt, die Bewegung dreht die Kamera, am linken/rechten Rand dreht sie weiter,
 // Esc hält an.
+// Mit Fingern (geraet.js) gibt es nichts zu fangen: touch.js drückt dieselben Tasten und setzt die Achse des Sticks.
+import { TOUCH, IOS, EIGENES_FENSTER } from './geraet.js?v=v0.11';
+
 export class Eingabe {
   constructor(canvas) {
     this.canvas = canvas;
@@ -13,12 +16,14 @@ export class Eingabe {
     this.gefangen = false;
     this.beiFang = null;
     this.frei = false;        // freie Maus statt Pointer Lock
+    this.touch = false;       // läuft gerade mit Fingern
+    this.achse = { x: 0, y: 0 };   // Stick: rechts und vor, Betrag 0 … 1 = Anteil vom Renntempo
     this.jeGefangen = false;  // Pointer Lock hat auf dieser Seite schon einmal geklappt
     this.mx = null;           // freie Maus: Zeiger waagerecht 0…1
 
     // Gehaltene Tasten immer merken (auch Umschalt, das schon vor dem Fangen gedrückt war), neu gedrückt nur im Spiel
     addEventListener('keydown', e => {
-      if (this.frei && e.code === 'Escape') { this.freiLoesen(); return; }
+      if ((this.frei || this.touch) && e.code === 'Escape') { this.freiLoesen(); return; }
       // Spiel-Vollbild mit Tastatur-Sperre: Esc kommt hier an statt beim Browser, also die Maus selbst freigeben (Pause)
       if (this.gefangen && e.code === 'Escape' && document.fullscreenElement) { this.loesen(); return; }
       if (this.gefangen && ['Space', 'Tab', 'F3', 'F4'].includes(e.code)) e.preventDefault();
@@ -31,7 +36,7 @@ export class Eingabe {
     // Nirgends Text markieren (auch nicht per Doppelklick oder Ziehen); Eingabefelder und der Messbericht ausgenommen
     document.addEventListener('selectstart', e => { const el = e.target?.nodeType === 1 ? e.target : e.target?.parentElement; if (!el?.closest?.('input, textarea, #messText')) e.preventDefault(); });
     addEventListener('mousedown', e => {
-      if (!this.gefangen) return;
+      if (!this.gefangen || this.touch) return;
       if (this.frei) e.preventDefault();   // freie Maus: Klicks markieren nichts und nehmen keinen Fokus
       const c = 'Maus' + e.button;
       if (!this.unten.has(c)) this.gedrueckt.add(c);
@@ -41,14 +46,14 @@ export class Eingabe {
     addEventListener('contextmenu', e => { if (this.gefangen) e.preventDefault(); });
     addEventListener('blur', () => this.unten.clear());
     addEventListener('mousemove', e => {
-      if (!this.gefangen) return;
+      if (!this.gefangen || this.touch) return;
       this.dx += e.movementX || 0; this.dy += e.movementY || 0;
       if (this.frei) this.mx = e.clientX / Math.max(1, innerWidth);
     });
     document.addEventListener('mouseleave', () => { this.mx = null; });
     addEventListener('wheel', e => { if (this.gefangen) this.rad += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
-      if (this.frei) return;
+      if (this.frei || this.touch) return;
       this.gefangen = document.pointerLockElement === this.canvas;
       if (this.gefangen) this.jeGefangen = true;
       if (!this.gefangen) this.unten.clear();
@@ -62,9 +67,10 @@ export class Eingabe {
   async fangen() {
     // Für automatische Prüfungen: ?ohnefang tut so, als wäre die Maus gefangen
     if (new URLSearchParams(location.search).has('ohnefang')) {
-      this.gefangen = true; document.body.classList.add('gefangen'); this.beiFang?.(true); return;
+      this.gefangen = true; this.touch = TOUCH.an; document.body.classList.add('gefangen'); this.beiFang?.(true); return;
     }
     if (this.gefangen) return;
+    if (TOUCH.an) { this.touchFangen(); return; }
     // einmal abgelehnt und nie geklappt: gleich mit freier Maus weiter (nicht jedes Mal neu warten)
     if (this.ohneLock) { this.freiFangen(); return; }
     this._fehler = false;
@@ -79,16 +85,22 @@ export class Eingabe {
     if (!this.jeGefangen) { this.ohneLock = true; this.freiFangen(); } else this.beiFang?.(false, true);
   }
 
+  touchFangen() {
+    this.touch = true; this.gefangen = true; this.unten.clear();
+    // Android: ganzer Bildschirm und quer. Das iPhone kann das nur vom Home-Bildschirm aus, auf dem iPad beendet Wischen es ständig
+    if (!IOS && !EIGENES_FENSTER && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+    document.body.classList.add('gefangen'); this.beiFang?.(true);
+  }
   freiFangen() {
     this.frei = true; this.gefangen = true; this.mx = null; this.unten.delete('Escape');
     document.body.classList.add('gefangen', 'freieMaus'); this.beiFang?.(true);
   }
   freiLoesen() {
-    this.frei = false; this.gefangen = false; this.mx = null; this.unten.clear();
+    this.frei = false; this.touch = false; this.gefangen = false; this.mx = null; this.unten.clear();
     document.body.classList.remove('gefangen', 'freieMaus'); this.beiFang?.(false);
   }
   // Maus freigeben (Pause, Regler, Ende eines Messlaufs)
-  loesen() { if (this.frei) this.freiLoesen(); else document.exitPointerLock?.(); }
+  loesen() { if (this.frei || this.touch) this.freiLoesen(); else document.exitPointerLock?.(); }
   // Freie Maus: in den äußeren 6 % links/rechts dreht die Kamera weiter, je näher am Rand desto schneller
   rand(dt) {
     if (!this.frei || this.mx == null) return;

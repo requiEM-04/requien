@@ -6,7 +6,7 @@
 // - Gold: Töne aus der Tonart der Musik (d-Moll), jeder weitere Splitter in kurzer Folge klingt höher
 // - Eintauchen ins Wolkenmeer, ferne Turmglocke
 // Gleicher Ausgang wie alle Effekt-Töne (klang.js: Regler, Aus-Schalter, Begrenzer, Raumhall).
-import { ausgang } from './klang.js?v=v0.10';
+import { ausgang } from './klang.js?v=v0.11';
 
 let RAUSCH = null;
 const rauschen = ac => {

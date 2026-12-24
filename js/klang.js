@@ -69,7 +69,8 @@ function entsperren() {
   else wachHalten();
 }
 addEventListener('pointerdown', entsperren, { capture: true, passive: true });
-addEventListener('keydown', entsperren, { capture: true, passive: true });
+// iPhone: das Aufsetzen des Fingers zählt dort nicht als Erlaubnis, erst Loslassen und Klick (auch nach Anruf oder App-Wechsel)
+for (const typ of ['touchend', 'click', 'keydown']) addEventListener(typ, entsperren, { capture: true, passive: true });
 // Zurück ins Fenster (Alt+Tab, Tab-Wechsel): sofort wieder an, nicht erst beim nächsten Klick
 const zurueck = () => { if (ac && document.visibilityState === 'visible') entsperren(); };
 addEventListener('focus', zurueck);
