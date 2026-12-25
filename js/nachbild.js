@@ -5,7 +5,7 @@
 import * as T from 'drei';
 import { bloom } from '../vendor/gpu/bloom.js?v=r0.1';
 
-const { Fn, dot, float, fract, length, max, mix, pass, screenCoordinate, screenSize, screenUV, sin, smoothstep, uniform, vec2, vec3, vec4 } = T.TSL;
+const { Fn, dot, float, fract, length, max, min, mix, pass, screenCoordinate, screenSize, screenUV, sin, smoothstep, uniform, vec2, vec3, vec4 } = T.TSL;
 
 export class Nachbild {
   constructor(grafik) {
@@ -27,10 +27,10 @@ export class Nachbild {
       c.addAssign(this.glanz.rgb);
       const l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c.assign(mix(vec3(l), c, 0.94));
-      c.assign(mix(c, c.mul(c).mul(float(3).sub(c.mul(2))), 0.24));                  // sanfte Kurve: Tiefen satter, Lichter ruhiger
+      const k = min(c, vec3(1)); c.assign(mix(c, k.mul(k).mul(float(3).sub(k.mul(2))).add(c.sub(k)), 0.24));                  // sanfte Kurve: Tiefen satter, Lichter ruhiger
       c.assign(mix(c, c.mul(vec3(0.44, 0.41, 0.37)), smoothstep(0.5, 1.2, r).mul(0.6)));
       const q = fract(sin(dot(screenCoordinate.xy.add(U.korn), vec2(12.9898, 78.233))).mul(43758.5453));
-      return vec4(max(c.add(q.sub(0.5).mul(0.022)), vec3(0)), 1);
+      return vec4(max(c.mul(float(1).add(q.sub(0.5).mul(0.07))), vec3(0)), 1);   // Korn im Verhältnis zur Helligkeit, sonst rauscht das Dunkle
     })();
     this.pipeline = p;
   }

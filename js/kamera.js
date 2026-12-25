@@ -84,6 +84,8 @@ export class Verfolger {
   // senkrechtes Sichtfeld in Ruhe: der eingestellte Wert, auf breiten Bildern so weit enger, dass waagrecht W.kamBreit Grad bleiben
   get grundSicht() { return Math.min(W.sichtfeld, 2 * Math.atan(Math.tan(W.kamBreit * Math.PI / 360) / Math.max(0.4, this.k.aspect)) * 180 / Math.PI); }
 
+  get sollAbstand() { return W.kamAbstand * this.zoom; }
+
   // Mit Fingern und Controller dreht der linke Stick in der Luft auch den Blick: lenken heißt dann auch dorthin schauen
   mitlenken(dt, S, x, an) {
     const soll = an && !S.amBoden ? -Math.sign(x) * Math.max(0, Math.abs(x) - 0.15) / 0.85 * 1.5 : 0;

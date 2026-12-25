@@ -102,7 +102,6 @@ async function start() {
   kam.gier = START_BLICK;
   const pruef = new Pruefstand($('#messwerte'));
   const fx = new Effekte(grafik.szene, { staub: KARTE.STAUB });
-  let tempoStossPause = 0, tempoStossWar = 0, zug = 0;
   const tiefe = -30;   // darunter (nie erreichbar, der Boden ist überall): zurück zum Start
   const anzeige = new Anzeige({ steuerung, haken, laufwaende, schienen });
   const bewTon = new Bewegungston();
@@ -195,7 +194,7 @@ async function start() {
   for (const pl of plattformen) pl.pAlt = pl.p;
 
   const beiSchritt = (rechts, v) => bewTon.schritt(rechts, v);
-  let schwung = 0;
+  let schwung = 0, zug = 0;   // Musik und Tempo-Zug am Bildrand folgen dem Tempo weich
   const schritt = dt => {
     touch.schritt(); pad.schritt();
     if (eingabe.gefangen) {
@@ -206,12 +205,12 @@ async function start() {
     for (const pl of plattformen) { pl.pAlt = pl.p; pl.bild(dt); }
     kampf.vor(dt);
     haken.schritt(dt, eingabe, eingabe.gefangen);
-    if (haken.ereignis === 'einhaken') { ruetteln(0.35, 0.7, 70); kam.stoss({ sicht: 2.5 }); bewTon.einhaken(Math.max(0.05, Math.min(0.15, steuerung.fuss.distanceTo(steuerung.haken.a) / 260))); }
+    if (haken.ereignis === 'einhaken') { if (haken.erstes) { ruetteln(0.35, 0.7, 70); kam.stoss({ sicht: 1.5 }); } else ruetteln(0.12, 0.35, 45); bewTon.einhaken(Math.max(0.05, Math.min(0.15, steuerung.fuss.distanceTo(steuerung.haken.a) / 260))); }
     if (haken.ereignis === 'loslassen') {
       const v = steuerung.v, v3 = Math.hypot(v.x, steuerung.vy, v.z);
       bewTon.loslassen(v3, steuerung.perfekt); if (steuerung.perfekt) ruetteln(0.5, 0.8, 130);
       // Loslassen mit Schwung: Ring bleibt am Absprungpunkt zurück, Sichtfeld kurz weiter; im guten Moment kräftiger und orange
-      if (v3 > 10) { fx.loslassen(steuerung.fuss, { x: v.x, y: steuerung.vy, z: v.z }, steuerung.perfekt); kam.stoss({ sicht: steuerung.perfekt ? 6 : 3.5 }); held.ruck = 0.18; }
+      if (v3 > 10) { fx.loslassen(steuerung.fuss, { x: v.x, y: steuerung.vy, z: v.z }, steuerung.perfekt); kam.stoss({ sicht: steuerung.perfekt ? 4 : 2 }); held.ruck = 0.18; }
     }
     steuerung.kantenHilfe = HILFE.kante;
     tempo = steuerung.bild(dt, eingabe.gefangen ? eingabe : LEER, kam, plattformen);
@@ -289,11 +288,6 @@ async function start() {
     kampf.bild(dtSpiel, dt, fz);
     const vh = Math.hypot(steuerung.v.x, steuerung.v.z);
     if (steuerung.gleiten) { const G = steuerung.gleiten; G.s.richtung(G.i, gleitR).multiplyScalar(G.dir); }
-    // Tempo-Stoß: einmal beim Überschreiten von 17 und 24 m/s (Windring um die Figur, Sichtfeld kurz weiter), dann 1 s Pause
-    tempoStossPause = Math.max(0, tempoStossPause - dt);
-    { const stufe = v => v > 24 ? 2 : v > 17 ? 1 : 0;
-      if (stufe(vh) > stufe(tempoStossWar) && tempoStossPause <= 0) { fx.dash(fz, { x: steuerung.v.x / vh, z: steuerung.v.z / vh }, 0.9); kam.stoss({ sicht: 3 }); tempoStossPause = 1; }
-      tempoStossWar = vh; }
     kam.tempo = Math.hypot(steuerung.v.x, steuerung.v.z); kam.inLuft = !steuerung.amBoden;
     // Am Seil: Seite des Ankers relativ zum Kamerablick (für die Neigung)
     // Wandlauf: Bild neigt sich von der Wand weg (wie beim Seil, andere Richtung)

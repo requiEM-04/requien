@@ -131,11 +131,11 @@ export class Zweiseil {
     const S = this.S, w = q.wahl; if (!w) return false;
     const erstes = !this.haengt;
     if (erstes) { S.einhaken(w.a); const war = S.haken.L; this.H.t = 0; this.H.L = war; this.H.a.copy(w.a); S.haken = this.H; S.luftSprung = false; if (S.amBoden || S.vy < -2) S.vy = S.amBoden ? 7.5 : S.vy * 0.6; S.amBoden = false; }
-    q.dran = { a: w.a.clone(), knoten: w.knoten, lokal: w.lokal, L: this.griff().distanceTo(w.a), t: 0 }; q.seil.werfen(q.dran.a); this.ereignis = 'einhaken'; return true;
+    q.dran = { a: w.a.clone(), knoten: w.knoten, lokal: w.lokal, L: this.griff().distanceTo(w.a), t: 0 }; q.seil.werfen(q.dran.a); this.ereignis = 'einhaken'; this.erstes = erstes && !this.vonSelbst; this.vonSelbst = false; return true;
   }
-  loesen(q, schwung = true) {
+  loesen(q, schwung = true, selbst = false) {   // selbst = greift gleich neu, dann ohne Ton und Stoß
     if (!q.dran) return; q.dran = null; q.seil.los();
-    if (!this.haengt && this.S.haken === this.H) { if (schwung) { this.S.hakenLoesen(false); this.S.schwebe = 0.5; this.ereignis = 'loslassen'; } else this.S.haken = null; this.S.luftSprung = false; }
+    if (!this.haengt && this.S.haken === this.H) { if (schwung) { this.S.hakenLoesen(false); this.S.schwebe = 0.5; this.vonSelbst = selbst; if (!selbst) this.ereignis = 'loslassen'; } else this.S.haken = null; this.S.luftSprung = false; }
   }
   alleLoesen(schwung = false) { for (const q of this.seiten) { this.loesen(q, schwung); q.sperre = 0.35; } }
 
@@ -153,8 +153,8 @@ export class Zweiseil {
         const r = this._q.subVectors(d.a, this.griff()), l = r.length(), v = this._v.set(S.v.x, S.vy, S.v.z), vl = v.length(); r.divideScalar(Math.max(0.01, l));
         const zu = K.stark > 0.3 ? winkel(Math.atan2(r.x, r.z) - K.w) : 0, eng = K.stark > 0.5 && Math.abs(winkel(Math.atan2(S.v.x, S.v.z) - K.w)) > 0.6;
         d.quer = Math.abs(zu) > (eng ? 1.9 : 1.25) && (r.y < 0.85) ? (d.quer || 0) + dt : 0;
-        if (d.t > 0.35 && vl > 9 && r.dot(v) / vl < (this.hilfe && !eng ? 0.12 : -0.3) && r.y < 0.72) { this.loesen(q); q.sperre = 0.1; }
-        else if (this.hilfe && d.t > 0.3 && d.quer > 0.16) { this.loesen(q); q.sperre = 0.06; q.baum = null; }
+        if (d.t > 0.35 && vl > 9 && r.dot(v) / vl < (this.hilfe && !eng ? 0.12 : -0.3) && r.y < 0.72) { this.loesen(q, true, true); q.sperre = 0.1; }
+        else if (this.hilfe && d.t > 0.3 && d.quer > 0.16) { this.loesen(q, true, true); q.sperre = 0.06; q.baum = null; }
         else if (l > REICHWEITE * 1.35) this.loesen(q);
         continue;
       }
@@ -214,7 +214,9 @@ export class Zweiseil {
     // Wer hinauf oder hinunter schaut, fliegt auch dorthin
     if (this.hilfe) {
       const y = S.fuss.y, soll = Math.max(5, this.hoehe + klemm(K.nick + 0.08, -0.6, 0.7) * 26); if (y < 5 && v.y < 3) v.y += (5 - y) * 7 * dt;
-      const steig = klemm((soll - y) * 0.55, -7, 9); if (steig > v.y || y > soll + 5) v.y += (steig - v.y) * Math.min(1, dt * 1.5);
+      // unter einem Steg: erst an den Rand hinaus, dann hinauf, sonst klebt man an der Unterseite
+      let frei = true; for (const k of this.stege || []) { const x = S.fuss.x - k.x, z = S.fuss.z - k.z, l = Math.hypot(x, z) || 1; if (y > k.y - 16 && y < k.y - 0.4 && l < k.r + 2.2) { v.x += x / l * 34 * dt; v.z += z / l * 34 * dt; frei = l > k.r + 0.9 || y < k.y - 7; } }
+      const steig = klemm((soll - y) * 0.55, -7, frei ? 9 : 0); if (steig > v.y || y > soll + 5) v.y += (steig - v.y) * Math.min(1, dt * 1.5);
     }
     // dicht am Halt an einer Wand: hängen bleiben statt zu zappeln
     if (nah < 5 && S.kapsel.waende.length) v.multiplyScalar(Math.exp(-dt * 5));

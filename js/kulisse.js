@@ -26,17 +26,17 @@ void main(){
   // Nebelbänke: vor dem Fernen, hinter dem Nahen, nur unten
   vec2 w=u*vec2(16./9.,1.);
   for(int i=0;i<3;i++){float f=float(i),e=.1+f*.19;float s=fbm(vec2(w.x*(1.7+f*.6)-zeit*(.012+f*.011)+f*9.,w.y*(5.+f)+f*4.));
-    float d=smoothstep(.46,.62,s)*smoothstep(.40-f*.07,.12-f*.02,u.y)*step(t,e);c=mix(c,vec3(.31,.31,.56)*(1.-f*.12),d*.34);}
+    float d=smoothstep(.46,.62,s)*smoothstep(.40-f*.07,.12-f*.02,u.y)*step(t,e);c=mix(c,vec3(.60,.55,.45)*(1.-f*.14),d*.34);}
   // aufsteigende Lichter (Sporen)
   for(int i=0;i<22;i++){float f=float(i),r=h(vec2(f,2.7)),y=fract(r+zeit*(.008+.012*h(vec2(f,5.1)))),x=h(vec2(f,9.3))+.012*sin(zeit*.4+f);float e=.05+.6*h(vec2(f,1.9));
-    float l=length((u-vec2(x,y))*vec2(16./9.,1.)),gr=.0009+.0022*e;c+=mix(vec3(.72,.86,1.),vec3(1.,.78,.5),step(.7,h(vec2(f,4.4))))*(smoothstep(gr,gr*.45,l)+.16*smoothstep(gr*5.,0.,l))*step(t,e+.02)*sin(y*3.1416);}
+    float l=length((u-vec2(x,y))*vec2(16./9.,1.)),gr=.0009+.0022*e;c+=mix(vec3(1.,.95,.82),vec3(1.,.80,.52),step(.7,h(vec2(f,4.4))))*(smoothstep(gr,gr*.45,l)+.16*smoothstep(gr*5.,0.,l))*step(t,e+.02)*sin(y*3.1416);}
   vec2 r=(v-.5)*vec2(1.05,1.);c*=1.-.55*smoothstep(.35,.95,length(r)*1.35);
-  c=mix(vec3(.027,.043,.133),c*(1.-dunkel),da);
+  c=mix(vec3(.078,.067,.047),c*(1.-dunkel),da);
   gl_FragColor=vec4(c,1.);
 }`;
 
 export function kulisseStarten(canvas, { ruhig = false } = {}) {
-  const notbild = () => { canvas.style.background = `#070B22 url("${BILD}") 66% 50% / cover no-repeat`; };
+  const notbild = () => { canvas.style.background = `#14110C url("${BILD}") 66% 50% / cover no-repeat`; };
   let lauf = true, raf = 0, aufT = -1, daT = -1, t0 = performance.now(), mx = 0, my = 0, sx = 0, sy = 0, fertig = false;
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
   if (!gl) { notbild(); return { aufbruch() {}, stop() {} }; }

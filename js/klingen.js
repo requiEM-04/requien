@@ -12,7 +12,7 @@ const POSEN = { hoch: [[0.72, 0.62, -0.3], [0.42, 0.82, 0.15]], durch: [[-0.12, 
 export class Klingen {
   constructor(szene, held) {
     this.held = held; this.t = 9; this.wFlug = 0; this.arme = [];
-    const stahl = glut('#DCEBFF', 0.92), ruecken = toon('eisen', { figur: true, leucht: 0.7 });
+    const stahl = glut('#E8E2D2', 0.92), ruecken = toon('eisen', { figur: true, leucht: 0.7 });
     for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
       const ober = held.k('UpperArm' + n), unter = held.k('LowerArm' + n), hand = held.k('Wrist' + n), e = hand.position.clone(), l = e.length(), d = e.clone().normalize();
       // Sichel: setzt am Ellbogen an, läuft außen am Arm entlang und biegt sich vor der Hand zur Spitze
@@ -23,7 +23,7 @@ export class Klingen {
       g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(d, innen, new T.Vector3().crossVectors(d, innen))); unter.add(g);
       const spitze = new T.Object3D(), wurzel = new T.Object3D(); spitze.position.set(2.2, 0.1, 0); wurzel.position.set(0.9, 0.3, 0); g.add(spitze, wurzel);
       const geo = new T.BufferGeometry(), idx = []; geo.setAttribute('position', new T.BufferAttribute(new Float32Array(SPUR * 6), 3).setUsage(T.DynamicDrawUsage)); const uv = new Float32Array(SPUR * 4); for (let i = 0; i < SPUR; i++) uv.set([i / (SPUR - 1), 0, i / (SPUR - 1), 1], i * 4); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); for (let i = 0; i < SPUR - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); geo.setIndex(idx);
-      const m = new T.NodeMaterial(); Object.assign(m, { lights: false, fog: false, transparent: true, depthWrite: false, side: T.DoubleSide }); const { uv: U, color, vec4, step, float, uniform, mix } = T.TSL, kraft = uniform(0), q = U(); m.colorNode = vec4(mix(color('#9FDDFF'), color('#FFFFFF'), step(0.62, q.y)).mul(1.25), step(q.x, float(0.35).add(q.y.mul(0.65))).mul(kraft).mul(float(1).sub(q.x.mul(0.6))));
+      const m = new T.NodeMaterial(); Object.assign(m, { lights: false, fog: false, transparent: true, depthWrite: false, side: T.DoubleSide }); const { uv: U, color, vec4, step, float, uniform, mix } = T.TSL, kraft = uniform(0), q = U(); m.colorNode = vec4(mix(color('#D9CFB8'), color('#FFFFFF'), step(0.62, q.y)).mul(1.25), step(q.x, float(0.35).add(q.y.mul(0.65))).mul(kraft).mul(float(1).sub(q.x.mul(0.6))));
       const spur = new T.Mesh(geo, m); spur.frustumCulled = false; spur.renderOrder = 4; szene.add(spur);
       this.arme.push({ s, ober, unter, hand, spitze, wurzel, spur, kraft, wSeil: 0, alt: [] });
     }

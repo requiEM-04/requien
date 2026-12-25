@@ -63,7 +63,7 @@ export function gelaendeBauen(szene, welt, { grafik, stufe } = {}) {
   const H = new Haufen(), B = new Bau({ feld: 130 }), lichter = new Lichter();
   const S = { rinde: toon('rinde', { ton: true, muster: 'rinde' }), laub: toon('laub', { ton: true, muster: null }), boden: toon('laub', { ton: true, muster: null, lage: 2 }), holz: toon('holz', { ton: true }), eisen: toon('eisen', { ton: true }), metall: toon('metall', { ton: true }), stein: toon('stein2', { ton: true }),
     kerze: glut(PALETTE.lampe[0], 1.5), fenster: glut(PALETTE.lampe[1], 1.02), pilz: toon('pilz', { ton: true, muster: null }), kerzenwachs: toon('hell', { ton: true, muster: null }), dunkel: toon('rinde', { ton: true, muster: null }) };
-  const staemme = [];
+  const staemme = [], stege = [];
 
   // ---------- Stämme ----------
   // Rippen im Umriss, unten Brettwurzeln, nach oben schlanker. loch = Winkel einer Höhlung am Fuß (Beisetzung)
@@ -202,7 +202,7 @@ export function gelaendeBauen(szene, welt, { grafik, stufe } = {}) {
       if (i % 3 === 0) { B.balken(S.holz, V(...Q(a, ra - 0.7, y - 0.35)), V(...Q(a, ri, y - tief * 1.15)), 0.46); B.balken(S.holz, V(...Q(a, ri + tief * 0.45, y - 0.4)), V(...Q(a, ri, y - tief * 0.62)), 0.3); }
       if (!auf(a)) { B.balken(S.holz, V(...Q(a, ra - 0.25, y)), V(...Q(a, ra - 0.25, y + 1.15)), 0.13); if (!auf(c)) for (const h of [0.55, 1.08]) B.balken(S.holz, V(...Q(a, ra - 0.25, y + h)), V(...Q(c, ra - 0.25, y + h)), 0.07); } }
     for (const d of [ra - 1.2, ri + 1.4]) for (let i = 0; i < N; i++) B.balken(S.holz, V(...Q(-i / N * 6.283, d, y - 0.5)), V(...Q(-(i + 1) / N * 6.283, d, y - 0.5)), 0.24, 0.3, { ton: [0.4, 0.4, 0.4] });
-    festeSaeule(welt, V(x, y - 0.17, z), 0.17, ra);
+    festeSaeule(welt, V(x, y - 0.17, z), 0.17, ra); stege.push({ x, z, y, r: ra });
     for (const w of lampen) laterne(x + Math.cos(w) * (ra - 0.7), y, z + Math.sin(w) * (ra - 0.7)); return ra; };
   // Hängebrücke zwischen zwei Rundstegen; bis < 1 = abgerissen, das Ende hängt hinunter
   const bruecke = (i, j, y, ra, rb, bis = 1, br = 1.5) => { const [x0, z0] = platz[i], [x1, z1] = platz[j], l0 = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l0, dz = (z1 - z0) / l0, l = l0 - ra - rb + 0.5, ax = x0 + dx * (ra - 0.25), az = z0 + dz * (ra - 0.25), n = Math.round(l / 0.62), nb = Math.round(n * bis), qx = -dz, qz = dx;
@@ -282,5 +282,5 @@ export function gelaendeBauen(szene, welt, { grafik, stufe } = {}) {
   // Übungsmasken an langen Seilen (kampf.js zerschlägt sie), eigene Netze, damit sie verschwinden können
   S.dunkelSeil = toon('seil', { muster: null });
   const uebung = UEBUNG.map((p, i) => { const h = new Haufen(), g = new T.Group(), alt = H.dazu; H.dazu = (...a) => h.dazu(...a); maske(lage(V(0, 0, 0), 0, 0.1, i % 2 ? 0.1 : -0.12), 1.9, 0.6); H.dazu = alt; h.backen(g); const l = 44; g.add(new T.Mesh(new T.CylinderGeometry(0.05, 0.05, l, 4).translate(0, l / 2 + 2.4, 0), S.dunkelSeil)); g.position.copy(p); g.traverse(n => { n.matrixAutoUpdate = true; n.castShadow = false; }); szene.add(g); return { p: g.position, netz: g }; });
-  return { gruppe, anker: [], staemme, bild, ORTE, STEG, uebung };
+  return { gruppe, anker: [], staemme, bild, ORTE, STEG, uebung, stege };
 }
