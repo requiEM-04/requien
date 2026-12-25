@@ -10,8 +10,8 @@ const W = join(dirname(fileURLToPath(import.meta.url)), '..'), A = process.argv.
 mkdirSync(ZIEL, { recursive: true });
 const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 // Omen steht rechts im Bild, davor hängt die Figur an zwei Seilen; links bleibt es ruhig für das Menü
-const BLICK = { p: [-7, 11.5, 40], z: [-1.5, 16.5, 10], fov: 54 }, FIGUR = { p: [-5.9, 11.7, 31.5], v: [4, 1, -11] }, RIESE = { p: [8.5, 0, 9], gier: -0.32 };
-const SEILE = [[-19, 33, 2], [24, 38, 4]], PROBE = A.includes('--probe');
+const BLICK = { p: [-12, 17, 62], z: [-2, 27, 14], fov: 54 }, FIGUR = { p: [-12.2, 17.6, 53.6], v: [3, 1, -11] }, RIESE = { p: [14, 0, 8], gier: -0.32 };
+const SEILE = [[-34, 46, 10], [34, 62, 6]], PROBE = A.includes('--probe');
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: PROBE ? { width: 1280, height: 720 } : { width: 2560, height: 1440 } });
 await ctx.route('http://requien.test/**', r => {

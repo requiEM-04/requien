@@ -89,7 +89,7 @@ export class Kampfanzeige {
   wegweiser(b, h, cam) {
     const K = this.K, w = !K.regie && !K.griffT ? K.wohin : null, e = this.t.ziel; this.setze('zielDa', !!w, q => e.classList.toggle('da', q)); if (!w) return;
     const m = Math.round(w.distanceTo(K.brust)), v = this._v.copy(w).applyMatrix4(cam.matrixWorldInverse), hinten = v.z > -0.1; v.copy(w).project(cam); if (hinten) { v.x *= -1; v.y = -0.6; const l = Math.abs(v.x); v.x = v.x / Math.max(0.01, l) * 2; }
-    const x = Math.max(-0.86, Math.min(0.86, v.x)), y = Math.max(-0.5, Math.min(0.74, v.y)); e.style.transform = `translate(${((x + 1) / 2 * b).toFixed(1)}px, ${((1 - y) / 2 * h).toFixed(1)}px)`; this.setze('zielM', m, q => { e.querySelector('span').textContent = q + ' m'; });
+    const x = Math.max(-0.86, Math.min(0.86, v.x)), y = Math.max(art() === 'touch' && Math.abs(x) > 0.42 ? 0.2 : -0.5, Math.min(0.74, v.y));   // nicht unter Stick und Knöpfe e.style.transform = `translate(${((x + 1) / 2 * b).toFixed(1)}px, ${((1 - y) / 2 * h).toFixed(1)}px)`; this.setze('zielM', m, q => { e.querySelector('span').textContent = q + ' m'; });
   }
   hinweise(dt) {
     const K = this.K; let q = HINWEISE[this.nr], da = false;
