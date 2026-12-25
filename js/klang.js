@@ -73,6 +73,8 @@ addEventListener('pointerdown', entsperren, { capture: true, passive: true });
 for (const typ of ['touchend', 'click', 'keydown']) addEventListener(typ, entsperren, { capture: true, passive: true });
 // Zurück ins Fenster (Alt+Tab, Tab-Wechsel): sofort wieder an, nicht erst beim nächsten Klick
 const zurueck = () => { if (ac && document.visibilityState === 'visible') entsperren(); };
+// Ton wartet noch auf die erste Berührung (Safari lässt den Controller dafür nicht gelten)
+export const klangGesperrt = () => an && laut > 0.001 && !!navigator.userActivation && !navigator.userActivation.hasBeenActive;
 addEventListener('focus', zurueck);
 document.addEventListener('visibilitychange', zurueck);
 

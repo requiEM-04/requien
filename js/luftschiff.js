@@ -1,7 +1,7 @@
 // Luftschiffe: Hülle aus Segeltuch mit Patina-Streifen, darunter ein hölzerner Rumpf mit Deck, Reling und Leitwerk.
 // Nur Bild, in Weltkoordinaten in den Baukasten; Längsachse x, Bug zeigt nach -x. Feste Formen legt die Karte an.
 import * as T from 'drei';
-import { toon } from './stoffe.js?v=v0.13';
+import { toon } from './stoffe.js?v=v0.14';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export const segeltuch = () => toon('hell', { ton: true, muster: null });

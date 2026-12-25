@@ -1,5 +1,5 @@
 // Parkour-Lauf: Zeit vom Startbogen bis zum Ziel, Kontrollpunkte (R bringt zum letzten zurück), Bestzeit im Browser.
-import { PALETTE } from './farben.js?v=v0.13';
+import { PALETTE } from './farben.js?v=v0.14';
 const SCHLUESSEL = 'vaultline.parkour';
 const zeit = s => { const m = Math.floor(s / 60), r = s - m * 60; return (m ? m + ':' + (r < 10 ? '0' : '') : '') + r.toFixed(1).replace('.', ','); };
 

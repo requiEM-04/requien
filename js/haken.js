@@ -9,13 +9,13 @@
 // - Blickführung: gewählt wird der Anker nahe der Bildmitte in Reichweite und mit freier Sicht.
 // - Barrierefreiheit: Stern bei „Blitze gedämpft“ kleiner und blasser; Kamera-Neigung und Sichtfeld am Wackel-Regler (kamera.js).
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.13';
-import { GRIFF } from './steuerung.js?v=v0.13';
-import { freieStrecke } from './physik.js?v=v0.13';
-import { PALETTE } from './farben.js?v=v0.13';
-import { Seil } from './seil.js?v=v0.13';
-import { glut } from './stoffe.js?v=v0.13';
-import { RUHE } from './ruhe.js?v=v0.13';
+import { W } from './werte.js?v=v0.14';
+import { GRIFF } from './steuerung.js?v=v0.14';
+import { freieStrecke } from './physik.js?v=v0.14';
+import { PALETTE } from './farben.js?v=v0.14';
+import { Seil } from './seil.js?v=v0.14';
+import { glut } from './stoffe.js?v=v0.14';
+import { RUHE } from './ruhe.js?v=v0.14';
 
 const STERN_TAKT = 1 / 12, STERN_GROESSE = [0.7, 1.15, 0.8];   // 3 Bilder bei 12/s
 
@@ -42,7 +42,7 @@ export class Haken {
     // Zielglanz: der gewählte Anker pulst in der Welt (Ring um den Anker), zusätzlich zur Anzeige
     this.glanz = new T.Mesh(new T.RingGeometry(0.86, 0.95, 40), leucht(PALETTE.orange[0], 1.6)); this.glanz.visible = false; this.glanz.renderOrder = 5; szene.add(this.glanz);
     this.glanzT = 0; this.wunsch = 0;
-    this.hilfe = false;              // Touch: Zielen mit dem Daumen ist gröber, darum weiterer Winkel und mehr Zeit zum Einhaken
+    this.hilfe = false;              // Finger und Controller: Zielen mit dem Daumen ist gröber, darum weiterer Winkel und mehr Zeit zum Einhaken
     this.sternT = -1; this.sternLaeuft = false;
     // Ziel-Ring (Oberfläche): Kreis in Signalorange, folgt dem gewählten Anker
     this.ring = document.createElement('div');

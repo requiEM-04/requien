@@ -52,13 +52,13 @@ nav.menue .punkt .raute { position: absolute; top: 50%; width: 7px; height: 7px;
   transform: rotate(45deg) scale(.3); opacity: 0; transition: opacity .2s, transform .25s; }
 nav.menue .punkt .raute.l { left: .95rem; }
 nav.menue .punkt .raute.r { right: .95rem; }
-nav.menue .punkt:hover, nav.menue .punkt:focus-visible { color: #fff; outline: none; }
-nav.menue .punkt:hover::before, nav.menue .punkt:focus-visible::before { opacity: 1; }
-nav.menue .punkt:hover::after, nav.menue .punkt:focus-visible::after { left: 8%; right: 8%; opacity: 1; }
-nav.menue .punkt:hover .raute, nav.menue .punkt:focus-visible .raute { opacity: 1; transform: rotate(45deg) scale(1); }
+nav.menue .punkt:hover, nav.menue .punkt:is(:focus-visible, .pf) { color: #fff; outline: none; }
+nav.menue .punkt:hover::before, nav.menue .punkt:is(:focus-visible, .pf)::before { opacity: 1; }
+nav.menue .punkt:hover::after, nav.menue .punkt:is(:focus-visible, .pf)::after { left: 8%; right: 8%; opacity: 1; }
+nav.menue .punkt:hover .raute, nav.menue .punkt:is(:focus-visible, .pf) .raute { opacity: 1; transform: rotate(45deg) scale(1); }
 /* „Spielen“: größer, Signalorange */
 nav.menue .punkt.haupt { font-size: clamp(17px, 1.4vw, 24px); color: var(--ui-schrift); padding-top: 1rem; padding-bottom: 1rem; }
-nav.menue .punkt.haupt:hover, nav.menue .punkt.haupt:focus-visible { color: var(--signal-hell); }
+nav.menue .punkt.haupt:hover, nav.menue .punkt.haupt:is(:focus-visible, .pf) { color: var(--signal-hell); }
 nav.menue .punkt.haupt::before { box-shadow: inset 0 0 0 1px rgba(255, 122, 26, .7); background: linear-gradient(90deg, rgba(179, 64, 26, .12), rgba(21, 19, 43, .82) 18%, rgba(21, 19, 43, .82) 82%, rgba(179, 64, 26, .12)); }
 nav.menue .punkt.haupt::after { background: linear-gradient(90deg, transparent, var(--signal) 30%, #FFE3B0 50%, var(--signal) 70%, transparent); box-shadow: 0 0 12px 1px rgba(255, 122, 26, .75); }
 nav.menue .punkt.haupt .raute { background: var(--signal); }
@@ -103,11 +103,11 @@ body.einstellungen-offen nav.menue { display: none; }
 .glas .zeile { margin: .65rem 0; }
 .glas .zeile > span { font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: rgba(244, 239, 230, .85); }
 .glas .wahl button { --f: 5px; clip-path: var(--fase); border: 0; box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .25); background: rgba(7, 11, 34, .35); color: var(--ui-leise); font-size: 13px; letter-spacing: .06em; }
-.glas .wahl button:hover:not(:disabled), .glas .wahl button:focus-visible { color: var(--ui-schrift); box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .6); }
+.glas .wahl button:hover:not(:disabled), .glas .wahl button:is(:focus-visible, .pf) { color: var(--ui-schrift); box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .6); }
 .glas .wahl button.an, .glas .wahl button.an:hover:not(:disabled) { color: var(--signal-hell); background: rgba(255, 122, 26, .14); box-shadow: inset 0 0 0 1px var(--signal); }
 #hauptmenue .einstellungen .zurueck { --f: 7px; display: block; margin: 1.1rem auto 0; padding: .6rem 1.8rem; cursor: pointer; clip-path: var(--fase);
   font: 600 13px/1 var(--schrift); letter-spacing: .22em; text-transform: uppercase; color: rgba(244, 239, 230, .85); background: transparent; border: 0; }
-#hauptmenue .einstellungen .zurueck:hover, #hauptmenue .einstellungen .zurueck:focus-visible { color: #fff; outline: none; box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .55); background: rgba(21, 19, 43, .6); }
+#hauptmenue .einstellungen .zurueck:hover, #hauptmenue .einstellungen .zurueck:is(:focus-visible, .pf) { color: #fff; outline: none; box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .55); background: rgba(21, 19, 43, .6); }
 
 /* Handy hochkant: alles mittig */
 @media (max-aspect-ratio: 17/20) {

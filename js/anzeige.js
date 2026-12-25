@@ -1,23 +1,24 @@
 // Anzeige im Spiel (v0.10): Tempo als Reihe schräger Felder, zwei Rauten für Doppelsprung und Luft-Dash, Punkt in der Bildmitte,
 // große Ortszeile beim Start und Hinweise mit Tasten, die genau dann kommen, wenn man sie braucht, und nach dem Benutzen nie wieder.
 // Ersetzt die lange Tastenliste oben rechts. Alles liest nur aus der Steuerung und schreibt nur geänderte Werte ins Bild.
-import { W } from './werte.js?v=v0.13';
-import { ZEICHEN } from './touch.js?v=v0.13';
-import { TOUCH } from './geraet.js?v=v0.13';
+import { W } from './werte.js?v=v0.14';
+import { ZEICHEN } from './touch.js?v=v0.14';
+import { art } from './geraet.js?v=v0.14';
+import { padText } from './pad.js?v=v0.14';
 
 const FELDER = 18, MERK = 'vaultline.gelernt';
 const taste = t => `<kbd>${t}</kbd>`, knopf = k => `<i class="zeichen-knopf">${ZEICHEN[k]}</i>`;
-// touch = Text für die Finger, zeig = dieser Knopf pulst solange
+// touch = Text für die Finger, pad = für den Controller ({R2} wird zum Tastenbild), zeig = dieser Knopf pulst solange
 // Hinweise in Reihenfolge: wann zeigen (z = Zustand), woran man merkt, dass es gelernt ist
 const HINWEISE = [
-  { id: 'laufen', zeig: 'stick', touch: 'Links ziehen und laufen, rechts wischen und umschauen', text: taste('W') + taste('A') + taste('S') + taste('D') + ' laufen, Maus schaut', wann: () => true, da: z => z.vh > 4, dauer: 1.2 },
-  { id: 'rennen', zeig: 'stick', touch: 'Linken Daumen weit nach außen: rennen', text: taste('Umschalt') + ' halten und rennen', wann: () => true, da: z => z.vh > 11, dauer: 0.8 },
-  { id: 'sprung', zeig: 'sprung', touch: knopf('sprung') + ' springen, in der Luft noch einmal', text: taste('Leertaste') + ' springen, in der Luft noch einmal', wann: z => z.boden, da: z => z.ereignis === 'doppel', dauer: 0 },
-  { id: 'slide', zeig: 'tempo', touch: knopf('slide') + ' im Lauf: Slide, danach springen gibt Tempo', text: taste('C') + ' im Lauf: Slide, danach springen gibt Tempo', wann: z => z.boden && z.vh > 7, da: z => z.slide, dauer: 0.1 },
-  { id: 'dash', zeig: 'tempo', touch: knopf('dash') + ' in der Luft: Dash', text: taste('Umschalt') + ' in der Luft: Dash', wann: z => !z.boden && z.vh > 5, da: z => z.ereignis === 'luftdash', dauer: 0 },
-  { id: 'haken', zeig: 'haken', touch: knopf('haken') + ' halten: am orangen Ring schwingen', text: taste('E') + ' oder ' + taste('rechte Maus') + ' halten: am orangen Ring schwingen', wann: z => z.ziel, da: z => z.haken, dauer: 0.5, vor: true },
+  { id: 'laufen', zeig: 'stick', pad: '{links} laufen, {rechts} umschauen', touch: 'Links ziehen und laufen, rechts wischen und umschauen', text: taste('W') + taste('A') + taste('S') + taste('D') + ' laufen, Maus schaut', wann: () => true, da: z => z.vh > 4, dauer: 1.2 },
+  { id: 'rennen', zeig: 'stick', pad: '{links} ganz nach außen: rennen', touch: 'Linken Daumen weit nach außen: rennen', text: taste('Umschalt') + ' halten und rennen', wann: () => true, da: z => z.vh > 11, dauer: 0.8 },
+  { id: 'sprung', zeig: 'sprung', pad: '{L1} oder {A} springen, in der Luft noch einmal', touch: knopf('sprung') + ' springen, in der Luft noch einmal', text: taste('Leertaste') + ' springen, in der Luft noch einmal', wann: z => z.boden, da: z => z.ereignis === 'doppel', dauer: 0 },
+  { id: 'slide', zeig: 'tempo', pad: '{L2} im Lauf: Slide, danach springen gibt Tempo', touch: knopf('slide') + ' im Lauf: Slide, danach springen gibt Tempo', text: taste('C') + ' im Lauf: Slide, danach springen gibt Tempo', wann: z => z.boden && z.vh > 7, da: z => z.slide, dauer: 0.1 },
+  { id: 'dash', zeig: 'tempo', pad: '{L2} in der Luft: Dash', touch: knopf('dash') + ' in der Luft: Dash', text: taste('Umschalt') + ' in der Luft: Dash', wann: z => !z.boden && z.vh > 5, da: z => z.ereignis === 'luftdash', dauer: 0 },
+  { id: 'haken', zeig: 'haken', pad: '{R2} halten: am orangen Ring schwingen', touch: knopf('haken') + ' halten: am orangen Ring schwingen', text: taste('E') + ' oder ' + taste('rechte Maus') + ' halten: am orangen Ring schwingen', wann: z => z.ziel, da: z => z.haken, dauer: 0.5, vor: true },
   { id: 'los', text: 'Loslassen, wenn es wieder aufwärts geht', wann: z => z.haken, da: z => z.perfekt, dauer: 0, vor: true },
-  { id: 'wand', touch: 'Schräg an die Wand mit den orangen Winkeln springen und darauf zu lenken', text: 'Schräg an die Wand mit den orangen Winkeln springen und ' + taste('W') + ' halten', wann: z => z.nahWand, da: z => z.wand, dauer: 0.3, vor: true },
+  { id: 'wand', pad: 'Schräg an die Wand mit den orangen Winkeln springen und {links} darauf zu halten', touch: 'Schräg an die Wand mit den orangen Winkeln springen und darauf zu lenken', text: 'Schräg an die Wand mit den orangen Winkeln springen und ' + taste('W') + ' halten', wann: z => z.nahWand, da: z => z.wand, dauer: 0.3, vor: true },
   { id: 'wind', text: 'Lauf in den blauen Wind, er trägt dich hinauf', wann: z => z.nahWind, da: z => z.wind, dauer: 0.3, vor: true },
   { id: 'tuch', text: 'Spring auf das Segeltuch, es federt. Springen halten: noch höher', wann: z => z.nahTuch, da: z => z.ereignis === 'tuch', dauer: 0, vor: true },
   { id: 'schiene', text: 'Auf die orange Schiene springen', wann: z => z.nahSchiene, da: z => z.gleiten, dauer: 0.3, vor: true },
@@ -73,9 +74,11 @@ export class Anzeige {
     this.pause = Math.max(0, this.pause - (gefangen ? dt : 0));
     if (gefangen && this.pause <= 0) {
       const frei = HINWEISE.filter(h => !this.gelernt.has(h.id) && h.wann(z)), h = frei.find(x => x.vor && this.gelernt.has('laufen')) || frei[0];
-      if (h && h !== this.offen && (!this.offen || (h.vor && !this.offen.vor))) { this.offen = h; this.daT = 0; this.zeigT = 0; el.innerHTML = TOUCH.an && h.touch || h.text; }
+      if (h && h !== this.offen && (!this.offen || (h.vor && !this.offen.vor))) { this.offen = h; this.daT = 0; this.zeigT = 0; this.artWar = null; }
     }
+    // Text passend zur Eingabe, auch wenn sie mitten im Hinweis wechselt
+    const a = art(); if (this.offen && this.artWar !== a) { this.artWar = a; const h = this.offen; el.innerHTML = a === 'pad' && h.pad ? padText(h.pad) : a === 'touch' && h.touch || h.text; }
     const da = !!this.offen && gefangen; if (this.zustand.hinweis !== da) { this.zustand.hinweis = da; el.classList.toggle('da', da); }
-    const zeig = da && TOUCH.an && this.offen.zeig || ''; if (this.zeig !== zeig) { this.zeig = zeig; document.body.dataset.zeig = zeig; }
+    const zeig = da && a === 'touch' && this.offen.zeig || ''; if (this.zeig !== zeig) { this.zeig = zeig; document.body.dataset.zeig = zeig; }
   }
 }

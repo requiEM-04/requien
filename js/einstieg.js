@@ -2,17 +2,19 @@
 // Danach der Ladebildschirm über derselben Kulisse: Balken mit Prozent, Tipps zum Bewegen. Ist das Spiel da
 // (start.js blendet #laden aus), blendet die Kulisse weich aus und hält an.
 // Mit ?ohnefang (automatische Prüfungen) geht es ohne Kulisse gleich ins Spiel, mit ?direkt ohne Menü.
-import './browser_tasten.js?v=v0.13';
-import { TOUCH } from './geraet.js?v=v0.13';
-import { einstellungenBauen } from './einstellungen.js?v=v0.13';
-import { musikStart } from './musik.js?v=v0.13';
-import { kulisseStarten } from './kulisse.js?v=v0.13';
+import './browser_tasten.js?v=v0.14';
+import { art } from './geraet.js?v=v0.14';
+import { padText } from './pad.js?v=v0.14';
+import './padmenue.js?v=v0.14';
+import { einstellungenBauen } from './einstellungen.js?v=v0.14';
+import { musikStart } from './musik.js?v=v0.14';
+import { kulisseStarten } from './kulisse.js?v=v0.14';
 
 const P = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const RUHIG = P.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let kulisse = null;
-const spiel = () => import('./start.js?v=v0.13');
+const spiel = () => import('./start.js?v=v0.14');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [
@@ -73,8 +75,21 @@ const TIPPS_TOUCH = [
   'Hinter dem Glockenturm liegt der Windhafen. Eine Fähre legt am Garten-Dach im Norden ab.',
   'Acht Sternlichter sind versteckt. In der Pause unter „Funde“ steht zu jedem ein Hinweis.',
 ];
+// mit dem Controller: gleiche Reihenfolge, die letzten sechs gelten für alle
+const TIPPS_PAD = [
+  'Halte {R2}, solange ein oranger Ring zu sehen ist: Du schwingst am Anker.',
+  '{L1} springt genau wie {A}. So bleiben beide Daumen auf den Sticks.',
+  'Lass das Seil los, wenn es wieder steil nach oben geht. Ein oranger Ring zeigt: genau im richtigen Moment.',
+  'Linker Stick ganz nach außen heißt rennen, nur ein wenig heißt gehen.',
+  '{L2} ist am Boden ein Slide und in der Luft ein Dash.',
+  'Bleibt {L2} bis zur Landung gedrückt, geht es gleich in den nächsten Slide.',
+  'Spring schräg an eine Wand mit orangen Winkeln und lenke weiter darauf zu: Du läufst an ihr entlang.',
+  'Springen direkt an einer Wand stößt dich ab, bis zu dreimal hintereinander.',
+  'Drück den rechten Stick hinein: Die Kamera springt hinter dich.',
+  'Nach Wand, Schiene oder Haken sind Doppelsprung und Dash wieder frei. Die zwei Rauten unten zeigen es.',
+  ...TIPPS_TOUCH.slice(-6),
+];
 function ladenZeigen() {
-  const tipps = TOUCH.an ? TIPPS_TOUCH : TIPPS;
   ortSetzen();
   const laden = $('#laden'), tipp = $('#ladeTipp'), balken = $('#ladeBalken'), prozent = $('#ladeProzent'), text = $('#ladeText');
   laden.hidden = false;
@@ -87,11 +102,12 @@ function ladenZeigen() {
   let kriech = 0;
   const kriechen = setInterval(() => { if (parseFloat(balken.style.width || 0) >= 5 || laden.hidden) return clearInterval(kriechen); kriech = Math.min(4, kriech + 0.5); balken.style.width = kriech + '%'; }, 300);
   // Tipps: wechseln alle 4,6 s, tippen sich ein (ruhig: stehen sofort da)
-  let nr = Math.floor(Math.random() * tipps.length), tipper = 0;
+  let nr = Math.floor(Math.random() * TIPPS.length), tipper = 0;
   const naechster = () => {
     if (laden.hidden) { clearInterval(wechsel); clearInterval(tipper); return; }
-    const satz = tipps[nr++ % tipps.length];
+    const a = art(), tipps = a === 'pad' ? TIPPS_PAD : a === 'touch' ? TIPPS_TOUCH : TIPPS, satz = tipps[nr++ % tipps.length];
     clearInterval(tipper);
+    if (satz.includes('{')) { tipp.innerHTML = padText(satz); return; }   // mit Tastenbildern: steht sofort da
     if (RUHIG) { tipp.textContent = satz; return; }
     let k = 0; tipp.textContent = '';
     tipper = setInterval(() => { k += 2; tipp.textContent = satz.slice(0, k); if (k >= satz.length) clearInterval(tipper); }, 26);

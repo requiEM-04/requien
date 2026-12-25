@@ -1,9 +1,9 @@
 // Kamera hinter dem Helden, leicht über die rechte Schulter. Die Maus dreht (gefangen), das Mausrad zoomt.
 // Stößt die Kamera an eine Wand, rückt sie sofort heran und gleitet danach weich zurück.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.13';
-import { freieStrecke } from './physik.js?v=v0.13';
-import { RUHE } from './ruhe.js?v=v0.13';
+import { W } from './werte.js?v=v0.14';
+import { freieStrecke } from './physik.js?v=v0.14';
+import { RUHE } from './ruhe.js?v=v0.14';
 const NICK_MAX = 88 * Math.PI / 180;
 
 export class Verfolger {
@@ -63,6 +63,22 @@ export class Verfolger {
     // frei bis fast senkrecht nach oben und unten (v0.7, Wunsch 15.12.); 88° statt 90°, damit die Blickrichtung eindeutig bleibt
     this.nick = Math.max(-NICK_MAX, Math.min(NICK_MAX, this.nick));
     if (rad) this.zoom = Math.max(0.5, Math.min(2.4, this.zoom * (rad > 0 ? 1.12 : 1 / 1.12)));
+  }
+
+  // Controller (pad.js): um Winkel drehen, unabhängig von der Maus-Empfindlichkeit
+  drehen(gier, nick) { this.gier += gier; this.nick = Math.max(-NICK_MAX, Math.min(NICK_MAX, this.nick + nick)); }
+
+  // Finger und Controller: die Kamera dreht von selbst sanft in die Laufrichtung, solange man nicht schaut
+  nachfuehren(dt, S, { an, kraft = 1 }) {
+    const v = Math.hypot(S.v.x, S.v.z); let ziel = 0;
+    if (an && v > 2.5) {
+      const w = Math.atan2(-S.v.x, -S.v.z) - this.gier, d = Math.atan2(Math.sin(w), Math.cos(w)), a = Math.abs(d);
+      // quer am stärksten; wer auf die Kamera zuläuft, wird nicht herumgedreht
+      const u = Math.max(0, Math.min(1, (a - 2) / 0.7)), zurueck = 1 - u * u * (3 - 2 * u);
+      ziel = Math.sign(d) * Math.sin(Math.min(a, Math.PI / 2)) * zurueck * Math.min(1, v / 11) * (S.wand || S.gleiten ? 2.4 : S.haken ? 0.9 : 1.5) * kraft;
+    }
+    this.folgRate = (this.folgRate || 0) + (ziel - (this.folgRate || 0)) * Math.min(1, dt * (an ? 4 : 14));
+    this.gier += this.folgRate * dt;
   }
 
   // Blickrichtung (normiert) und Rechts-Vektor auf dem Boden

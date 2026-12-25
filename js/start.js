@@ -2,37 +2,40 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=v0.13';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.13';
-import { physikStart, Kapsel } from './physik.js?v=v0.13';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.13';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.13';
-import * as VIERTEL from './viertel.js?v=v0.13';
-import { toon } from './stoffe.js?v=v0.13';
-import { Sammeln } from './sammeln.js?v=v0.13';
-import { Geheimnisse } from './geheimnisse.js?v=v0.13';
-import { Funde } from './funde.js?v=v0.13';
-import { tuchStoss } from './wind.js?v=v0.13';
-import { Effekte } from './effekte.js?v=v0.13';
-import { Eingabe } from './eingabe.js?v=v0.13';
-import { Verfolger } from './kamera.js?v=v0.13';
-import { Figur } from './figur.js?v=v0.13';
-import { Steuerung } from './steuerung.js?v=v0.13';
-import { Pruefstand } from './pruefstand.js?v=v0.13';
-import { Regler } from './regler.js?v=v0.13';
-import { W } from './werte.js?v=v0.13';
-import { Haken } from './haken.js?v=v0.13';
-import { GRIFF } from './steuerung.js?v=v0.13';
-import { Bewegungston } from './bewegungston.js?v=v0.13';
-import { Parkour } from './parkour.js?v=v0.13';
-import { einstellungenBauen } from './einstellungen.js?v=v0.13';
-import { Anzeige } from './anzeige.js?v=v0.13';
-import { RUHE } from './ruhe.js?v=v0.13';
-import { musikStart, musikSchwung } from './musik.js?v=v0.13';
-import { Bildtakt } from './bildtakt.js?v=v0.13';
-import { HANDY } from './geraet.js?v=v0.13';
-import { Touch } from './touch.js?v=v0.13';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.13';
+import { Nachbild } from './nachbild.js?v=v0.14';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.14';
+import { physikStart, Kapsel } from './physik.js?v=v0.14';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.14';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.14';
+import * as VIERTEL from './viertel.js?v=v0.14';
+import { toon } from './stoffe.js?v=v0.14';
+import { Sammeln } from './sammeln.js?v=v0.14';
+import { Geheimnisse } from './geheimnisse.js?v=v0.14';
+import { Funde } from './funde.js?v=v0.14';
+import { tuchStoss } from './wind.js?v=v0.14';
+import { Effekte } from './effekte.js?v=v0.14';
+import { Eingabe } from './eingabe.js?v=v0.14';
+import { Verfolger } from './kamera.js?v=v0.14';
+import { Figur } from './figur.js?v=v0.14';
+import { Steuerung } from './steuerung.js?v=v0.14';
+import { Pruefstand } from './pruefstand.js?v=v0.14';
+import { Regler } from './regler.js?v=v0.14';
+import { W } from './werte.js?v=v0.14';
+import { Haken } from './haken.js?v=v0.14';
+import { GRIFF } from './steuerung.js?v=v0.14';
+import { Bewegungston } from './bewegungston.js?v=v0.14';
+import { Parkour } from './parkour.js?v=v0.14';
+import { einstellungenBauen } from './einstellungen.js?v=v0.14';
+import { Anzeige } from './anzeige.js?v=v0.14';
+import { RUHE } from './ruhe.js?v=v0.14';
+import { musikStart, musikSchwung } from './musik.js?v=v0.14';
+import { Bildtakt } from './bildtakt.js?v=v0.14';
+import { HANDY, art, beiWechsel } from './geraet.js?v=v0.14';
+import { Touch } from './touch.js?v=v0.14';
+import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=v0.14';
+import { padPause } from './padmenue.js?v=v0.14';
+import { wachHalten } from './wach.js?v=v0.14';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.14';
 
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
@@ -106,7 +109,7 @@ async function start() {
   steuerung.laufwaende = laufwaende; steuerung.schienen = schienen; steuerung.winde = winde; steuerung.tuecher = tuecher;
   steuerung.zurueck(START, START_BLICK + Math.PI);
   const eingabe = new Eingabe(canvas);
-  const touch = new Touch(eingabe);
+  const touch = new Touch(eingabe), pad = new PadSpiel(eingabe);
   const kam = new Verfolger(grafik.kamera, welt, kapsel.collider);
   const haken = new Haken({ szene: grafik.szene, kamera: grafik.kamera, welt, steuerung, ohne: kapsel.collider, anker });
   const griffBild = new T.Vector3();
@@ -138,7 +141,7 @@ async function start() {
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, bewTon, regler, zumStart, sammeln, geheim, funde, winde, tuecher, sicher, karte: KARTE_NAME, anker, laufwaende, schienen };
+  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, pad, bewTon, regler, zumStart, sammeln, geheim, funde, winde, tuecher, sicher, karte: KARTE_NAME, anker, laufwaende, schienen };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -167,19 +170,26 @@ async function start() {
   $('#los').onclick = () => eingabe.fangen();
   // Zurück ins Hauptmenü: Seite ohne ?direkt neu laden (Schalter wie ?webgl bleiben)
   $('#zumMenue').onclick = () => { verlassenErlauben(); const q = new URLSearchParams(location.search); for (const k of ['direkt', 'ohnefang']) q.delete(k); location.search = q.toString().replace(/=(&|$)/g, '$1'); };
-  // Nur mit Fingern sichtbar: zurück zum Start (auf der Tastatur T)
+  // Nur mit Fingern und Controller sichtbar: zurück zum Start (auf der Tastatur T)
   $('#zumStart').onclick = () => { zumStart(); eingabe.fangen(); };
   canvas.addEventListener('click', () => { if (!eingabe.gefangen) eingabe.fangen(); });
   pause.addEventListener('click', e => { if (e.target === pause) eingabe.fangen(); });
+  let padReiter = null;
+  const padHaelt = reiter => { padReiter = reiter; eingabe.loesen(); };
+  // Eingabe wechselt mitten im Spiel: was die andere noch hält, loslassen. Controller aus oder leer hält an
+  beiWechsel(a => { if (a !== 'touch') touch.alleLos(); if (a !== 'pad') pad.alleLos(); if (eingabe.gefangen) wachHalten(a !== 'maus'); });
+  beiPadWeg(() => { if (eingabe.gefangen) eingabe.loesen(); });
+  padPause();
   eingabe.beiFang = (an, abgelehnt) => {
     if (an) { regler.umschalten(false); if (!ortDa) { ortDa = true; anzeige.ort(NAME, KARTE.UNTER || ''); } } else einst.maus();
-    if (!an) touch.alleLos(); else bewTon.vorbereiten();
-    haken.hilfe = eingabe.touch;
+    if (!an) { touch.alleLos(); pad.alleLos(); } else { pad.beginnt(); bewTon.vorbereiten(); $('#padWeg').hidden = true; }
+    wachHalten(an && art() !== 'maus');
     pause.hidden = an || regler.offen; if (!an) funde?.zeigen();
+    if (!an && !regler.offen) { padPause(padReiter); padReiter = null; }
     if (abgelehnt) document.querySelector('#los em').textContent = 'Noch einmal klicken';
   };
-  // Mit Fingern: App gewechselt, Bildschirm aus oder hochkant gedreht hält an
-  const anhalten = () => { if (eingabe.touch) eingabe.loesen(); };
+  // Mit Fingern oder Controller: App gewechselt, Bildschirm aus oder hochkant gedreht hält an
+  const anhalten = () => { if (eingabe.weich) eingabe.loesen(); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') anhalten(); });
   matchMedia('(orientation: portrait) and (max-width: 600px)').addEventListener('change', e => { if (e.matches) anhalten(); });
   // Maus-Zurück (browser_tasten.js) wie Esc: Regler zu und weiterspielen, aus der Pause zurück ins Spiel
@@ -212,7 +222,7 @@ async function start() {
   let sturz = null, schwung = 0;
   const STURZ_ZU = 0.22, blende = $('#blende'); let blendeWar = 0;
   const schritt = dt => {
-    touch.schritt();
+    touch.schritt(); pad.schritt();
     if (eingabe.gefangen) {
       if (eingabe.neu('KeyT')) zumStart();
       if (eingabe.neu('F3')) pruef.umschalten();
@@ -220,10 +230,10 @@ async function start() {
     }
     for (const pl of plattformen) { pl.pAlt = pl.p; pl.bild(dt); }
     haken.schritt(dt, eingabe, eingabe.gefangen);
-    if (haken.ereignis === 'einhaken') { kam.stoss({ sicht: 2.5 }); bewTon.einhaken(Math.max(0.05, Math.min(0.15, steuerung.fuss.distanceTo(steuerung.haken.a) / 260))); }
+    if (haken.ereignis === 'einhaken') { ruetteln(0.35, 0.7, 70); kam.stoss({ sicht: 2.5 }); bewTon.einhaken(Math.max(0.05, Math.min(0.15, steuerung.fuss.distanceTo(steuerung.haken.a) / 260))); }
     if (haken.ereignis === 'loslassen') {
       const v = steuerung.v, v3 = Math.hypot(v.x, steuerung.vy, v.z);
-      bewTon.loslassen(v3, steuerung.perfekt);
+      bewTon.loslassen(v3, steuerung.perfekt); if (steuerung.perfekt) ruetteln(0.5, 0.8, 130);
       // Loslassen mit Schwung: Ring bleibt am Absprungpunkt zurück, Sichtfeld kurz weiter; im guten Moment kräftiger und orange
       if (v3 > 10) { fx.loslassen(steuerung.fuss, { x: v.x, y: steuerung.vy, z: v.z }, steuerung.perfekt); kam.stoss({ sicht: steuerung.perfekt ? 6 : 3.5 }); held.ruck = 0.18; }
     }
@@ -245,22 +255,23 @@ async function start() {
       } else if (sturz.t > STURZ_ZU + 0.4) sturz = null;
     }
     if (sammeln && sammeln.schritt(steuerung.fuss, dt) >= 0) { bewTon.sammeln(sammeln.kette, sammeln.zahl() === sammeln.bereich[1] - sammeln.bereich[0]); fx.gold(sammeln.neuP); kam.stoss({ sicht: 1.5 }); funde?.splitter(); }
-    { const s = geheim?.schritt(steuerung.fuss); if (s) { fx.gold(s.p); fx.doppel(steuerung.fuss); bewTon.stern(geheim.alle); kam.stoss({ sicht: 4 }); funde?.stern(s); } }
+    { const s = geheim?.schritt(steuerung.fuss); if (s) { fx.gold(s.p); fx.doppel(steuerung.fuss); bewTon.stern(geheim.alle); ruetteln(0.2, 0.6, 320); kam.stoss({ sicht: 4 }); funde?.stern(s); } }
     funde?.schritt(dt, steuerung.fuss, !steuerung.amBoden);
     lauf?.bild(dt, steuerung.fuss);
     const E = steuerung.ereignis, vx = steuerung.v;
     if (E === 'sprung') fx.absprung(steuerung.fuss, vx, Math.min(1, Math.hypot(vx.x, vx.z) / 16));
     if (E === 'doppel') fx.doppel(steuerung.fuss);
-    if (E === 'tuch') { tuchStoss(steuerung.fuss); fx.doppel(steuerung.fuss); fx.absprung(steuerung.fuss, vx, 0.8); kam.stoss({ sicht: 3 }); bewTon.tuch(); }
+    if (E === 'tuch') { tuchStoss(steuerung.fuss); fx.doppel(steuerung.fuss); fx.absprung(steuerung.fuss, vx, 0.8); kam.stoss({ sicht: 3 }); bewTon.tuch(); ruetteln(0.6, 0.2, 140); }
     if (E === 'aufwind') { fx.doppel(steuerung.fuss); kam.stoss({ sicht: 3 }); bewTon.aufwind(); }
     if (E === 'wandsprung') fx.wandsprung(steuerung.fuss, { x: steuerung.wandNx || 0, z: steuerung.wandNz || 0 });
     // Landung: ab 4 m/s Staub, ab 11 m/s (gut 3 m) Druckring und Splitter, Kamera sackt kurz ab
     if (E === 'landung' && steuerung.fallTempo > 4) {
       const f = steuerung.fallTempo; fx.landung(steuerung.fuss, vx, Math.min(1, Math.max(0, (f - 6) / 17)));
       if (f > 9) kam.stoss({ delle: 0.04 + 0.16 * Math.min(1, (f - 9) / 15) });
+      if (f > 7) ruetteln(Math.min(1, 0.25 + (f - 7) / 20), 0.15, 60 + Math.min(120, f * 4));
     }
     // Luft-Dash: Windringe bleiben zurück, Sichtfeld kurz weiter, Figur kippt nach vorn
-    if (E === 'luftdash') { const v = steuerung.luftDash; fx.dash(steuerung.fuss, { x: v.x, z: v.z }); kam.stoss({ sicht: 6 }); held.ruck = 0.24; bewTon.dash(); }
+    if (E === 'luftdash') { const v = steuerung.luftDash; fx.dash(steuerung.fuss, { x: v.x, z: v.z }); kam.stoss({ sicht: 6 }); held.ruck = 0.24; bewTon.dash(); ruetteln(0.55, 0.35, 110); }
     // Töne (bewegungston.js)
     bewTon.bild(dt, { tempo: Math.hypot(vx.x, vx.z), vy: steuerung.vy || 0, luft: !steuerung.amBoden && !steuerung.wand && !steuerung.gleiten, slide: !!steuerung.slide || steuerung.rutscht, schiene: !!steuerung.gleiten, seil: !!steuerung.haken, laufen: W.laufen, rennen: W.rennen, an: eingabe.gefangen, glocke: KARTE_NAME === 'viertel' });
     if (E === 'sprung') bewTon.absprung(); else if (E === 'doppel') bewTon.absprung(true); else if (E === 'wandsprung') bewTon.wandtritt(); else if (E === 'gleiten') bewTon.aufsetzen(); else if (E === 'wandlauf') bewTon.schritt(true, 14); else if (E === 'kante') bewTon.hochziehen();
@@ -278,6 +289,8 @@ async function start() {
     if (tg) tg.zeit = (tg.zeit || 0) + dt;
 
     touch.bild(dt, steuerung, kam, haken);
+    pad.bild(dt, steuerung, kam, padHaelt);
+    haken.hilfe = art() !== 'maus';   // Zielen mit Daumen oder Stick ist gröber
     if (eingabe.gefangen) { eingabe.rand(dtEcht); kam.maus(eingabe.dx, eingabe.dy, eingabe.rad); }
     // Feste Schritte nachholen; neue Tasten gelten nur im ersten Schritt
     rest += dt;
