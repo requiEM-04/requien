@@ -25,18 +25,19 @@ export const PALETTE = {
   moos: ['#7F8350', '#4B5031', '#23261A'],
   pilz: ['#C2AE8B', '#8A7758', '#453A2B'],
   // Figur
-  figur: ['#7C776B', '#48453F', '#1F1E1C'],
-  figur2: ['#5C574E', '#35322D', '#171614'],
-  figur3: ['#A3957B', '#6B604E', '#302A22'],
-  figurhell: ['#CDBFA4', '#8F836D', '#453E33'],
+  kohle: ['#625A4E', '#3D372F', '#1A1613'],      // Kapuze, Kragen, Zipfel: Filz
+  leinen: ['#AFA083', '#7B6C53', '#372E23'],     // Steppmantel
+  leder: ['#7C5B42', '#4C3627', '#201711'],      // Stiefel, Handschuhe, Armschienen, Riemen, Besatz
+  rost: ['#94553A', '#633424', '#2A1610'],       // Schärpe und Kapuzenfutter: der eine Farbton der Figur
+  wickel: ['#9A8A6E', '#6B5E49', '#2F281E'],     // Beinwickel, Flicken
+  dunkel: ['#4A443D', '#2B2723', '#12100E'],     // Sohlen, Schnallenriemen, Schlauch
+  griff: ['#7A5236', '#4A3222', '#20160F'],      // Sichelgriffe
+  stahl: ['#C4C2BA', '#7C7B76', '#33332F'],      // Klingen, Greifhaken im Werfer
+  kupfer: ['#A9754B', '#6B452B', '#2C1B12'],     // Gaskessel, Rohr am Werfer
   hose: ['#625B4F', '#3B372F', '#1A1815'],
-  stiefel: ['#6B5139', '#402F21', '#1B140F'],
-  riemen: ['#80603F', '#4F3A27', '#231A12'],
-  tuch: ['#B4573C', '#84392A', '#401A14'],
   haut: ['#D2A184', '#97684F', '#4B3027'],
   haar: ['#5A4A3B', '#332921', '#16120F'],
   auge: ['#EFE9DD', '#C9C1B1', '#7E766A'],
-  pupille: ['#3A3129', '#241E19', '#120F0C'],
   // Requien
   maske: ['#DDD1B8', '#A3967D', '#4F4739'],
   schwach: ['#C9FF8F', '#7FB04A', '#141B0F'],     // nur für Schwachstellen

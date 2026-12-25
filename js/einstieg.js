@@ -21,7 +21,7 @@ const spiel = () => import('./start.js?v=r0.2');
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [
   '../vendor/gpu/drei-gpu.js?v=r187', '../vendor/gpu/rapier.js?v=0.21.0',
-  '../modelle/figur/laeufer.glb', '../modelle/riese/omen.glb', '../modelle/riese/schmal.glb', '../modelle/riese/vier.glb',
+  '../modelle/figur/schnitter.glb', '../modelle/riese/omen.glb', '../modelle/riese/schmal.glb', '../modelle/riese/vier.glb',
 ];
 function vorausLaden() {
   for (const u of VORAUS) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = new URL(u, import.meta.url).href; document.head.appendChild(l); }

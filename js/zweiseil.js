@@ -230,7 +230,7 @@ export class Zweiseil {
     this.seite ^= 1; { const q = this.seiten[this.seite]; q.wahl = this.waehlen(q); if (!dt) { const p = this.seiten[this.seite ^ 1]; p.wahl = this.waehlen(p); } }
     this.ziel = this.seiten[0].wahl?.a || this.seiten[1].wahl?.a || null;
     for (const q of this.seiten) {
-      const k = this.held?.k(q.i ? 'WristR' : 'WristL'); if (k) k.getWorldPosition(q.hand); else q.hand.copy(griffBild);
+      if (this.held) this.held.seilPunkt(q.i ? 'R' : 'L', q.hand); else q.hand.copy(griffBild);
       if (q.dran) q.seil.a.copy(q.dran.a);
       q.seil.bild(dt, q.hand, this.kamera, S.haken ? Math.hypot(S.v.x, S.vy, S.v.z) : 0);
       const b = this.marken[q.i], v = q.wahl && this._q.copy(q.wahl.a).project(this.kamera), zeig = da && v && v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1;

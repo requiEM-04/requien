@@ -206,7 +206,7 @@ export class Verfolger {
       const rel = this._b.subVectors(this.auge, fuss);
       if (!this._augeDa || sofort) { this._auge.copy(rel); this._augeDa = true; } else this._auge.lerp(rel, 1 - Math.exp(-dt / 0.09));
       const u = this.egoIst * this.egoIst * (3 - 2 * this.egoIst);
-      const a = this._a.copy(this._auge).add(fuss).addScaledVector(d, 0.3); a.y += 0.06;
+      const a = this._a.copy(this._auge).add(fuss).addScaledVector(d, 0.22); a.y += 0.1;
       this.k.position.lerp(a, u);
     } else this._augeDa = false;
     // nach der Kamerafahrt weich zurück hinter den Helden

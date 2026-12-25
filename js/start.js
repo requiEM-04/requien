@@ -84,7 +84,7 @@ async function start() {
 
   fortschritt(0.45, 'Figur …');
   // Toon-Stoff mit Kantenlicht je Rolle, eigenes scharfes Schattenlicht über Schicht 2 (grafik.js); den Umriss zieht nachbild.js
-  const held = await new Figur().laden(loader, { groesse: 0.9, umriss: null, stoff: rolle => toon(rolle, { figur: true, leucht: 0.5 }) });
+  const held = await new Figur().laden(loader, { groesse: 0.9, umriss: null, stoff: rolle => toon(rolle, { figur: true, ton: true }) });
   held.innen.traverse(o => { if (o.isMesh) o.layers.enable(2); });
   grafik.szene.add(held.huelle);
 

@@ -53,7 +53,7 @@ export class Kampf {
       this.riesen[art] = new Gegner(this, m, { ...o, mass, groesse, name: art, ort: this.ort.ORTE[o.ort] });
     }
     this.G = this.riesen.schmal; this.nah = this.G; this.uebung = this.ort.uebung.map(u => ({ name: 'Uebung', p: u.p, r: 1.9, zustand: 'an', netz: u.netz, setzen(z) { this.zustand = z; this.netz.visible = z === 'an'; } }));
-    this.leute = [[6.6, 191.4, 2.6], [-24, 174, 0.4], [21, 180.4, -0.5]].map(([x, z, g], i) => { const f = this.held.klon({ stoff: rolle => toon(rolle === 'tuch' ? ['metall', 'figur3', 'hell'][i] : rolle, { figur: true, leucht: 0.5 }) }); f.huelle.position.set(x, this.ort.STEG, z); f.huelle.rotation.y = g; this.szene.add(f.huelle); f.bild(0.016, { tempo: 0, amBoden: true, steigt: false }); return f; });
+    this.leute = [[6.6, 191.4, 2.6], [-24, 174, 0.4], [21, 180.4, -0.5]].map(([x, z, g], i) => { const f = this.held.klon({ zivil: true, stoff: rolle => toon(({ rost: ['metall', 'laub', 'stein3'], leinen: ['holz', 'stein2', 'leinen'], kohle: ['leder', 'kohle', 'rinde'] })[rolle]?.[i] || rolle, { figur: true, ton: true }) }); f.huelle.position.set(x, this.ort.STEG, z); f.huelle.rotation.y = g; this.szene.add(f.huelle); f.bild(0.016, { tempo: 0, amBoden: true, steigt: false }); return f; });
     this.schattenBauen(); this.klingen = new Klingen(this.szene, this.held); this.anzeige = new Kampfanzeige(this);
     this.kam.regie = (dt, k) => this.szeneBild(dt, k);
     addEventListener('pointerdown', () => { this.tipp = true; }, true); addEventListener('keydown', e => { if (!e.repeat) this.tipp = true; }, true);
