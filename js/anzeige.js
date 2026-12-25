@@ -21,7 +21,7 @@ const HINWEISE = [
   { id: 'wand', pad: 'Schräg an die Wand mit den orangen Winkeln springen und {links} darauf zu halten', touch: 'Schräg an die Wand mit den orangen Winkeln springen und darauf zu lenken', text: 'Schräg an die Wand mit den orangen Winkeln springen und ' + taste('W') + ' halten', wann: z => z.nahWand, da: z => z.wand, dauer: 0.3, vor: true },
   { id: 'wind', text: 'Lauf in den blauen Wind, er trägt dich hinauf', wann: z => z.nahWind, da: z => z.wind, dauer: 0.3, vor: true },
   { id: 'strom', text: 'Lauf in den Windstrom, er reißt dich mit', wann: z => z.nahStrom, da: z => z.strom, dauer: 0.3, vor: true },
-  { id: 'lotse', text: 'Der goldene Vogel fliegt zum nächsten Splitter', wann: z => z.lotse, da: z => z.lotse, dauer: 5, vor: true },
+  { id: 'lotse', text: 'Der goldene Vogel fliegt zum nächsten Splitter', wann: z => z.lotse && z.boden, da: z => z.lotse, dauer: 5, vor: true },
   { id: 'tuch', text: 'Spring auf das Segeltuch, es federt. Springen halten: noch höher', wann: z => z.nahTuch, da: z => z.ereignis === 'tuch', dauer: 0, vor: true },
   { id: 'schiene', text: 'Auf die orange Schiene springen', wann: z => z.nahSchiene, da: z => z.gleiten, dauer: 0.3, vor: true },
 ];
@@ -34,7 +34,7 @@ export class Anzeige {
     const reihe = $('#tempo .felder'); reihe.innerHTML = '<i></i>'.repeat(FELDER); this.felder = [...reihe.children];
     this.v = 0; this.best = 0; this.voll = -1; this.text = ''; this.stillT = 0; this.zustand = {};
     let g = []; try { g = JSON.parse(localStorage.getItem(MERK) || '[]'); } catch (e) { /* ohne Speicher */ }
-    this.gelernt = new Set(Array.isArray(g) ? g : []); this.offen = null; this.daT = 0; this.zeigT = 0; this.pause = 1.5; this.nahT = 0; this.wahr = { nahWand: false, nahSchiene: false, nahWind: false, nahTuch: false, nahStrom: false, lotse: false };
+    this.gelernt = new Set(Array.isArray(g) ? g : []); this.offen = null; this.kann = {}; this.zeigT = 0; this.pause = 1.5; this.nahT = 0; this.wahr = { nahWand: false, nahSchiene: false, nahWind: false, nahTuch: false, nahStrom: false, lotse: false };
   }
   // Ortszeile: großer Name mit Zeile darunter, blendet nach gut 3 s wieder aus
   ort(name, unter = '') { const o = this.el.ort; o.querySelector('b').textContent = name; o.querySelector('span').textContent = unter; o.classList.remove('da'); void o.offsetWidth; o.classList.add('da'); }
@@ -57,7 +57,7 @@ export class Anzeige {
   hinweise(dt, vh, gefangen) {
     const el = this.el.hinweis;
     if (this.gelernt.size >= HINWEISE.length && !this.offen) { if (!el.hidden) { el.hidden = true; delete document.body.dataset.zeig; } return; }
-    const S = this.S, z = { vh, boden: S.amBoden, slide: !!S.slide, haken: !!S.haken, wand: !!S.wand, gleiten: !!S.gleiten, wind: !!S.wind, strom: !!S.strom, ereignis: S.ereignis, perfekt: S.perfekt && !S.haken, ziel: !!this.haken.ziel, ...this.wahr };
+    const S = this.S, z = { vh, boden: S.amBoden, slide: !!S.slide, haken: !!S.haken, wand: !!S.wand, gleiten: !!S.gleiten, wind: !!S.wind, strom: !!S.strom, ereignis: S.ereignis, perfekt: S.perfekt && !S.haken, ziel: !!this.haken.ziel, kante: S.kanteNah, ...this.wahr };
     // Nähe zu Lauf-Wand und Schiene nur viermal je Sekunde prüfen
     if ((this.nahT -= dt) <= 0) {
       this.nahT = 0.25; const f = S.fuss, q = this._q ||= f.clone();
@@ -67,17 +67,18 @@ export class Anzeige {
       this.wahr.nahTuch = S.tuecher.some(t => t.b && Math.hypot(t.x - f.x, t.z - f.z) < 10 && Math.abs(t.y - f.y) < 5);
       this.wahr.nahWand = this.laufwaende.some(w => w.traegt?.(f, 7, 2));
     }
+    // Was man schon kann, zählt auch, wenn gerade ein anderer Hinweis steht (nur der Lotse muss gezeigt worden sein)
     for (const h of HINWEISE) if (!this.gelernt.has(h.id) && h.da(z)) {
-      if (this.offen === h) { this.daT += dt; if (this.daT < h.dauer) break; }
-      else if (h.dauer > 0.3) continue;
+      if (h.id === 'lotse' && this.offen !== h) continue;
+      const t = (this.kann[h.id] || 0) + dt; this.kann[h.id] = t; if (t < h.dauer) continue;
       this.gelernt.add(h.id); try { localStorage.setItem(MERK, JSON.stringify([...this.gelernt])); } catch (e) { /* ohne Speicher */ }
       if (this.offen === h) { this.offen = null; this.pause = 1.2; }
     }
     if (this.offen) { this.zeigT += dt; if (!this.offen.wann(z) && this.zeigT > 2.5) this.offen = null; }
     this.pause = Math.max(0, this.pause - (gefangen ? dt : 0));
     if (gefangen && this.pause <= 0) {
-      const frei = HINWEISE.filter(h => !this.gelernt.has(h.id) && h.wann(z)), h = frei.find(x => x.vor && this.gelernt.has('laufen')) || frei[0];
-      if (h && h !== this.offen && (!this.offen || (h.vor && !this.offen.vor))) { this.offen = h; this.daT = 0; this.zeigT = 0; this.artWar = null; }
+      const frei = HINWEISE.filter(h => !this.gelernt.has(h.id) && h.wann(z)), h = frei.find(x => x.id === 'sprung' && z.kante) || frei.find(x => x.vor && this.gelernt.has('laufen')) || frei[0];
+      if (h && h !== this.offen && (!this.offen || ((h.vor || h.id === 'sprung' && z.kante) && !this.offen.vor))) { this.offen = h; this.zeigT = 0; this.artWar = null; }
     }
     // Text passend zur Eingabe, auch wenn sie mitten im Hinweis wechselt
     const a = art(); if (this.offen && this.artWar !== a) { this.artWar = a; const h = this.offen; el.innerHTML = a === 'pad' && h.pad ? padText(h.pad) : a === 'touch' && h.touch || h.text; }

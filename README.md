@@ -1,6 +1,6 @@
 # Vaultline
 
-Schnelles Movement-Spiel aus der Sicht von hinten, im Browser. Stand v0.16. Drei Karten bei Nacht: die Stadt aus drei Vierteln, dem „Glockenhof“ (Start: Dächer über einem Wolkenmeer, Glockenturm, Wandläufe, Anker, Schienen), dem „Windhafen“ nördlich davon (Luftschiffe, Kräne, Leuchtturm, Aufwinde, Sprungtücher, Fähren) und der „Sturmklamm“ im Osten (enge Schlucht, in der ein Windstrom mit 36 m/s um die Kurven und durch das Auge eines großen Windrads trägt), mit 125 goldenen Splittern und 12 versteckten Sternlichtern. Roter Faden ist „Weck die Stadt“: jeder Splitter lässt mehr Fenster leuchten, ab der Hälfte erwacht das Wahrzeichen eines Viertels (Glocke, Leuchtfeuer, Windrad), sind alle drei wach, folgt das Finale. Dazu kommen zwei weitere Karten: die „Hochhäuser“ (`?karte=hochhaus`: 48 Türme mit Ankern an jeder Fassade) und das „Testgelände“ (`?karte=test`: Übungshof mit Tempobahn, Hakenstrecke und Parkour). Bewegung: Laufen, Rennen, Slide, Doppelsprung, Luft-Dash, Kante, Wandlauf, Wandtritt, Wurfhaken, Schienen.
+Schnelles Movement-Spiel aus der Sicht von hinten, im Browser. Stand v0.17. Drei Karten bei Nacht: die Stadt aus drei Vierteln, dem „Glockenhof“ (Start: Dächer über einem Wolkenmeer, Glockenturm, Wandläufe, Anker, Schienen), dem „Windhafen“ nördlich davon (Luftschiffe, Kräne, Leuchtturm, Aufwinde, Sprungtücher, Fähren) und der „Sturmklamm“ im Osten (enge Schlucht, in der ein Windstrom mit 36 m/s um die Kurven und durch das Auge eines großen Windrads trägt), mit 125 goldenen Splittern und 12 versteckten Sternlichtern. Roter Faden ist „Weck die Stadt“: jeder Splitter lässt mehr Fenster leuchten, ab der Hälfte erwacht das Wahrzeichen eines Viertels (Glocke, Leuchtfeuer, Windrad), sind alle drei wach, folgt das Finale. Dazu kommen zwei weitere Karten: die „Hochhäuser“ (`?karte=hochhaus`: 48 Türme mit Ankern an jeder Fassade) und das „Testgelände“ (`?karte=test`: Übungshof mit Tempobahn, Hakenstrecke und Parkour). Bewegung: Laufen, Rennen, Slide, Doppelsprung, Luft-Dash, Kante, Wandlauf, Wandtritt, Wurfhaken, Schienen.
 
 Live: https://requiem-04.github.io/vaultline/
 
@@ -18,7 +18,7 @@ Statische Seite, Vanilla-ES-Module, GitHub Pages. three.js r187 (WebGPU, Rückfa
 - `vendor/` three.js, Rapier, supabase-js (Lizenzen in `vendor/LIZENZEN.md`). Schrift Figtree (OFL, `schrift/LIZENZ.txt`).
 
 ## Regeln
-- Version `v0.16`, alle Modul-Importe tragen dieselbe `?v=`.
+- Version `v0.17`, alle Modul-Importe tragen dieselbe `?v=`.
 - Browser-Speicher nur mit Präfix `vaultline.`.
 - Farben: Signalorange = nutzt die Bewegung, Gold = Sammeln, Ultramarin = Figur, Weiß und Eisblau = Wind.
 - Keine Geheimnisse ins Repo (nur der öffentliche Supabase-Schlüssel darf rein).
@@ -30,6 +30,7 @@ Playwright mit Chromium, ohne Server und ohne Grafikkarte.
 - `node werkzeuge/test/windhafen.mjs [--nur name,name]`: die Wege im Windhafen, alle Verstecke, Belohnungen, Lage der Splitter und `daumen` (Touch). Mehrere Aufrufe mit `--nur` können gleichzeitig laufen.
 - `node werkzeuge/test/klamm.mjs [--nur name,name]`: Windstrom, Wege, Verstecke und Belohnungen der Sturmklamm, dazu `daumen` (Touch).
 - `node werkzeuge/test/wecken.mjs [--nur licht,lotse,schwarm,finale,stand]`: Stadtlicht, Glocke, Lotse, Schwärme, Finale, gespeicherter Stand.
+- `node werkzeuge/test/fluss.mjs`: Kanten, Sprunghilfe, Überklettern, Lauf gegen Wände. Die Sprunghilfe (Einstellungen, bei Fingerbedienung ab Werk an) springt im Rennen an tiefen Kanten von selbst ab.
 - `node werkzeuge/kulisse.mjs` malt das Menübild neu (nach sichtbaren Änderungen an Viertel oder Figur).
 
 ## Adresse-Schalter

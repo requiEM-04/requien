@@ -2,7 +2,7 @@
 // Alles wirkt sofort und bleibt im Browser gespeichert. Keine Klick-Töne.
 import { tonZeile, tonAnwenden, tonLesen, musikZeile } from './ton_einstellung.js?v=v0.17';
 import { RUHE, ruheSetzen } from './ruhe.js?v=v0.17';
-import { TOUCH, PAD, folgtSetzen, padMerken } from './geraet.js?v=v0.17';
+import { TOUCH, PAD, HILFE, folgtSetzen, kanteSetzen, padMerken } from './geraet.js?v=v0.17';
 import { W, speichern } from './werte.js?v=v0.17';
 
 const GRAFIK = 'vaultline.grafik';   // gleicher Schlüssel wie grafik.js (ohne drei.js zu laden)
@@ -14,6 +14,7 @@ const laut = (name, art) => `<div class="zeile"><span>${name}</span><div class="
 export function einstellungenBauen(ziel, { stufe = () => lies(GRAFIK) || 'mittel', beiStufe = null } = {}) {
   ziel.innerHTML = wahl('Grafik', 'grafik', [['leicht', 'Leicht'], ['mittel', 'Mittel'], ['hoch', 'Hoch']]) + laut('Töne', 'ton') + laut('Musik', 'musik')
     + wahl('Blitze', 'blitze', [['voll', 'Voll'], ['gedaempft', 'Gedämpft']]) + wahl('Wackeln', 'wackeln', [['voll', 'Voll'], ['halb', 'Halb'], ['aus', 'Aus']])
+    + wahl('Sprunghilfe', 'kante', [['an', 'An'], ['aus', 'Aus']])
     + '<div class="nicht-maus">' + wahl('Kamera folgt', 'folgt', [['an', 'An'], ['aus', 'Aus']]) + '</div>'
     + '<div class="nur-pad">' + wahl('Rütteln', 'ruetteln', [['an', 'An'], ['aus', 'Aus']]) + wahl('Hoch/Runter', 'umkehren', [['aus', 'Normal'], ['an', 'Umgekehrt']])
     + '<div class="zeile"><span>Umsehen</span><div class="wahl laut"><input class="tonregler breit" type="range" min="30" max="200" step="5" data-pad aria-label="Tempo des rechten Sticks"><span class="laut-zahl" data-pad-zahl></span></div></div></div>'
@@ -26,6 +27,7 @@ export function einstellungenBauen(ziel, { stufe = () => lies(GRAFIK) || 'mittel
   const grafik = an('grafik', stufe, w => { try { localStorage.setItem(GRAFIK, w); } catch (e) { /* ohne Speicher */ } beiStufe?.(w); });
   for (const art of ['blitze', 'wackeln']) an(art, () => RUHE[art], w => ruheSetzen(art, w));
   an('folgt', () => TOUCH.folgt ? 'an' : 'aus', w => folgtSetzen(w === 'an'));
+  an('kante', () => HILFE.kante ? 'an' : 'aus', w => kanteSetzen(w === 'an'));
   an('ruetteln', () => PAD.ruettelt ? 'an' : 'aus', w => padMerken({ ruettelt: w === 'an' }));
   an('umkehren', () => PAD.umkehren ? 'an' : 'aus', w => padMerken({ umkehren: w === 'an' }));
   const q = s => ziel.querySelector(s);

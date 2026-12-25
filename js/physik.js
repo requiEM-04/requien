@@ -135,6 +135,16 @@ export class Kapsel {
     return { t: h.timeOfImpact ?? h.time_of_impact ?? h.toi, n: h.normal };
   }
 
+  // Freie Tiefe unter einem Punkt neben der Kapsel (dx, dz in Metern), gemessen ab Fußhöhe, höchstens max
+  tiefeBei(dx, dz, max) {
+    const p = this.koerper.translation(), h = this.welt.castRay(new R.Ray({ x: p.x + dx, y: p.y - this.mitte + 0.5, z: p.z + dz }, { x: 0, y: -1, z: 0 }), max + 0.5, true, undefined, OHNE_GEGNER, this.collider);
+    return h ? h.timeOfImpact - 0.5 : max;
+  }
+  // Steht die Figur satt auf einer Fläche, ringsum mit Boden? (sicherer Punkt nach einem Sturz)
+  satt(r = 0.7) { return [[r, 0], [-r, 0], [0, r], [0, -r]].every(([x, z]) => Math.abs(this.tiefeBei(x, z, 1)) < 0.45); }
+  // Diesen Schritt nicht von der Stelle rücken (Stehen an einer Kante)
+  stehen() { const p = this.koerper.translation(); this.koerper.setNextKinematicTranslation({ x: p.x, y: p.y, z: p.z }); }
+
   // Eigenes Stufensteigen über Formabtastung (das eingebaute Autostep greift bei hoher Bildrate nicht zuverlässig)
   stufe(p, d, m, ohne) {
     const dh = Math.hypot(d.x, d.z), mh = Math.hypot(m.x, m.z);

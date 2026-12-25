@@ -14,6 +14,10 @@ const lies = k => { try { return localStorage.getItem('vaultline.' + k); } catch
 const merke = (k, w) => { try { localStorage.setItem('vaultline.' + k, w); } catch (e) { /* ohne Speicher */ } };
 
 export const TOUCH = { an: grob, folgt: lies('kamerafolgt') !== 'aus' };
+// Sprunghilfe: wer im Rennen über eine Kante ins Tiefe läuft, springt von selbst ab. Ohne eigene Wahl mit Fingern an, sonst aus
+const kante = lies('kantensprung');
+export const HILFE = { wahl: kante === 'an' || kante === 'aus' ? kante : null, get kante() { return this.wahl ? this.wahl === 'an' : art() === 'touch'; } };
+export function kanteSetzen(an) { HILFE.wahl = an ? 'an' : 'aus'; merke('kantensprung', HILFE.wahl); }
 export function folgtSetzen(an) { TOUCH.folgt = an; merke('kamerafolgt', an ? 'an' : 'aus'); }
 
 // blick = Tempo des rechten Sticks, umkehren = hoch und runter getauscht; zuletzt = Zeitpunkt der letzten Controller-Eingabe

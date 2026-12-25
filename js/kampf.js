@@ -20,7 +20,7 @@ import { Klingen } from './klingen.js?v=v0.17';
 
 const RAND = 122, HERZEN = 4, SCHON = 1.3;
 const HIEB = ['Hieb', 'KeyE', 'KeyF'], farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
-const F = { schwach: farbe(PALETTE.schwach), eis: farbe('#BFF1FF'), weiss: [1, 1, 1], holz: farbe(PALETTE.rinde[1]), staub: farbe(PALETTE.laub[1]), glut: farbe(PALETTE.lampe[0]) };
+const F = { schwach: farbe(PALETTE.schwach[0]), eis: farbe('#BFF1FF'), weiss: [1, 1, 1], holz: farbe(PALETTE.rinde[1]), staub: farbe(PALETTE.laub[1]), glut: farbe(PALETTE.lampe[0]) };
 const BODEN = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -Math.PI / 2), Z = new T.Vector3(0, 0, 1), zuf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), winkel = a => Math.atan2(Math.sin(a), Math.cos(a)), weich = u => u * u * (3 - 2 * u);
 
 export class Kampf {
@@ -162,9 +162,9 @@ export class Kampf {
   }
   auftritt() {
     this.phase = 'auftritt'; this.gesehen = true; const G = this.G; let laut = false, da = false; G.aufwachen(null); this.ton.knarren(1.8, 0.6);
-    const d = (G.M.daten('Auftritt')?.dauer || 5), br = d + 0.35, ende = d + (G.M.daten('Droehnen')?.dauer || 2.4) * 0.92;
+    const c = G.M.daten('Auftritt'), tp = 1.25, d = (c.stoss?.[0] ?? c.dauer * 0.7) / tp - 0.35, br = d + 0.35, ende = c.dauer / tp - 0.15;
     this.szeneAn([[0, [7, 1.4, 15], [0, 3.5, 0], 46], [d * 0.34, [5, 1.2, 13], [0, 6, 0], 50], [d * 0.8, [3.5, 1.4, 17], [0, 19, 0], 62], [d, [1.5, 15, 16], [0, 21.5, 0], 52], [br + 0.5, [0.4, 20, 11.5], [0, 22.3, 0], 46], [ende, [-5, 12, 27], [0, 16, 0], 64]], { dauer: ende,
-      bild: t => { if (!laut && t > br) { laut = true; this.brueller(G); this.anzeige.titel(NAMEN.erster, NAMEN.ersterUnter); } if (!da && t > d * 0.25) { da = true; this.ton.knarren(d * 0.5, 0.55); } },
+      bild: t => { if (!laut && t > br) { laut = true; this.anzeige.titel(NAMEN.erster, NAMEN.ersterUnter); } if (!da && t > d * 0.25) { da = true; this.ton.knarren(d * 0.5, 0.55); } },
       ende: () => { this.phase = 'kampf'; this.uhr = 0; if (!laut) this.anzeige.titel(NAMEN.erster, NAMEN.ersterUnter); G.wach(); const S = this.S; this.schonT = 1.2; this.kam.gier = Math.atan2(-(G.p.x - S.fuss.x), -(G.p.z - S.fuss.z)); this.kam.nick = 0.12; this.anzeige.kampf(true); } });
   }
   // Der letzte Schnitt: Bild steht, die Kamera zieht um den Nacken, dann von unten, wie er fällt

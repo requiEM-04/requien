@@ -34,9 +34,10 @@ export const PALETTE = {
   holz: ['#9C7A72', '#5D4552', '#241B35'],
   gruen: ['#5FA590', '#2B625F', '#112E3B'],
   // Wald der Riesen: Rinde, Laub im Mondlicht, Schwachstelle am Riesen (diese Farbe nur dort)
-  rinde: ['#8C86AE', '#514C74', '#1D1A38'],
+  rinde: ['#B3A5AE', '#6E5E78', '#37305A'],
   laub: ['#4F8A86', '#24504F', '#0D2230'],
-  schwach: '#B6FF9E',
+  maske: ['#F6EEE2', '#BDB0C6', '#665C8E'],
+  schwach: ['#B6FF9E', '#4FAE6A', '#0C1A22'],
   lampe: ['#FFE6B4', '#F5B062', '#8A4A3C'],
   mond: '#E6ECFF', mondlicht: '#B8C8FF', fuell: '#3A4A8A', stern: '#DCE4FF',
 };

@@ -56,6 +56,7 @@ const TIPPS = [
   'Gestreiftes Segeltuch federt. Halte Springen, dann geht es noch höher.',
   'Hinter dem Glockenturm liegt der Windhafen. Eine Fähre legt am Garten-Dach im Norden ab.',
   'Östlich vom Windhafen liegt die Sturmklamm. Vom Glockenhof führt eine orange Schiene ans Tor.',
+  'Mit Anlauf geht es über Kisten und Mauern von selbst hinweg, der Schwung bleibt.',
   'Weck die Stadt: Mit jedem Splitter gehen mehr Fenster an. Ab der Hälfte erwacht das Wahrzeichen des Viertels.',
   'Findest du länger nichts, fliegt ein goldener Vogel zum nächsten Splitter voraus.',
   'Zwölf Sternlichter sind versteckt. In der Pause unter „Funde“ steht zu jedem ein Hinweis.',
@@ -77,11 +78,12 @@ const TIPPS_TOUCH = [
   'Gestreiftes Segeltuch federt. Halte Springen, dann geht es noch höher.',
   'Hinter dem Glockenturm liegt der Windhafen. Eine Fähre legt am Garten-Dach im Norden ab.',
   'Östlich vom Windhafen liegt die Sturmklamm. Vom Glockenhof führt eine orange Schiene ans Tor.',
+  'Mit Anlauf geht es über Kisten und Mauern von selbst hinweg, der Schwung bleibt.',
   'Weck die Stadt: Mit jedem Splitter gehen mehr Fenster an. Ab der Hälfte erwacht das Wahrzeichen des Viertels.',
   'Findest du länger nichts, fliegt ein goldener Vogel zum nächsten Splitter voraus.',
   'Zwölf Sternlichter sind versteckt. In der Pause unter „Funde“ steht zu jedem ein Hinweis.',
 ];
-// mit dem Controller: gleiche Reihenfolge, die letzten neun gelten für alle
+// mit dem Controller: gleiche Reihenfolge, die letzten zehn gelten für alle
 const TIPPS_PAD = [
   'Halte {R2}, solange ein oranger Ring zu sehen ist: Du schwingst am Anker.',
   '{L1} springt genau wie {A}. So bleiben beide Daumen auf den Sticks.',
@@ -93,7 +95,7 @@ const TIPPS_PAD = [
   'Springen direkt an einer Wand stößt dich ab, bis zu dreimal hintereinander.',
   'Drück den rechten Stick hinein: Die Kamera springt hinter dich.',
   'Nach Wand, Schiene oder Haken sind Doppelsprung und Dash wieder frei. Die zwei Rauten unten zeigen es.',
-  ...TIPPS_TOUCH.slice(-9),
+  ...TIPPS_TOUCH.slice(-10),
 ];
 function ladenZeigen() {
   ortSetzen();

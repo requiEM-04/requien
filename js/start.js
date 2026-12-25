@@ -32,7 +32,7 @@ import { Anzeige } from './anzeige.js?v=v0.17';
 import { RUHE } from './ruhe.js?v=v0.17';
 import { musikStart, musikSchwung } from './musik.js?v=v0.17';
 import { Bildtakt } from './bildtakt.js?v=v0.17';
-import { HANDY, art, beiWechsel } from './geraet.js?v=v0.17';
+import { HANDY, HILFE, art, beiWechsel } from './geraet.js?v=v0.17';
 import { Touch } from './touch.js?v=v0.17';
 import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=v0.17';
 import { padPause } from './padmenue.js?v=v0.17';
@@ -247,6 +247,7 @@ async function start() {
       // Loslassen mit Schwung: Ring bleibt am Absprungpunkt zurück, Sichtfeld kurz weiter; im guten Moment kräftiger und orange
       if (v3 > 10) { fx.loslassen(steuerung.fuss, { x: v.x, y: steuerung.vy, z: v.z }, steuerung.perfekt); kam.stoss({ sicht: steuerung.perfekt ? 6 : 3.5 }); held.ruck = 0.18; }
     }
+    steuerung.kantenHilfe = HILFE.kante;
     tempo = steuerung.bild(dt, eingabe.gefangen ? eingabe : LEER, kam, plattformen);
     if (steuerung.strom) kam.gier -= steuerung.stromDrehung;   // im Windstrom dreht die Kamera mit der Bahn
     welt.timestep = dt;
@@ -254,7 +255,7 @@ async function start() {
     steuerung.nachher(); kampf?.nach(dt);
     if (steuerung.amBoden && !steuerung.traeger && !steuerung.slide) {
       sicher.t += dt;
-      if (sicher.t > 0.35) { sicher.p.copy(steuerung.fuss); sicher.blick = steuerung.blick; }
+      if (sicher.t > 0.35 && kapsel.satt()) { sicher.t = 0.2; sicher.p.copy(steuerung.fuss); sicher.blick = steuerung.blick; }
     } else sicher.t = 0;
     // Sturz ins Wolkenmeer: Wolken schlagen hoch, das Bild taucht kurz ein, dann steht man wieder am sicheren Punkt
     if (steuerung.fuss.y < tiefe && !sturz) { sturz = { t: 0, da: false }; if (KARTE.TIEFE != null) { fx.wolkenbruch(steuerung.fuss, steuerung.v); bewTon.eintauchen(); } }
