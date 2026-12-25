@@ -92,7 +92,7 @@ export class Kampf {
     if (this.phase === 'weg' && !this.regie) {
       if (!this.gesehenVorspann) { this.gesehenVorspann = true; this.vorspann(); }
       else if (this.E.gegner) { const d = Math.hypot(S.fuss.x - this.G.p.x, S.fuss.z - this.G.p.z); if (d < this.E.wach) this.auftritt(); }
-      else if (S.fuss.y > (S.amBoden ? 24 : 21) && Math.hypot(S.fuss.x, S.fuss.z - 70) < (S.amBoden ? 11.4 : 14)) this.weiter();   // auch wer dicht vorbeifliegt, ist da
+      else { const l = Math.hypot(S.fuss.x, S.fuss.z - 70), geuebt = this.uebung.every(u => u.zustand !== 'an'); if (S.amBoden ? S.fuss.y > 24 && l < 11.4 : geuebt && S.fuss.y > 21 && l < 14) this.weiter(); }   // mit scharfen Klingen reicht dicht vorbeifliegen
     }
     if (this.phase === 'frei' && (this.freiT -= dt) <= 0) this.weiter();
     if (this.griffT) this.imGriff(dt, taste);
@@ -170,13 +170,13 @@ export class Kampf {
     this.griffT = 0; this.S.lenker = null; this.haken.an = true; this.anzeige.griff(null); this.G.oeffnen(los); const g = this.G.gier, x = Math.sin(g), z = Math.cos(g);
     if (los) { this.S.v.set(x * 16, 0, z * 16); this.S.vy = 13; this.S.schwebe = 0.7; this.schonT = 1.2; this.haken.gas = 1; this.ton.treffer(0.7); this.schnitt(this.brust.clone(), new T.Vector3(x, 0, z), 0.4); this.zeitlupe = { t: 0, halt: 0.05, f: 0.3, dauer: 0.35 }; } else { this.schonT = 0; this.verletzen(new T.Vector3(x, 0.4, z), 20, 2); }
   }
-  schockwelle(p, r) { this.wellen.push({ p, r, r0: 1, t: 0, traf: false }); this.beben(p, 2); this.fx.ring(this._a.copy(p).setY(0.4), BODEN, 2, r, r / 26, { dicke: 0.1, a: 0.9, f: F.weiss, glut: 0.2 }); this.fx.ring(this._a, BODEN, 1, r * 0.7, r / 30, { dicke: 0.18, a: 0.6, f: F.staub }); }
+  schockwelle(p, r, st = 2) { this.wellen.push({ p, r, r0: 1, t: 0, traf: false }); this.beben(p, st); this.fx.ring(this._a.copy(p).setY(0.4), BODEN, 2, r, r / 26, { dicke: 0.1, a: 0.9, f: F.weiss, glut: 0.2 }); this.fx.ring(this._a, BODEN, 1, r * 0.7, r / 30, { dicke: 0.18, a: 0.6, f: F.staub }); }
   wellenSchritt(dt) { for (let i = this.wellen.length - 1; i >= 0; i--) { const w = this.wellen[i]; w.t += dt; w.r0 = w.t * 26; const d = Math.hypot(this.S.fuss.x - w.p.x, this.S.fuss.z - w.p.z); if (!w.traf && this.S.fuss.y < 2.2 && d < w.r0 && d > w.r0 - 5) { w.traf = true; this.verletzen(this._n.set(this.S.fuss.x - w.p.x, 0, this.S.fuss.z - w.p.z).normalize().setY(0.5), 17); } if (w.r0 > w.r) this.wellen.splice(i, 1); } }
   warnen(g, a) { this.anzeige.gefahr(a); if (a.art === 'griff') this.ruettle(0.2); }
 
   // ---------- Bild-Wucht ----------
   ruettle(x) { this.beben0 = Math.min(2.4, Math.max(this.beben0, x)); }
-  beben(p, st) { const d = Math.hypot(p.x - this.brust.x, p.z - this.brust.z); this.ton.tritt(d / Math.max(0.6, st)); this.ruettle(st * 0.75 / (1 + (d / 26) ** 2)); if (st >= 1 && d < 40) ruetteln(0.7 * st / 2, 0.2, 160); const n = st > 1 ? 26 : 12; for (let i = 0; i < n; i++) { const w = i / n * 6.283, s = zuf(5, 11) * (0.6 + st * 0.5); this.fx.ballen(p.x + Math.cos(w) * 1.6, 0.4, p.z + Math.sin(w) * 1.6, Math.cos(w) * s, zuf(1, 4) * st, Math.sin(w) * s, zuf(0.7, 1.4) * (0.7 + st * 0.4), zuf(0.7, 1.3), { a: 0.75, f: F.staub, wachs: 2.4 }); } }
+  beben(p, st) { const d = Math.hypot(p.x - this.brust.x, p.z - this.brust.z); this.ton.tritt(d / Math.max(0.6, st)); this.ruettle(st * 0.75 / (1 + (d / 26) ** 2)); if (st >= 1 && d < 40) ruetteln(0.7 * st / 2, 0.2, 160); const n = st > 1 ? 26 : st > 0.4 ? 12 : 6, q = Math.min(1, 0.3 + st * 0.7); for (let i = 0; i < n; i++) { const w = i / n * 6.283, s = zuf(5, 11) * (0.6 + st * 0.5); this.fx.ballen(p.x + Math.cos(w) * 1.6, 0.4, p.z + Math.sin(w) * 1.6, Math.cos(w) * s, zuf(1, 4) * st, Math.sin(w) * s, zuf(0.7, 1.4) * (0.7 + st * 0.4) * q, zuf(0.7, 1.3) * q, { a: 0.6 * q, f: F.staub, wachs: 1 + 1.4 * q }); } }
   luftzug(p, v) { const l = v.length(); if (l < 3) return; for (let i = 0; i < 14; i++) this.fx.linie(p.x + zuf(-3, 3), p.y + zuf(-3, 3), p.z + zuf(-3, 3), v.x / l, v.y / l, v.z / l, zuf(3, 7), zuf(0.03, 0.06), zuf(0.25, 0.45), 0.8); }
   brueller(g, st = 1) { this.ton.droehnen(1.2 + st * 1.4); this.ruettle(0.5 + st * 0.6); const p = g.M.punkt('Kopf', this._a); this.fx.zurKamera && this.fx.ring(p, this.fx.zurKamera, 2, 20 * st + 6, 0.8, { dicke: 0.08, a: 0.5, f: F.weiss }); }
   funken(p, f, n, s0) { for (let i = 0; i < n; i++) { const w = zuf(0, 6.283), h = zuf(-0.5, 1), c = Math.sqrt(1 - Math.min(1, h * h)), s = zuf(0.4, 1) * s0; this.fx.keil(p.x, p.y, p.z, Math.cos(w) * c * s, h * s + 2, Math.sin(w) * c * s, zuf(0.04, 0.09), zuf(0.25, 0.6), zuf(0.25, 0.6), { f, glut: 0.9, g: 14, zieh: 1.2 }); } }
@@ -214,10 +214,10 @@ export class Kampf {
   auftritt() {
     const G = this.G, art = G.name; this.gesehen ||= {}; const an = () => { this.phase = 'kampf'; this.uhr = 0; G.wach(); const S = this.S; this.schonT = 1.2; this.kam.gier = Math.atan2(-(G.p.x - S.fuss.x), -(G.p.z - S.fuss.z)); this.kam.nick = klemm(Math.atan2(13 * G.mass - S.fuss.y, Math.hypot(G.p.x - S.fuss.x, G.p.z - S.fuss.z)), -0.5, 0.4); this.anzeige.kampf(true); };
     if (this.gesehen[art]) { G.neu(true); an(); this.anzeige.name(NAMEN[art]); return; }        // beim nächsten Versuch ohne Szene
-    this.phase = 'auftritt'; this.gesehen[art] = true; let laut = false, da = false; const titel = () => { laut = true; this.anzeige.titel(NAMEN[art], NAMEN[art + 'Unter']); };
+    this.phase = 'auftritt'; this.gesehen[art] = true; this.anzeige.still(); let laut = false, da = false; const titel = () => { laut = true; this.anzeige.titel(NAMEN[art], NAMEN[art + 'Unter']); };
     const c = G.M.daten('Auftritt'), tp = art === 'omen' ? 1.25 : 1.35; G.aufwachen(null, tp); this.ton.knarren(1.8, 0.6 / Math.sqrt(G.mass));
     const d = (c.stoss?.[0] ?? c.dauer * 0.7) / tp - 0.35, br = d + 0.35, ende = c.dauer / tp - 0.15;
-    this.szeneAn([[0, [9, 1.5, 21], [0, 3.5, 0], 42], [d * 0.4, [2, 1.3, 22], [0, 8, 0], 48], [d * 0.8, [1, 1.6, 23], [0, 17, 0], 60], [d, [1.5, 15, 17], [0, 21.5, 0], 52], [br + 0.5, [0.4, 20, 11.5], [0, 22.3, 0], 46], [ende, [-5, 12, 27], [0, 16, 0], 64]].map(([t, a, z, f]) => [t, [a[0], Math.max(a[1], 1.2 / G.mass), a[2]], art === 'vier' ? [z[0], z[1] * 0.6, z[2]] : z, f]), { dauer: ende, m: G.mass,
+    this.szeneAn([[0, [9, 1.5, 21], [0, 3.5, 0], 42], [d * 0.4, [2, 1.3, 22], [0, 8, 0], 48], [d * 0.8, [1, 1.6, 23], [0, 17, 0], 60], [d, [1.5, 15, 17], [0, 21.5, 0], 52], [br + 0.5, [0.4, 20, 11.5], [0, 22.3, 0], 46], [ende, [-5, 12, 27], [0, 16, 0], 64]].map(([t, a, z, f]) => [t, [a[0], Math.max(a[1], 1.2 / G.mass), a[2]], art === 'vier' ? [z[0], z[1] * (t >= d ? 0.92 : 0.55), z[2]] : z, f]).map(([t, a, z, f]) => art === 'vier' ? [t, [a[0] * 1.7 + 6, a[1] * 0.9 + 3, a[2] * 1.75], z, f] : [t, a, z, f]), { dauer: ende, m: G.mass,
       bild: t => { if (!laut && t > br) titel(); if (!da && t > d * 0.25) { da = true; this.ton.knarren(d * 0.5, 0.55 / Math.sqrt(G.mass)); } },
       ende: () => { if (!laut) titel(); an(); } });
   }

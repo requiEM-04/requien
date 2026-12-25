@@ -58,6 +58,7 @@ const stoffFuer = n => stoffe[n] || (stoffe[n] = n === 'maske' ? new RiesenStoff
 const v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion();
 const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Kopflicht: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
 
+// Arten: 'omen' (26 m), 'schmal' (11 m), 'vier' (9 m, auf allen vieren)
 export class Riese {
   constructor(art = 'omen') {
     this.art = art;
@@ -66,7 +67,7 @@ export class Riese {
     this.blick = { ziel: new T.Vector3(), soll: 0, ist: 0, gier: 0, nick: 0 };
   }
   // lader: GLTFLoader. pfad: Adresse der GLB (Art des Riesen)
-  async laden(lader, { pfad = new URL('../modelle/riese/omen.glb', import.meta.url).href, groesse = { schmal: 11 / 26, vier: 9 / 26 }[this.art] || 1 } = {}) {
+  async laden(lader, { pfad = new URL(`../modelle/riese/${this.art}.glb`, import.meta.url).href, groesse = 1 } = {}) {
     const glb = await lader.loadAsync(pfad), w = glb.scene;
     this.kraft = uniformArray([1, 1, 1, 0.6], 'float'); this.netze = [];
     w.traverse(o => {
@@ -84,14 +85,14 @@ export class Riese {
     this.spiele('Stehen', { blende: 0 }); this.bild(0); return this;
   }
   #zoneBauen(name, k) {
-    const riese = this, e = k.userData, bis = new T.Vector3(...e.bis), nr = GLUTNR[name], a = new T.Vector3(), b = new T.Vector3(), m = new T.Vector3();
+    const riese = this, e = k.userData, bis = new T.Vector3(...e.bis), nr = e.schwach ? GLUTNR[name] : undefined, a = new T.Vector3(), b = new T.Vector3(), m = new T.Vector3();
     return { name, knoten: k, r: e.radius * this.groesse, schwach: !!e.schwach, zustand: nr === undefined ? 'aus' : 'an',
       get a() { return a.setFromMatrixPosition(k.matrixWorld); }, get b() { return b.copy(bis).applyMatrix4(k.matrixWorld); }, get p() { return m.copy(this.a).add(this.b).multiplyScalar(0.5); },   // Kapsel von a nach b, p = Mitte
       setzen(z) { this.zustand = z; if (nr !== undefined) riese.kraft.array[nr] = STAERKE[z] ?? 1; } };
   }
-  zone(n) { return this.zonen[n]; }
-  k(n) { return this.knoten[n]; }
-  punkt(n, ziel = new T.Vector3()) { return ziel.setFromMatrixPosition(this.knoten[n].matrixWorld); }
+  zone(n) { return this.zonen[n] || null; }
+  k(n) { return this.knoten[n] || null; }
+  punkt(n, ziel = new T.Vector3()) { const k = this.knoten[n]; return k ? ziel.setFromMatrixPosition(k.matrixWorld) : null; }
   daten(n) { const c = this.clips[n]; return c ? c.userData : null; }
   hat(n) { return !!this.clips[n]; }
   // Licht im leeren Kopf, 0 … 2

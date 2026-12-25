@@ -45,13 +45,14 @@ export class Kampfanzeige {
   ort(a, b) { const o = document.querySelector('#ort'); o.querySelector('b').textContent = a; o.querySelector('span').textContent = b; o.classList.remove('da'); void o.offsetWidth; o.classList.add('da'); this.ruhe = 3.4; }
   // Satz unten: mit Sprecher im Spiel (nacheinander, Dauer nach Länge) oder ohne im Vorspann
   sagen(wer, saetze, ab = 0) { this.schlange = saetze.map((t, i) => ({ wer, t, ab: i ? 0.5 : ab })); this.satzT = 0; this.t.satz.classList.remove('da'); this.satz = null; }
+  still() { this.schlange = []; this.satz = null; this.t.satz.classList.remove('da'); }
   untertitel(t) { this.setze('unter', t, w => { this.t.satz.classList.toggle('szene', !!w); if (w) { this.t.satz.querySelector('b').textContent = ''; this.t.satz.querySelector('span').textContent = w; } this.t.satz.classList.toggle('da', !!w); }); }
   reden(dt) {
     if (this.K.regie) return; const e = this.t.satz;
     if (this.satz) { if ((this.satzT -= dt) <= 0) { this.satz = null; e.classList.remove('da'); } return; }
     const q = this.schlange[0]; if (!q || (q.ab -= dt) > 0) return; this.schlange.shift(); this.satz = q; this.satzT = 1.6 + q.t.length * 0.052; e.classList.remove('szene'); e.querySelector('b').textContent = q.wer; e.querySelector('span').textContent = q.t; e.classList.add('da');
   }
-  titel(a, b) { this.name_ = a; this.t.titel.querySelector('b').textContent = a; this.t.titel.querySelector('span').textContent = b; this.t.name.textContent = a; this.neustart(this.t.titel); }
+  titel(a, b) { this.name_ = a; this.t.titel.classList.toggle('lang', a.length > 6); this.t.titel.querySelector('b').textContent = a; this.t.titel.querySelector('span').textContent = b; this.t.name.textContent = a; this.neustart(this.t.titel); }
   zeile(a, b = '') { const e = this.t.zeile; e.querySelector('b').textContent = a; e.querySelector('span').textContent = b; this.neustart(e); }
   kerbe() { this.neustart(this.t.gegner, 'traf'); }
   getroffen() { this.blinkt = true; this.neustart(this.t.rot); }

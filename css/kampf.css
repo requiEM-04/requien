@@ -68,6 +68,7 @@ body.szene #kampf > :is(.stand, .gegner, .tipp, .marke, .ziel) { opacity: 0; }
 #kampf .skip { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: 3.6vh; font: 600 13px/1.4 var(--schrift); color: var(--mondlicht); }
 #kampf .titel { position: absolute; left: 0; right: 0; bottom: 17vh; text-align: center; opacity: 0; text-shadow: 0 3px 18px #05060F, 0 0 4px #05060F; }
 #kampf .titel b { display: block; font: 600 clamp(54px, 11vw, 140px)/.95 var(--schrift); letter-spacing: .2em; padding-left: .2em; text-transform: uppercase; }
+#kampf .titel.lang b { font-size: clamp(40px, 7.6vw, 100px); letter-spacing: .14em; padding-left: .14em; }
 #kampf .titel span { display: block; margin-top: .8rem; font: 600 clamp(13px, 1.5vw, 20px)/1 var(--schrift); letter-spacing: .3em; text-transform: uppercase; color: var(--mondlicht); }
 #kampf .titel.da { animation: ktitel 3s ease both; }
 #kampf .titel.da b { animation: ktitelb 3s cubic-bezier(.1, .8, .2, 1) both; }
