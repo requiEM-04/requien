@@ -1,5 +1,5 @@
 // Tempo unten in der Mitte (Zahl und Reihe schräger Felder) und die große Ortszeile. Alles andere im Kampf: kampfanzeige.js.
-import { W } from './werte.js?v=r0.1';
+import { W } from './werte.js?v=r0.2';
 
 const FELDER = 18;
 export class Anzeige {

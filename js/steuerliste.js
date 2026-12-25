@@ -1,7 +1,7 @@
 // Tafel „Steuerung“ in Hauptmenü und Pause: eine Liste je Eingabe (Maus und Tastatur, Finger, Controller).
-import './kampftouch.js?v=r0.1';   // ergänzt ZEICHEN um Seile, Klingen und Gas
-import { ZEICHEN } from './touch.js?v=r0.1';
-import { padTexte } from './pad.js?v=r0.1';
+import './kampftouch.js?v=r0.2';   // ergänzt ZEICHEN um Seile, Klingen und Gas
+import { ZEICHEN } from './touch.js?v=r0.2';
+import { padTexte } from './pad.js?v=r0.2';
 
 const k = (...t) => t.map(x => `<kbd>${x}</kbd>`).join(' '), z = (...n) => n.map(x => `<i class="zeichen-knopf">${ZEICHEN[x]}</i>`).join('');
 const MAUS = [

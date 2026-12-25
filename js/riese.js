@@ -1,9 +1,9 @@
 // Requiem: Riese aus einem hohlen Baum. Lädt Modell und Bewegungen, mischt Clips, führt Arm und Blick nach, gibt Zonen und
 // Anker als Weltpunkte heraus. Kennt weder Physik noch Kampf. Einheit Meter, Ursprung am Boden zwischen den Füßen, Blick +Z.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.1';
-import { Stoff, WELT, dunst } from './stoffe.js?v=r0.1';
-import { rindenDaten } from './rindenbild.js?v=r0.1';
+import { PALETTE } from './farben.js?v=r0.2';
+import { Stoff, WELT, dunst } from './stoffe.js?v=r0.2';
+import { rindenDaten } from './rindenbild.js?v=r0.2';
 
 const { Fn, abs, attribute, cameraPosition, clamp, color, dot, float, floor, fract, fwidth, max, min, mix, mod, normalGeometry, normalWorld, normalize, positionGeometry, positionWorld, select, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } = T.TSL;
 const klemm = (x, a, b) => Math.max(a, Math.min(b, x));

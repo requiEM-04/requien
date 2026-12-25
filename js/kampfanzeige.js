@@ -1,12 +1,12 @@
 // Anzeige im Riesenkampf: Herzen und Gas (mit der Maus unten in der Mitte, sonst oben links), oben Name mit Kerben und Knien, Marke auf der Schwachstelle, Pfeil
 // für Angriffe von außerhalb des Bildes, Zeilen und Szenen-Balken. Hinweise führen in der Reihenfolge, in der man sie braucht.
 import * as T from 'drei';
-import { art } from './geraet.js?v=r0.1';
-import { ZEICHEN } from './touch.js?v=r0.1';
-import { padText } from './pad.js?v=r0.1';
-import { NAMEN } from './namen.js?v=r0.1';
-import { bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.1';
-import { RUHE } from './ruhe.js?v=r0.1';
+import { art } from './geraet.js?v=r0.2';
+import { ZEICHEN } from './touch.js?v=r0.2';
+import { padText } from './pad.js?v=r0.2';
+import { NAMEN } from './namen.js?v=r0.2';
+import { bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.2';
+import { RUHE } from './ruhe.js?v=r0.2';
 
 const k = t => `<kbd>${t}</kbd>`, z = n => `<i class="zeichen-knopf">${ZEICHEN[n]}</i>`;
 // Immer nur einer, in der Reihenfolge, in der man es braucht. da(K, H): gelernt (so lange wie dauer); wann: erst dann zeigen;

@@ -1,8 +1,8 @@
 // Laternen, Lichthöfe und Lichterketten (v0.10). Jede Laterne meldet sich hier an; die nächsten acht zur Kamera leuchten die
 // Stoffe an (WELT.lampen in stoffe.js), alle zeigen einen gezeichneten Lichthof (zwei harte Scheiben, weicher Auslauf).
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.1';
-import { WELT, LAMPEN_MAX, glut } from './stoffe.js?v=r0.1';
+import { PALETTE } from './farben.js?v=r0.2';
+import { WELT, LAMPEN_MAX, glut } from './stoffe.js?v=r0.2';
 
 const { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, exp, float, length, max, positionGeometry, sin, smoothstep, varying, vec3, vec4 } = T.TSL;
 

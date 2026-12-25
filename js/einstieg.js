@@ -2,21 +2,21 @@
 // Danach der Ladebildschirm über derselben Kulisse: Balken mit Prozent, Tipps zum Schwingen und Kämpfen. Ist das Spiel da
 // (start.js blendet #laden aus), blendet die Kulisse weich aus und hält an.
 // Mit ?ohnefang (automatische Prüfungen) geht es ohne Kulisse gleich ins Spiel, mit ?direkt ohne Menü.
-import './browser_tasten.js?v=r0.1';
-import { art } from './geraet.js?v=r0.1';
-import { padText } from './pad.js?v=r0.1';
-import './padmenue.js?v=r0.1';
-import { einstellungenBauen } from './einstellungen.js?v=r0.1';
-import { musikStart } from './musik.js?v=r0.1';
-import { STATIONEN } from './namen.js?v=r0.1';
-import { STUFEN, standLesen, bestLesen, alsZeit } from './stand.js?v=r0.1';
-import { kulisseStarten } from './kulisse.js?v=r0.1';
+import './browser_tasten.js?v=r0.2';
+import { art } from './geraet.js?v=r0.2';
+import { padText } from './pad.js?v=r0.2';
+import './padmenue.js?v=r0.2';
+import { einstellungenBauen } from './einstellungen.js?v=r0.2';
+import { musikStart } from './musik.js?v=r0.2';
+import { STATIONEN } from './namen.js?v=r0.2';
+import { STUFEN, standLesen, bestLesen, alsZeit } from './stand.js?v=r0.2';
+import { kulisseStarten } from './kulisse.js?v=r0.2';
 
 const P = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const RUHIG = P.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let kulisse = null;
-const spiel = () => import('./start.js?v=r0.1');
+const spiel = () => import('./start.js?v=r0.2');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [

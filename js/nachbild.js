@@ -3,7 +3,7 @@
 // - Tempo: der äußere Bildrand zieht strahlenförmig, die Mitte bleibt scharf.
 // - Entwicklung wie Film: wenig Sättigung, weiche Schatten, dunkle Ränder, feines Korn (verhindert auch Streifen im Dunst).
 import * as T from 'drei';
-import { bloom } from '../vendor/gpu/bloom.js?v=r0.1';
+import { bloom } from '../vendor/gpu/bloom.js?v=r0.2';
 
 const { Fn, dot, float, fract, length, max, min, mix, pass, screenCoordinate, screenSize, screenUV, sin, smoothstep, uniform, vec2, vec3, vec4 } = T.TSL;
 

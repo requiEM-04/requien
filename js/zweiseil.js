@@ -8,11 +8,11 @@
 //   (Stick oder Blick). Steht ein Halt quer zur gewünschten Richtung oder liegt er hinter einem, löst sich das Seil und greift neu.
 // - Gas: Springen in der Luft tippen = Stoß (kurz unverwundbar), halten = Schub.
 import * as T from 'drei';
-import { W } from './werte.js?v=r0.1';
-import { GRIFF } from './steuerung.js?v=r0.1';
-import { freieStrecke } from './physik.js?v=r0.1';
-import { Seil } from './seil.js?v=r0.1';
-import { lenken, winkel } from './lenken.js?v=r0.1';
+import { W } from './werte.js?v=r0.2';
+import { GRIFF } from './steuerung.js?v=r0.2';
+import { freieStrecke } from './physik.js?v=r0.2';
+import { Seil } from './seil.js?v=r0.2';
+import { lenken, winkel } from './lenken.js?v=r0.2';
 
 export const REICHWEITE = 95, HOECHST = 36;                        // m, m/s
 const ZUG = 13.5, ZUG_TEMPO = 28, AUFBAU = 0.95, FLIEGT = 0.14;      // m/s² je Seil, darüber zieht es nicht weiter, s bis zum vollen Zug, s Flugzeit des Hakens
@@ -216,7 +216,7 @@ export class Zweiseil {
       const y = S.fuss.y, soll = Math.max(5, this.hoehe + klemm(K.nick + 0.08, -0.6, 0.7) * 26); if (y < 5 && v.y < 3) v.y += (5 - y) * 7 * dt;
       // unter einem Steg: erst an den Rand hinaus, dann hinauf, sonst klebt man an der Unterseite
       let frei = true; for (const k of this.stege || []) { const x = S.fuss.x - k.x, z = S.fuss.z - k.z, l = Math.hypot(x, z) || 1; if (y > k.y - 16 && y < k.y - 0.4 && l < k.r + 2.2) { v.x += x / l * 34 * dt; v.z += z / l * 34 * dt; frei = l > k.r + 0.9 || y < k.y - 7; } }
-      const steig = klemm((soll - y) * 0.55, -7, frei ? 9 : 0); if (steig > v.y || y > soll + 5) v.y += (steig - v.y) * Math.min(1, dt * 1.5);
+      const steig = klemm((soll - y) * 0.55, -11, frei ? 9 : 0); if (steig > v.y || y > soll + 3) v.y += (steig - v.y) * Math.min(1, dt * 1.8);
     }
     // dicht am Halt an einer Wand: hängen bleiben statt zu zappeln
     if (nah < 5 && S.kapsel.waende.length) v.multiplyScalar(Math.exp(-dt * 5));

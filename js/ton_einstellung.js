@@ -1,7 +1,7 @@
 // Töne: Aus-Schalter und stufenlose Lautstärke für alle Effekt-Töne (Ausgang in js/klang.js). Gemerkt in requien.toene (an/aus) und requien.lautstaerke
 // (0 … 1), gilt in Pause und Hauptmenü. Kräftige Kette (klang.js stark): Rückmeldung 09.12. „viel zu leise“.
-import { klangEinstellen } from './klang.js?v=r0.1';
-import { musikEinstellen } from './musik.js?v=r0.1';
+import { klangEinstellen } from './klang.js?v=r0.2';
+import { musikEinstellen } from './musik.js?v=r0.2';
 
 const AN = 'requien.toene', LAUT = 'requien.lautstaerke';
 // alte Stufen (bis n0.42) als Startwert des Reglers

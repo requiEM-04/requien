@@ -1,7 +1,7 @@
 // Zwei Sichelklingen an den Unterarmen, dazu die Armhaltung, die es als Clip nicht gibt: Arme greifen zu ihren Seilen, der Hieb
 // zieht beide Klingen gekreuzt durch. Die Haltung kommt nach den Clips obendrauf (figur.js) und klingt weich aus.
 import * as T from 'drei';
-import { glut, toon } from './stoffe.js?v=r0.1';
+import { glut, toon } from './stoffe.js?v=r0.2';
 
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), weich = u => u * u * (3 - 2 * u);
 const SPUR = 12, DAUER = 0.36;

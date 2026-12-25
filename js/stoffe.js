@@ -6,8 +6,8 @@
 // - Laternen: die nächsten acht werfen warmes, weiches Licht.
 // - Dunst: der wichtigste Größenmaßstab. Was weit weg ist, wird blass und warm, unten liegt Bodennebel.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.1';
-import { rauschKarte } from './rauschbild.js?v=r0.1';
+import { PALETTE } from './farben.js?v=r0.2';
+import { rauschKarte } from './rauschbild.js?v=r0.2';
 
 const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
 

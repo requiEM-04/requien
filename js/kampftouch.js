@@ -5,8 +5,8 @@
 // - Vom Seil hinauf auf die Klingen wischen löst die Seile und schlägt sofort zu, ohne umzugreifen.
 // - Gelenkt wird links: der Stick biegt den Flug und dreht den Blick mit. Wischen geht immer, auch mit dem Daumen auf einem Knopf.
 // - Oben rechts „Blick“: dreht zum Requiem oder zum nächsten Ziel.
-import { Touch, ZEICHEN } from './touch.js?v=r0.1';
-import { TOUCH } from './geraet.js?v=r0.1';
+import { Touch, ZEICHEN } from './touch.js?v=r0.2';
+import { TOUCH } from './geraet.js?v=r0.2';
 
 const svg = d => `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}"/></svg>`;
 Object.assign(ZEICHEN, {

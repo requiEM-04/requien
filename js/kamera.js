@@ -1,9 +1,9 @@
 // Kamera hinter dem Helden, leicht über die rechte Schulter. Die Maus dreht (gefangen), das Mausrad zoomt.
 // Stößt die Kamera an eine Wand, rückt sie sofort heran und gleitet danach weich zurück.
 import * as T from 'drei';
-import { W } from './werte.js?v=r0.1';
-import { freieStrecke } from './physik.js?v=r0.1';
-import { RUHE } from './ruhe.js?v=r0.1';
+import { W } from './werte.js?v=r0.2';
+import { freieStrecke } from './physik.js?v=r0.2';
+import { RUHE } from './ruhe.js?v=r0.2';
 const NICK_MAX = 88 * Math.PI / 180;
 
 export class Verfolger {
@@ -195,17 +195,18 @@ export class Verfolger {
     const seilNeig = this.seilSeite != null ? -Math.max(-1, Math.min(1, this.seilSeite)) * 0.105 : 0;
     // beim Wandlauf vom Wand weg (bis 7°); wandSeite = Seite der Wand relativ zum Blick (setzt start.js)
     const wandNeig = this.wandSeite != null ? Math.max(-1, Math.min(1, this.wandSeite)) * 0.12 : 0;
-    const neigZiel = (Math.max(-0.044, Math.min(0.044, drehRate * 0.012)) * Math.min(1, sprint + (this.inLuft ? 0.5 : 0)) + seilNeig + wandNeig) * ruhe * (1 - this.zielIst);
+    const neigZiel = (Math.max(-0.044, Math.min(0.044, drehRate * 0.012)) * Math.min(1, sprint + (this.inLuft ? 0.5 : 0)) + seilNeig * (1 - 0.6 * this.egoIst) + wandNeig) * ruhe * (1 - this.zielIst);
     this.neig = (this.neig || 0) + (neigZiel - (this.neig || 0)) * Math.min(1, dt * (this.seilSeite != null ? 3 : this.wandSeite != null ? 5 : 6));
     this.k.rotation.set(this.nick, this.gier, this.neig);
     // Ego-Sicht: in 0,4 s vom Platz hinter der Schulter zu den Augen (Blickrichtung bleibt gleich, nur der Standort wandert);
     // das Auge folgt dem Kopf leicht geglättet, ein Stück vor dem Gesicht, damit der (ausgeblendete) Kopf nie ins Bild ragt
     this.egoIst += Math.max(-dt / 0.4, Math.min(dt / 0.4, this.ego - this.egoIst));
     if (this.egoIst > 0.001) {
-      if (!this._augeDa || sofort) { this._auge.copy(this.auge); this._augeDa = true; }
-      else this._auge.lerp(this.auge, 1 - Math.exp(-dt / 0.07));
+      // geglättet wird nur die Lage des Kopfes zum Fußpunkt (Nicken, Schwanken); der Flug selbst darf nicht nachziehen, sonst sieht man die eigene Brust
+      const rel = this._b.subVectors(this.auge, fuss);
+      if (!this._augeDa || sofort) { this._auge.copy(rel); this._augeDa = true; } else this._auge.lerp(rel, 1 - Math.exp(-dt / 0.09));
       const u = this.egoIst * this.egoIst * (3 - 2 * this.egoIst);
-      const a = this._a.copy(this._auge).add(this.vorne(this._b).multiplyScalar(0.14));
+      const a = this._a.copy(this._auge).add(fuss).addScaledVector(d, 0.3); a.y += 0.06;
       this.k.position.lerp(a, u);
     } else this._augeDa = false;
     // nach der Kamerafahrt weich zurück hinter den Helden

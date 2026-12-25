@@ -6,20 +6,20 @@
 //   Tempo beim Druck auf die Taste. Zu langsam prallt am stehenden Riesen ab.
 // - Treffer: Bild steht kurz, dann Zeitlupe, Splitter, die Figur springt vom Körper weg und hat gleich wieder Raum zum Schwingen.
 import * as T from 'drei';
-import { Gegner } from './gegner.js?v=r0.1';
-import { Riese } from './riese.js?v=r0.1';
-import { Kampfton } from './kampfton.js?v=r0.1';
-import { Kampfanzeige } from './kampfanzeige.js?v=r0.1';
-import { fliegen, umlenken } from './zweiseil.js?v=r0.1';
-import { PALETTE } from './farben.js?v=r0.1';
-import { standLesen, standMerken } from './stand.js?v=r0.1';
-import { NAMEN, SAETZE, VORSPANN } from './namen.js?v=r0.1';
-import { RUHE } from './ruhe.js?v=r0.1';
-import { lenken } from './lenken.js?v=r0.1';
-import { ruetteln } from './pad.js?v=r0.1';
-import { art, SICHT } from './geraet.js?v=r0.1';
-import { toon } from './stoffe.js?v=r0.1';
-import { Klingen } from './klingen.js?v=r0.1';
+import { Gegner } from './gegner.js?v=r0.2';
+import { Riese } from './riese.js?v=r0.2';
+import { Kampfton } from './kampfton.js?v=r0.2';
+import { Kampfanzeige } from './kampfanzeige.js?v=r0.2';
+import { fliegen, umlenken } from './zweiseil.js?v=r0.2';
+import { PALETTE } from './farben.js?v=r0.2';
+import { standLesen, standMerken } from './stand.js?v=r0.2';
+import { NAMEN, SAETZE, VORSPANN } from './namen.js?v=r0.2';
+import { RUHE } from './ruhe.js?v=r0.2';
+import { lenken } from './lenken.js?v=r0.2';
+import { ruetteln } from './pad.js?v=r0.2';
+import { art, SICHT } from './geraet.js?v=r0.2';
+import { toon } from './stoffe.js?v=r0.2';
+import { Klingen } from './klingen.js?v=r0.2';
 
 const RAND = 238, DECKE = 64, HERZEN = 4, SCHON = 1.6;   // m um die Mitte, m Höhe, Herzen, s unverwundbar nach einem Treffer
 const HIEB = ['Hieb', 'KeyE', 'KeyF'], farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
@@ -30,9 +30,9 @@ const BODEN = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -Math.
 // flug = Höhe, auf der die Seile einen mit Fingern und Controller tragen (etwa Nackenhöhe)
 const ETAPPEN = [
   { id: 'weg', start: 'siedlung' },
-  { id: 'schmal', start: 'ausguck', gegner: 'schmal', wach: 58, flug: 21 },
-  { id: 'vier', start: 'hochsitz', gegner: 'vier', wach: 54, flug: 18 },
-  { id: 'omen', start: 'ausguck', gegner: 'omen', wach: 64, flug: 41 },
+  { id: 'schmal', start: 'ausguck', gegner: 'schmal', wach: 58, flug: 15 },
+  { id: 'vier', start: 'hochsitz', gegner: 'vier', wach: 54, flug: 12 },
+  { id: 'omen', start: 'ausguck', gegner: 'omen', wach: 64, flug: 36 },
 ];
 // hoch = Höhe in m (Modell: 26, 11, 9 m), dreh = Grad je Sekunde, tempo = Trägheit der Bewegungen: größer heißt langsamer
 const GEGNER = {
@@ -168,7 +168,7 @@ export class Kampf {
     if (uebt) { z.setzen('aus'); this.zeitlupe = { t: 0, halt: 0.05, f: 0.3, dauer: 0.25 }; if (this.uebung.every(u => u.zustand !== 'an')) this.anzeige.zeile('Klingen scharf', 'Weiter zum Ausguck'); return; }
     if (erg === 'tod') { this.tod(p); return; }
     const kerbe = erg === 'kerbe'; this.zeitlupe = { t: 0, halt: kerbe ? 0.1 : 0.07, f: 0.22, dauer: kerbe ? 0.55 : 0.3 };
-    if (kerbe) { this.anzeige.kerbe(); if (this.G.knie) this.anzeige.zeile('Er schützt den Nacken', 'Brich ihm ein Knie'); else this.anzeige.zeile('Noch ein Schnitt', ''); this.brueller(this.G, 0.4); } else if (erg === 'kniefall') { this.zeitlupe.dauer = 0.6; this.anzeige.zeile('Er kniet', 'Jetzt der Nacken'); this.ton.knarren(1.1, 0.7); } else this.anzeige.zeile('Ein Knie gebrochen', 'Der Nacken liegt frei');
+    if (kerbe) { this.herzen = Math.min(HERZEN, this.herzen + 1); this.anzeige.kerbe(); if (this.G.knie) this.anzeige.zeile('Er schützt den Nacken', 'Brich ihm ein Knie'); else this.anzeige.zeile('Noch ein Schnitt', ''); this.brueller(this.G, 0.4); } else if (erg === 'kniefall') { this.zeitlupe.dauer = 0.6; this.anzeige.zeile('Er kniet', 'Jetzt der Nacken'); this.ton.knarren(1.1, 0.7); } else this.anzeige.zeile('Ein Knie gebrochen', 'Der Nacken liegt frei');
   }
 
   // ---------- Riese trifft Figur ----------

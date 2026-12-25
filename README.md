@@ -2,7 +2,7 @@
 
 Actionspiel aus der Sicht von hinten, im Browser und am Handy. Du bist ein Schnitter und schwingst dich an zwei Seilen durch den Wald Nimmerhain. Wer dort begraben wird, kehrt als Requiem zurück: ein Riese aus Holz und Knochen mit einer Maske. Ein schneller Schnitt in den Nacken erlöst ihn.
 
-Stand r0.1: Hauptmenü, Vorspann, die Siedlung Schnitterstand als Übung, zwei kleinere Requien (der Novize, der Büßer) und Omen als Boss mit Auftritt und Finale. Der Fortschritt wird im Browser gemerkt.
+Stand r0.2: Hauptmenü, Vorspann, die Siedlung Schnitterstand als Übung, zwei kleinere Requien (der Novize, der Büßer) und Omen als Boss mit Auftritt und Finale. Der Fortschritt wird im Browser gemerkt.
 
 ## Steuerung
 | | Maus und Tastatur | Finger | Controller |
@@ -26,7 +26,7 @@ Statische Seite, Vanilla-ES-Module, GitHub Pages, nur relative Pfade. three.js r
 - `vendor/` three.js und Rapier (Lizenzen in `vendor/LIZENZEN.md`). Schrift Figtree (OFL, `schrift/LIZENZ.txt`).
 
 ## Regeln
-- Version `r0.1`, alle Modul-Importe tragen dieselbe `?v=`. Browser-Speicher nur mit Präfix `requien.`.
+- Version `r0.2`, alle Modul-Importe tragen dieselbe `?v=`. Browser-Speicher nur mit Präfix `requien.`.
 - Farben: Orange = Seile, Gas, Bewegung. Hellgrün = nur Schwachstellen. Weiß und Eisblau = Klingen und Wind. Ultramarin = Figur.
 - Keine Geheimnisse ins Repo.
 

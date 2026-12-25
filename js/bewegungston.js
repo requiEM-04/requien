@@ -4,7 +4,7 @@
 // - Slide (Stein) und Gleiten (Schiene singt mit dem Tempo), Luft-Dash
 // - Wurfhaken: Seil zischt hinaus, Metall greift, Seil knarzt unter Last, Loslassen; im guten Moment klingt ein heller Dreiklang
 // Gleicher Ausgang wie alle Effekt-Töne (klang.js: Regler, Aus-Schalter, Begrenzer, Raumhall).
-import { ausgang } from './klang.js?v=r0.1';
+import { ausgang } from './klang.js?v=r0.2';
 
 let RAUSCH = null;
 const rauschen = ac => {
