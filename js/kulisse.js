@@ -16,8 +16,12 @@ void main(){
   vec2 m=vec2(mix(.62,.5,clamp(g.x,0.,1.)*step(.999,g.x)),.5);
   vec2 q=(v-.5)*g/1.07;vec2 ziel=vec2(.68,.66);
   vec2 u=m+q;float t=0.;
-  // Tiefe in vier Schritten suchen: nahe Teile verschieben sich mehr, beim Aufbruch wachsen sie schneller
-  for(int i=0;i<4;i++){t=texture2D(tiefe,vec2(u.x,1.-u.y)).r;vec2 z=(m+q-ziel)/(1.+zoom*(.8+t*.55))+ziel;u=z-schub*(t-.42);}
+  // Von nah nach fern suchen, welche Ebene hier zu sehen ist: nahe Teile verschieben sich mehr, beim Aufbruch wachsen sie schneller.
+  // Trifft der Strahl einen viel näheren Gegenstand, war dort verdeckter Hintergrund: dann den Hintergrund daneben nehmen, sonst steht die
+  // Figur doppelt da
+  vec2 w0=m+q-ziel,uv=u;
+  for(int i=0;i<16;i++){float e=1.-float(i)/15.;u=w0/(1.+zoom*(.8+e*.55))+ziel-schub*(e-.42);t=texture2D(tiefe,vec2(u.x,1.-u.y)).r;
+    if(t>=e){if(t>e+.14&&i>0){u=uv;t=e;}else u=w0/(1.+zoom*(.8+t*.55))+ziel-schub*(t-.42);break;}uv=u;}
   vec3 c=texture2D(bild,vec2(u.x,1.-u.y)).rgb;
   float hell=max(c.r,max(c.g,c.b)),warm=smoothstep(.12,.4,c.r-c.b)*smoothstep(.6,.95,hell);
   // Schwache Stellen glimmen, Kerzen atmen

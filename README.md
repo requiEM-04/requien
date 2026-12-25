@@ -20,7 +20,7 @@ Statische Seite, Vanilla-ES-Module, GitHub Pages, nur relative Pfade. three.js r
 - **Seite:** `index.html`, `css/`. `js/einstieg.js` Menü und Ladebild, `js/kulisse.js` das bewegte Bild dahinter (aus `bilder/`), `js/stand.js` Spielstand und Bestzeit, `js/steuerliste.js` Tafel „Steuerung“, `js/einstellungen.js`, `js/ui_pause.js`, `js/padmenue.js`.
 - **Namen und Sätze:** alle sichtbaren Eigennamen, Untertitel und Aufträge stehen in `js/namen.js`.
 - **Welt:** `js/wald.js` (Stämme, Siedlung, Brücken, Lichtungen, Orte), `js/baukasten.js`, `js/lichter.js`, `js/himmel.js`.
-- **Kampf:** `js/kampf.js` (Ablauf der vier Etappen, Hieb, Treffer, Szenen), `js/gegner.js` (Verhalten und Angriffe), `js/riese.js` (Modell, Zonen, Bewegungen; `modelle/riese/`), `js/klingen.js`, `js/kampfanzeige.js`, `js/kampfton.js`, `js/kampftouch.js`.
+- **Kampf:** `js/kampf.js` (Ablauf der vier Etappen, Hieb, Treffer, Szenen), `js/gegner.js` (Verhalten und Angriffe), `js/riese.js` (Modell, Zonen, Bewegungen; `modelle/riese/`), `js/auftritt.js` (Aufwachen eines Requiems als Szene), `js/klingen.js`, `js/kampfanzeige.js`, `js/kampfton.js`, `js/kampftouch.js`.
 - **Bewegung:** `js/zweiseil.js` (zwei Seile, Gas, Wahl der Stämme), `js/lenken.js` (dreht den Flug, ohne Tempo zu nehmen), `js/steuerung.js`, `js/kamera.js`, `js/physik.js`, `js/werte.js` (alle Zahlen), `js/eingabe.js`, `js/touch.js`, `js/pad.js`.
 - **Figur:** `js/figur.js`, `js/kopf.js`, `js/tuch.js`, `modelle/figur/schnitter.glb`.
 - **Grafik:** `js/farben.js` (einzige Farbquelle), `js/stoffe.js`, `js/grafik.js`, `js/nachbild.js`, `js/bildtakt.js`, `js/effekte.js`.
