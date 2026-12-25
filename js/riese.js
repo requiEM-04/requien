@@ -31,10 +31,6 @@ class RiesenStoff extends Stoff {
   setupLightingModel() {
     const m = super.setupLightingModel(), fertig = m.finish.bind(m), kraft = this.o.riese;
     m.finish = b => { fertig(b); const aus = b.context.outgoingLight, c = aus.mul(zeichnung(float(kraft))).toVar();
-      // Kantenlicht zum Mond hin, nur auf Rinde, Mauer und Maske (Moos und Blüten sind zu dünn dafür)
-      const V = normalize(cameraPosition.sub(positionWorld)), r = float(1).sub(max(dot(normalWorld, V), 0)), art = varying(attribute('zone', 'float'));
-      const rand = smoothstep(0.66, 0.70, r).mul(smoothstep(0.38, 0.5, dot(normalWorld, WELT.mond).mul(0.5).add(0.5))).mul(step(abs(art.sub(1)), 0.5).oneMinus()).mul(varying(attribute('ton', 'vec4')).g.mul(1.7).min(1));
-      c.assign(mix(c, color(PALETTE.mond), rand.mul(0.55)));
       aus.assign(dunst(c, positionWorld)); };
     return m;
   }

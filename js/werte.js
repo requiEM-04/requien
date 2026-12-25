@@ -17,7 +17,7 @@ export const STANDARD = {
   hakenSchub: 9,         // m/s²: Schaukeln mit der Eingabe am Seil
   hakenAbsprung: 7,      // m/s nach oben beim Loslassen mit Leertaste
   hakenPendel: 4,        // m/s² Schwunghilfe in der unteren Hälfte des Pendels (in Flugrichtung)
-  hakenLoesSchub: 2.5,   // m/s in Flugrichtung beim Loslassen (dazu kurz weniger Schwerkraft)
+  hakenLoesSchub: 1.2,   // m/s in Flugrichtung beim Loslassen (dazu kurz weniger Schwerkraft)
   wandDauer: 1.4,        // s: so lange trägt eine Lauf-Wand (0 = Wandlauf aus)
   wandMin: 7,            // m/s entlang der Wand, damit der Wandlauf beginnt
   wandSchwerkraft: 5,    // m/s² an der Wand (statt der vollen Schwerkraft)
@@ -39,10 +39,11 @@ export const STANDARD = {
   maxfall: 40,           // m/s
   kojote: 0.14,          // s: Springen geht kurz nach dem Verlassen einer Kante noch
   puffer: 0.14,          // s: zu früh gedrückt zählt noch
-  kamAbstand: 5.2,       // v0.5: weiter weg, die Figur wirkt kleiner und man sieht mehr vom Weg (Wunsch 15.12.)
-  kamHoehe: 1.75,
-  kamSchulter: 0.5,
-  sichtfeld: 64,
+  kamAbstand: 6.6,       // r0.2: engeres Bild und mehr Abstand, dadurch wirken Bäume und Requien groß (kampf.js zoomt dazu)
+  kamHoehe: 1.95,
+  kamSchulter: 0.55,
+  sichtfeld: 60,         // senkrecht; waagrecht nie mehr als kamBreit (breite Handys zeigten sonst über 105° und alles wurde klein)
+  kamBreit: 90,
   maus: 1.0,
   mausYUmkehren: false,
   breite: 1.0,           // Figurenbreite (die schlanke Statur aus Blender ist jetzt da)
@@ -50,9 +51,9 @@ export const STANDARD = {
 
 const SCHLUESSEL = 'requien.werte';
 // Stand der Standardwerte: ändern sie sich (neuer Sprung), gelten gespeicherte Bewegungswerte nicht mehr, Kamera und Maus bleiben
-const STAND = 12;
-// v0.5: Kamera-Abstand neu (Figur kleiner im Bild), darum bleiben diesmal nur Sichtfeld und Maus
-const BLEIBEN = ['sichtfeld', 'maus', 'mausYUmkehren'];
+const STAND = 13;
+// r0.2: Kamera ganz neu, darum bleibt nur die Maus
+const BLEIBEN = ['maus', 'mausYUmkehren'];
 export const W = { ...STANDARD };
 try {
   const alt = JSON.parse(localStorage.getItem(SCHLUESSEL) || '{}');

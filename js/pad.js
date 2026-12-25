@@ -123,7 +123,7 @@ export class PadSpiel {
       if (this.sperre.has(i)) continue;
       const a = this.aktion[i];
       if (a) { (this.halt[a] ||= new Set()).add(i); this.d.druck(a, S); }
-      else if (i === K.R3) this.mitte = 0.35;
+      else if (i === K.R3) { if (this.aktion === AKTION_KAMPF) this.e.gedrueckt.add('KeyR'); else this.mitte = 0.35; }
       else if (i === K.HOCH) this.e.rad = -1; else if (i === K.RUNTER) this.e.rad = 1;
     }
     // Laufen: stufenlos, voller Ausschlag = Renntempo
@@ -144,6 +144,7 @@ export class PadSpiel {
     }
     const schaut = this.schauRuhe < 0.5 || this.mitte > 0;
     kam.nachfuehren(dt, S, { an: TOUCH.folgt && !schaut && !this.gelenkt, kraft: 0.75 });
+    kam.mitlenken(dt, S, this.e.achse.x, TOUCH.folgt && !schaut && !this.gelenkt);
     // Wer länger nicht schaut und am Boden rennt, bekommt den Blick langsam wieder auf Höhe des Wegs
     if (TOUCH.folgt && this.schauRuhe > 1.2 && S.amBoden && Math.hypot(S.v.x, S.v.z) > 5) kam.drehen(0, (-0.18 - kam.nick) * Math.min(1, dt * 1.1));
   }

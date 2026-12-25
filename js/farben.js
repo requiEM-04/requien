@@ -1,51 +1,56 @@
-// Zentrales Farb-Blatt (Wald bei Nacht). Effekte und Oberfläche nehmen Farben nur
-// von hier, nie feste Werte im Effekt-Code. Stufen je Rolle: [Licht, Mitte, Schatten] (Toon mit 3 harten Stufen).
-// Leitfarben fest vergeben: Signalorange = Seile, Gas, Bewegung, Hellgrün (schwach) = nur Schwachstellen, Weiß/Eisblau = Wind und Tempo, Ultramarin = Figur.
+// Zentrales Farb-Blatt (Wald im Morgendunst). Effekte und Oberfläche nehmen Farben nur von hier, nie feste Werte im Effekt-Code.
+// Stufen je Rolle: [Licht, Mitte, Schatten], dazwischen läuft das Licht weich (stoffe.js). Alles erdig und verwittert, satte Farbe
+// gibt es nur, wo sie etwas bedeutet: Glut-Orange = Seile, Gas, Bewegung. Hellgrün (schwach) = nur Schwachstellen.
 export const PALETTE = {
-  stein: ['#A39DBD', '#6E6A8E', '#2A2848'],
-  dach: ['#C2674A', '#7E3B3A', '#2E1E36'],
-  metall: ['#3FA89A', '#1F6E70', '#12304A'],
-  himmel: ['#070B22', '#18224F', '#4A3F86'],      // oben → Horizont
-  tiefe: ['#4A4F86', '#262A5C', '#0E0F2A'],       // Wolkenmeer, Dunst nach unten
-  wolke: ['#6F74A8', '#474C80', '#2A2D5A'],
-  // Figur: Ultramarin in drei Abwandlungen, dunkle Hose und Stiefel, heller Saum, Schal in Signalorange (zeigt die Bewegung)
-  figur: ['#6C82FF', '#3247C8', '#161C58'],
-  figur2: ['#3C4CB4', '#232F86', '#10153F'],
-  figur3: ['#8EA0FF', '#4B60DC', '#202A78'],
-  figurhell: ['#CFD6FF', '#8E98DC', '#3E4484'],
-  hose: ['#4C4F92', '#2C2E68', '#14163E'],
-  stiefel: ['#3F3C6E', '#25234C', '#110F2C'],
-  riemen: ['#57497A', '#332A54', '#171232'],
-  hell: ['#F4EFE6', '#B7B2D2', '#5C588C'],
-  tuch: ['#FFA352', '#FF7A1A', '#B3401A'],
-  haut: ['#DFA283', '#A9655E', '#553052'],
-  haar: ['#5D5688', '#352F5A', '#181433'],
-  auge: ['#FFFFFF', '#D5D6F2', '#8085B8'],
-  pupille: ['#2A2450', '#1C1838', '#120F28'],
-  orange: ['#FFA352', '#FF7A1A', '#B3401A'],
-  gold: ['#FFF6D6', '#FFC83A', '#B07A1E'],
-  fensterAn: ['#FFE3B0', '#F2C88A'], fensterAus: '#1B1A36',
-  // Abwandlungen aus denselben Tönen (v0.10), damit nicht jedes Haus gleich aussieht: kühler Schieferstein, warmer Ziegelstein,
-  // Schieferdach, Eisen (Kräne, Rohre, Geländer), Holz, Bewuchs und Glut (Laternenlicht)
-  stein2: ['#8E9DC2', '#55628C', '#1E2847'],
-  stein3: ['#B08E9C', '#6F5068', '#2C1F3C'],
-  schiefer: ['#7A88BC', '#414B7E', '#191F44'],
-  eisen: ['#737CA6', '#3A4069', '#151833'],
-  holz: ['#9C7A72', '#5D4552', '#241B35'],
-  gruen: ['#5FA590', '#2B625F', '#112E3B'],
-  // Wald der Riesen: Rinde, Laub im Mondlicht, Schwachstelle am Riesen (diese Farbe nur dort)
-  rinde: ['#B3A5AE', '#6E5E78', '#37305A'],
-  laub: ['#4F8A86', '#24504F', '#0D2230'],
-  maske: ['#F6EEE2', '#BDB0C6', '#665C8E'],
-  schwach: ['#B6FF9E', '#4FAE6A', '#0C1A22'],
-  lampe: ['#FFE6B4', '#F5B062', '#8A4A3C'],
-  mond: '#E6ECFF', mondlicht: '#B8C8FF', fuell: '#3A4A8A', stern: '#DCE4FF',
+  // Himmel und Dunst: blasse Sonne hinter Wolken
+  himmel: ['#8C938F', '#ADAC9D', '#CFC4AB'],      // oben, Mitte, Horizont
+  tiefe: ['#A8A08A', '#7F7A68', '#4F4B40'],       // Bodennebel: hell zur Sonne, Mitte, dunkel
+  wolke: ['#D6CDB8', '#A9A698', '#83857F'],
+  sonnlicht: '#FFE7BC', sonne: '#FFF4DC',
+  // Bauten
+  stein: ['#A79F8E', '#746D5F', '#3A362F'],
+  stein2: ['#9A988E', '#696861', '#35342F'],
+  stein3: ['#B5A78D', '#83765F', '#443B2E'],
+  holz: ['#A08A6C', '#695642', '#30281F'],
+  schindel: ['#8D8069', '#574D3F', '#28231D'],
+  eisen: ['#8F8D86', '#54534F', '#282726'],
+  metall: ['#9A8C74', '#615645', '#2C2721'],
+  seil: ['#A89470', '#6E5E45', '#362D21'],
+  banner: ['#96543F', '#6C3729', '#331A14'],
+  hell: ['#DDD2BC', '#A59A85', '#554D40'],
+  staub: ['#B7A88C', '#8C7F68', '#5C5344'],
+  // Wald
+  rinde: ['#A08B6E', '#65543F', '#2C251D'],
+  laub: ['#828654', '#4C5236', '#22271C'],
+  moos: ['#7F8350', '#4B5031', '#23261A'],
+  pilz: ['#C2AE8B', '#8A7758', '#453A2B'],
+  // Figur
+  figur: ['#7C776B', '#48453F', '#1F1E1C'],
+  figur2: ['#5C574E', '#35322D', '#171614'],
+  figur3: ['#A3957B', '#6B604E', '#302A22'],
+  figurhell: ['#CDBFA4', '#8F836D', '#453E33'],
+  hose: ['#625B4F', '#3B372F', '#1A1815'],
+  stiefel: ['#6B5139', '#402F21', '#1B140F'],
+  riemen: ['#80603F', '#4F3A27', '#231A12'],
+  tuch: ['#B4573C', '#84392A', '#401A14'],
+  haut: ['#D2A184', '#97684F', '#4B3027'],
+  haar: ['#5A4A3B', '#332921', '#16120F'],
+  auge: ['#EFE9DD', '#C9C1B1', '#7E766A'],
+  pupille: ['#3A3129', '#241E19', '#120F0C'],
+  // Requien
+  maske: ['#DDD1B8', '#A3967D', '#4F4739'],
+  schwach: ['#C9FF8F', '#7FB04A', '#141B0F'],     // nur für Schwachstellen
+  // Zeichen
+  orange: ['#FFB45E', '#E07A2C', '#7F3A18'],
+  gold: ['#FFF0C8', '#E2B24E', '#8A6424'],
+  lampe: ['#FFDFA6', '#E9A557', '#7C4A2C'],
+  schnitt: ['#F4F1E8', '#D5DAD6'],                // Klingen und Wind
 };
 export const FARBEN = {
-  wind: { kern: '#FFFFFF', rand: '#BFF1FF' },                 // Wind-Streifen, Tempo-Strahlen
+  wind: { kern: '#FBF8F0', rand: PALETTE.schnitt[1] },          // Wind-Streifen, Klingen
   signal: { licht: PALETTE.orange[0], mitte: PALETTE.orange[1], schatten: PALETTE.orange[2] },
   gold: { kern: PALETTE.gold[0], mitte: PALETTE.gold[1], schatten: PALETTE.gold[2] },
-  ui: { grund: '#15132B', schrift: '#F4EFE6', akzent: PALETTE.orange[1] },
+  ui: { grund: '#191714', schrift: '#EFE7D8', akzent: PALETTE.orange[1] },
 };
 // '#rrggbb' + Deckkraft → 'rgba(r, g, b, a)' für Canvas-Striche
 export function rgba(hex, a) {

@@ -4,6 +4,7 @@
 import * as T from 'drei';
 import { W } from './werte.js?v=r0.1';
 import { STEIG_MAX, freieStrecke } from './physik.js?v=r0.1';
+import { lenken } from './lenken.js?v=r0.1';
 
 const klemm01 = x => Math.max(0, Math.min(1, x));
 const KANTE_TEMPO = 9, KANTE_TIEF = 5.5;   // Sprunghilfe: ab diesem Tempo (m/s), ab dieser Tiefe (m); niedrigere Dächer bleiben zum Herunterlaufen
@@ -232,9 +233,12 @@ export class Steuerung {
       const dz = ziel.x * st.x + ziel.z * st.z; if (dz < 0) { ziel.x -= dz * st.x; ziel.z -= dz * st.z; }
       const dv0 = this.v.x * st.x + this.v.z * st.z; if (dv0 < 0) { this.v.x -= dv0 * st.x; this.v.z -= dv0 * st.z; }
     }
+    // Riesenkampf: im schnellen Flug lenkt die Eingabe die Richtung, das Tempo bleibt (zweiseil.js). Wer ganz zurückzieht, bremst
+    const flug = this.flugLenken && !this.amBoden && hat && vh > W.rennen + 0.5 && !this.luftDash;
+    if (flug) { const d = lenken(this.v, ziel.x, ziel.z, this.flugLenken, dt); this.v.multiplyScalar(Math.max(0, 1 - (d > 2 ? 0.9 : 0.03) * dt)); }
     const dv = ziel.sub(this.v);
     const schritt = a * dt;
-    if (!this.rutscht && !this.slide && !this.dash && !this.luftDash) { if (dv.length() <= schritt) this.v.add(dv); else this.v.addScaledVector(dv.normalize(), schritt); }
+    if (!flug && !this.rutscht && !this.slide && !this.dash && !this.luftDash) { if (dv.length() <= schritt) this.v.add(dv); else this.v.addScaledVector(dv.normalize(), schritt); }
 
 
     // Sprunghilfe: im Rennen kurz vor einer Kante, hinter der es tief hinuntergeht, von selbst abspringen

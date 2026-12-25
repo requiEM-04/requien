@@ -81,6 +81,22 @@ export class Verfolger {
     this.gier += this.folgRate * dt;
   }
 
+  // senkrechtes Sichtfeld in Ruhe: der eingestellte Wert, auf breiten Bildern so weit enger, dass waagrecht W.kamBreit Grad bleiben
+  get grundSicht() { return Math.min(W.sichtfeld, 2 * Math.atan(Math.tan(W.kamBreit * Math.PI / 360) / Math.max(0.4, this.k.aspect)) * 180 / Math.PI); }
+
+  // Mit Fingern und Controller dreht der linke Stick in der Luft auch den Blick: lenken heißt dann auch dorthin schauen
+  mitlenken(dt, S, x, an) {
+    const soll = an && !S.amBoden ? -Math.sign(x) * Math.max(0, Math.abs(x) - 0.15) / 0.85 * 1.5 : 0;
+    this.lenkRate = (this.lenkRate || 0) + (soll - (this.lenkRate || 0)) * Math.min(1, dt * 9); this.gier += this.lenkRate * dt;
+  }
+  // Einen Punkt im Bild halten (Requiem im Kampf, Ziel auf Knopfdruck): weich, je weiter weg vom Bild desto schneller. kraft 0 … 1
+  hinsehen(dt, fuss, p, kraft, { tempo = 3.4, hoch = true } = {}) {
+    const x = p.x - fuss.x, z = p.z - fuss.z, l = Math.hypot(x, z), w = Math.atan2(-x, -z) - this.gier, d = Math.atan2(Math.sin(w), Math.cos(w));
+    this.gier += Math.sign(d) * Math.min(Math.abs(d), Math.min(tempo, Math.abs(d) * 3.6) * dt * kraft);
+    if (hoch) { const nick = Math.max(-0.7, Math.min(0.75, Math.atan2(p.y - fuss.y - 1.6, Math.max(9, l)) * 0.82 - 0.06)); this.nick += (nick - this.nick) * Math.min(1, dt * 2.6 * kraft); }
+    return Math.abs(d);
+  }
+
   // Blickrichtung (normiert) und Rechts-Vektor auf dem Boden
   vorne(z) { return z.set(-Math.sin(this.gier), 0, -Math.cos(this.gier)); }
 
@@ -103,7 +119,7 @@ export class Verfolger {
     const hoch = this.hoch = Math.max(0, Math.min(1, ((this.tempo || 0) - W.rennen) / Math.max(1, W.hoechsttempo - W.rennen)));
     // Am Seil (M1): Sichtfeld 4° weiter; seilSeite (-1 … 1, Anker links/rechts vom Blick) setzt start.js je Bild
     this.seilIst = (this.seilIst || 0) + ((this.seilSeite != null ? 1 : 0) - (this.seilIst || 0)) * Math.min(1, dt * 5);
-    const tw = (5 * sprint + 8 * Math.sqrt(hoch) + (this.inLuft && this.tempo > 2 ? 2 : 0) + 4 * this.seilIst) * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
+    const tw = (2 * sprint + 5 * Math.sqrt(hoch) + (this.inLuft && this.tempo > 2 ? 1 : 0) + 2 * this.seilIst) * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
     this.tempoSicht = (this.tempoSicht || 0) + (tw - (this.tempoSicht || 0)) * Math.min(1, dt * 3);
     // Stöße (Luft-Dash, harte Landung): Sichtfeld kurz weiter, Kamera sackt kurz ab und federt zurück; folgen dem Wackel-Regler
     const ruhe = Math.min(1, RUHE.wackelF);
@@ -112,8 +128,8 @@ export class Verfolger {
     this.delleT = (this.delleT ?? 9) + dt;
     const gl = x => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
     this.delle = -(this.delleA || 0) * (this.delleT < 0.08 ? gl(this.delleT / 0.08) : 1 - gl((this.delleT - 0.08) / 0.35));
-    // zusammen höchstens +15° über dem eingestellten Sichtfeld (Stil-Blatt 5)
-    const fov = Math.min(W.sichtfeld + 15, W.sichtfeld - 12 * this.zielIst + this.tempoSicht + this.stossSicht * ruhe * (1 - this.zielIst));
+    // zusammen höchstens +10° über dem eingestellten Sichtfeld; waagrecht begrenzt, damit ein breites Handy nicht alles klein zeigt
+    const grund = this.grundSicht + 8 * this.egoIst, fov = Math.min(grund + 10, grund - 12 * this.zielIst + this.tempoSicht + this.stossSicht * 0.7 * ruhe * (1 - this.zielIst));
     if (Math.abs(this.k.fov - fov) > 0.01) { this.k.fov = fov; this.k.updateProjectionMatrix(); }
     // Drehpunkt über dem Kopf: in der Höhe weich (Stufen und Sprünge wackeln nicht), seitlich mit leichtem Nachziehen
     const ziel = this._ziel.set(fuss.x, fuss.y + W.kamHoehe, fuss.z);

@@ -13,7 +13,14 @@ export const EIGENES_FENSTER = navigator.standalone === true || matchMedia('(dis
 const lies = k => { try { return localStorage.getItem('requien.' + k); } catch (e) { return null; } };
 const merke = (k, w) => { try { localStorage.setItem('requien.' + k, w); } catch (e) { /* ohne Speicher */ } };
 
-export const TOUCH = { an: grob, folgt: lies('kamerafolgt') !== 'aus' };
+export const TOUCH = { an: grob, folgt: lies('kamerafolgt') !== 'aus', zweiKnoepfe: lies('seilknoepfe') === 'zwei' };
+// Kamera im Kampf (gilt für alle Geräte): fest = sie hält das Requiem von selbst im Bild. Ohne eigene Wahl mit Fingern und Controller an,
+// mit der Maus aus. ich = Sicht aus den Augen der Figur
+const fest = lies('blickfest');
+export const SICHT = { wahl: fest === 'an' || fest === 'aus' ? fest : null, get fest() { return this.wahl ? this.wahl === 'an' : art() !== 'maus'; }, ich: lies('sicht') === 'ich' };
+export function festSetzen(an) { SICHT.wahl = an ? 'an' : 'aus'; merke('blickfest', SICHT.wahl); }
+export function sichtSetzen(ich) { SICHT.ich = ich; merke('sicht', ich ? 'ich' : 'schulter'); }
+export function knoepfeSetzen(zwei) { TOUCH.zweiKnoepfe = zwei; merke('seilknoepfe', zwei ? 'zwei' : 'einer'); document.body.classList.toggle('zwei-seile', zwei); }
 // Sprunghilfe: wer im Rennen über eine Kante ins Tiefe läuft, springt von selbst ab. Ohne eigene Wahl mit Fingern an, sonst aus
 const kante = lies('kantensprung');
 export const HILFE = { wahl: kante === 'an' || kante === 'aus' ? kante : null, get kante() { return this.wahl ? this.wahl === 'an' : art() === 'touch'; } };
@@ -33,7 +40,7 @@ export function geraetSetzen({ pad = PAD.an, touch = TOUCH.an }) {
   PAD.an = pad; TOUCH.an = touch; zeigen(); for (const f of hoerer) f(art());
 }
 const zeigen = () => { document.body.classList.toggle('touch', TOUCH.an); document.body.classList.toggle('pad', PAD.an); };
-zeigen();
+zeigen(); document.body.classList.toggle('zwei-seile', TOUCH.zweiKnoepfe);
 document.body.classList.toggle('ios-browser', IOS && !EIGENES_FENSTER);
 
 // Im Menü zählt jede Berührung und jeder Klick. Mitten im Spiel nimmt ein Finger auf dem Laptop-Bildschirm nicht die Maus weg,
