@@ -1,9 +1,9 @@
 // Vögel („Weck die Stadt“): der goldene Lotse, der zum nächsten Splitter vorausfliegt, und Taubenschwärme, die auf den Dächern
 // sitzen und auffliegen, wenn man vorbeirennt. Alle Vögel einer Art sind ein Zeichenaufruf, die Flügel schlagen im Vertex-Schritt.
 import * as T from 'drei';
-import { FARBEN, PALETTE } from './farben.js?v=v0.16';
-import { WELT, dunst } from './stoffe.js?v=v0.16';
-import { R } from './physik.js?v=v0.16';
+import { FARBEN, PALETTE } from './farben.js?v=v0.17';
+import { WELT, dunst } from './stoffe.js?v=v0.17';
+import { R } from './physik.js?v=v0.17';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), zuf = (a, b) => a + Math.random() * (b - a);
 

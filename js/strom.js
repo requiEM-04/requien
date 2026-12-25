@@ -3,8 +3,8 @@
 // Stücke mit luft = 1 tragen frei durch die Luft (durch das Auge des Windrads). Kein eigener Knopf, gleich gut mit Daumen und Tasten.
 // Die Bewegung steckt in steuerung.js (stromSchritt), hier Form, Abfrage und Bild in Weiß und Eisblau (Stil-Blatt: Wind).
 import * as T from 'drei';
-import { FARBEN } from './farben.js?v=v0.16';
-import { WELT } from './stoffe.js?v=v0.16';
+import { FARBEN } from './farben.js?v=v0.17';
+import { WELT } from './stoffe.js?v=v0.17';
 
 const { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, color, cross, exp, float, fract, length, max, mix, normalize, positionGeometry, sin, smoothstep, step, varying, vec3, vec4 } = T.TSL;
 

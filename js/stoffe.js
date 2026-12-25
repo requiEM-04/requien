@@ -7,8 +7,8 @@
 // - Laternen: die nächsten acht werfen warmes Licht in harten Ringen.
 // - Dunst: nach unten tief blauviolett (Höhe = Klarheit), in die Ferne die Himmelsfarbe der Blickrichtung.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.16';
-import { rauschKarte } from './rauschbild.js?v=v0.16';
+import { PALETTE } from './farben.js?v=v0.17';
+import { rauschKarte } from './rauschbild.js?v=v0.17';
 
 const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
 

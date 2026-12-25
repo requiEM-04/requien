@@ -1,8 +1,8 @@
 // Leben in der Luft (v0.10): Rauch aus den Schornsteinen in harten Tonstufen und Himmelslaternen, die weit draußen aufsteigen.
 // Beides je ein Zeichenaufruf, bewegt wird im Vertex-Schritt nach WELT.zeit.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.16';
-import { WELT, dunst } from './stoffe.js?v=v0.16';
+import { PALETTE } from './farben.js?v=v0.17';
+import { WELT, dunst } from './stoffe.js?v=v0.17';
 
 const { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, color, cos, exp, float, fract, length, mix, positionGeometry, sin, smoothstep, step, uniform, varying, vec2, vec3, vec4 } = T.TSL;
 

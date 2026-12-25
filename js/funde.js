@@ -2,7 +2,7 @@
 // - „Weck die Stadt“: jeder Splitter lässt mehr Fenster leuchten (stadtlicht.js).
 // - Hälfte der Splitter eines Viertels: sein Wahrzeichen erwacht (Glocke, Leuchtfeuer, Windrad). Alle drei wach: Finale.
 // - Alle Splitter eines Bezirks: Meldung. Sternbild „Der Anker“: goldener Schal. „Die Schwalbe“: goldene Luftfahnen.
-import { STADTLICHT } from './stadtlicht.js?v=v0.16';
+import { STADTLICHT } from './stadtlicht.js?v=v0.17';
 
 export class Funde {
   constructor({ sammeln, geheim, bezirke, anzeige, goldenerSchal, goldeneFahnen, finale = null, beiErwachen = null }) {

@@ -1,7 +1,7 @@
 // Töne: Aus-Schalter und stufenlose Lautstärke für alle Effekt-Töne (Ausgang in js/klang.js). Gemerkt in vaultline.toene (an/aus) und vaultline.lautstaerke
 // (0 … 1), gilt in Pause und Hauptmenü. Kräftige Kette (klang.js stark): Rückmeldung 09.12. „viel zu leise“.
-import { klangEinstellen } from './klang.js?v=v0.16';
-import { musikEinstellen } from './musik.js?v=v0.16';
+import { klangEinstellen } from './klang.js?v=v0.17';
+import { musikEinstellen } from './musik.js?v=v0.17';
 
 const AN = 'vaultline.toene', LAUT = 'vaultline.lautstaerke';
 // alte Stufen (bis n0.42) als Startwert des Reglers

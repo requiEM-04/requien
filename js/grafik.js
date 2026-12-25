@@ -1,7 +1,7 @@
 // Renderer mit WebGPU, Rückfall auf WebGL 2 (automatisch durch three.js). ?webgl in der Adresse erzwingt WebGL 2.
 // Grafikstufen: leicht, mittel, hoch. Ohne eigene Wahl startet "mittel" und geht bei zu wenig Bildern auf "leicht".
 import * as T from 'drei';
-import { HANDY } from './geraet.js?v=v0.16';
+import { HANDY } from './geraet.js?v=v0.17';
 
 // Handy: der Bildschirm hat zwei bis drei Bildpunkte je CSS-Pixel. Dort begrenzt mp (Millionen Bildpunkte) die Auflösung, sonst wäre
 // das Bild entweder verwaschen oder viel zu groß. Die Schattenkarte bleibt klein (Safari beendet Seiten mit zu viel Speicher).

@@ -4,9 +4,9 @@
 // - Sprungtuch: gespanntes Segeltuch mit orangem Saum. Jede Landung federt hoch, mit gehaltenem Sprung höher.
 // Die Bewegung steckt in steuerung.js (windSchritt, tuchFedern), hier Form, Abfrage und Bild.
 import * as T from 'drei';
-import { FARBEN, PALETTE } from './farben.js?v=v0.16';
-import { WELT, dunst, toon, glut } from './stoffe.js?v=v0.16';
-import { festerQuader } from './physik.js?v=v0.16';
+import { FARBEN, PALETTE } from './farben.js?v=v0.17';
+import { WELT, dunst, toon, glut } from './stoffe.js?v=v0.17';
+import { festerQuader } from './physik.js?v=v0.17';
 
 const { Fn, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, color, cos, exp, float, fract, length, mix, normalize, positionGeometry, positionWorld, sin, smoothstep, step, uniform, varying, vec3, vec4 } = T.TSL;
 
@@ -31,7 +31,7 @@ export function windeBauen(gruppe, winde) {
   const breit = float(0.03).max(l.mul(0.0011)).mul(sin(v.mul(3.1416)).add(0.05));
   const stoff = new T.NodeMaterial(); stoff.lights = false; stoff.fog = false; stoff.transparent = true; stoff.depthWrite = false; stoff.side = T.DoubleSide;
   stoff.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(p.add(quer.mul(positionGeometry.x).mul(breit)), 1)));
-  const an = varying(smoothstep(0, 0.1, alter).mul(smoothstep(1, 0.72, alter)).mul(exp(l.div(-190)))), h = varying(v);
+  const an = varying(smoothstep(0, 0.1, alter).mul(smoothstep(1, 0.72, alter)).mul(exp(l.div(-190))).mul(smoothstep(1.5, 5, l))), h = varying(v);
   stoff.colorNode = Fn(() => vec4(mix(color(FARBEN.wind.rand), color(FARBEN.wind.kern), step(0.55, h)), an.mul(0.62)))();
   const netz = new T.Mesh(g, stoff); netz.frustumCulled = false; netz.renderOrder = 3; gruppe.add(netz);
   return netz;

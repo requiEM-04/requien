@@ -5,23 +5,23 @@
 // Bild (bauwerke.js) und feste Formen (hier: fest()) sind getrennt: Gesimse, Rahmen und Dachränder sind nur Bild.
 // Gibt dieselbe Form zurück wie das Testgelände, dazu die Sammel-Punkte und die Höhe, unter der man zurückgesetzt wird.
 import * as T from 'drei';
-import { ankerFeld } from './strecke.js?v=v0.16';
-import { PALETTE } from './farben.js?v=v0.16';
-import { MOND, WELT, toon } from './stoffe.js?v=v0.16';
-import { vieleck, Feinheiten } from './baukasten.js?v=v0.16';
-import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.16';
-import { hafenBauen, HAFEN } from './windhafen.js?v=v0.16';
-import { klammBauen, KLAMM } from './klamm.js?v=v0.16';
-import { windeBauen } from './wind.js?v=v0.16';
-import { stroemeBauen } from './strom.js?v=v0.16';
-import { HANDY } from './geraet.js?v=v0.16';
-import { Bauwerke } from './bauwerke.js?v=v0.16';
-import { Lichter } from './lichter.js?v=v0.16';
-import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.16';
-import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.16';
-import { glockeBauen } from './glocke.js?v=v0.16';
-import { STADTLICHT } from './stadtlicht.js?v=v0.16';
-import { uhrBauen } from './uhr.js?v=v0.16';
+import { ankerFeld } from './strecke.js?v=v0.17';
+import { PALETTE } from './farben.js?v=v0.17';
+import { MOND, WELT, toon } from './stoffe.js?v=v0.17';
+import { vieleck, Feinheiten } from './baukasten.js?v=v0.17';
+import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.17';
+import { hafenBauen, HAFEN } from './windhafen.js?v=v0.17';
+import { klammBauen, KLAMM } from './klamm.js?v=v0.17';
+import { windeBauen } from './wind.js?v=v0.17';
+import { stroemeBauen } from './strom.js?v=v0.17';
+import { HANDY } from './geraet.js?v=v0.17';
+import { Bauwerke } from './bauwerke.js?v=v0.17';
+import { Lichter } from './lichter.js?v=v0.17';
+import { himmelBauen, wolkenmeerBauen } from './himmel.js?v=v0.17';
+import { rauchBauen, himmelsLaternen } from './dampf.js?v=v0.17';
+import { glockeBauen } from './glocke.js?v=v0.17';
+import { STADTLICHT } from './stadtlicht.js?v=v0.17';
+import { uhrBauen } from './uhr.js?v=v0.17';
 
 export const START = new T.Vector3(0, 30.05, 6);
 export const START_BLICK = 0;   // Blick nach -z, zum Glockenturm

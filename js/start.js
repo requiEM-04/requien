@@ -2,41 +2,41 @@
 // im Takt der Anzeige. Bewegungskern aus Ashveil (ohne Kampf): Laufen, Rennen, Sprung, Doppelsprung, Kante, Slide, Luft-Dash.
 // Im Hintergrund-Tab hält der Browser die Schleife an; ein langer Aussetzer wird auf 0,1 s begrenzt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=v0.16';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.16';
-import { physikStart, Kapsel } from './physik.js?v=v0.16';
-import * as TESTGELAENDE from './testgelaende.js?v=v0.16';
-import * as HOCHHAUS from './hochhaeuser.js?v=v0.16';
-import * as VIERTEL from './viertel.js?v=v0.16';
-import { toon } from './stoffe.js?v=v0.16';
-import { Sammeln } from './sammeln.js?v=v0.16';
-import { Geheimnisse } from './geheimnisse.js?v=v0.16';
-import { Funde } from './funde.js?v=v0.16';
-import { Lotse, Schwaerme } from './voegel.js?v=v0.16';
-import { tuchStoss } from './wind.js?v=v0.16';
-import { Effekte } from './effekte.js?v=v0.16';
-import { Eingabe } from './eingabe.js?v=v0.16';
-import { Verfolger } from './kamera.js?v=v0.16';
-import { Figur } from './figur.js?v=v0.16';
-import { Steuerung } from './steuerung.js?v=v0.16';
-import { Pruefstand } from './pruefstand.js?v=v0.16';
-import { Regler } from './regler.js?v=v0.16';
-import { W } from './werte.js?v=v0.16';
-import { Haken } from './haken.js?v=v0.16';
-import { GRIFF } from './steuerung.js?v=v0.16';
-import { Bewegungston } from './bewegungston.js?v=v0.16';
-import { Parkour } from './parkour.js?v=v0.16';
-import { einstellungenBauen } from './einstellungen.js?v=v0.16';
-import { Anzeige } from './anzeige.js?v=v0.16';
-import { RUHE } from './ruhe.js?v=v0.16';
-import { musikStart, musikSchwung } from './musik.js?v=v0.16';
-import { Bildtakt } from './bildtakt.js?v=v0.16';
-import { HANDY, art, beiWechsel } from './geraet.js?v=v0.16';
-import { Touch } from './touch.js?v=v0.16';
-import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=v0.16';
-import { padPause } from './padmenue.js?v=v0.16';
-import { wachHalten } from './wach.js?v=v0.16';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.16';
+import { Nachbild } from './nachbild.js?v=v0.17';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=v0.17';
+import { physikStart, Kapsel } from './physik.js?v=v0.17';
+import * as TESTGELAENDE from './testgelaende.js?v=v0.17';
+import * as HOCHHAUS from './hochhaeuser.js?v=v0.17';
+import * as VIERTEL from './viertel.js?v=v0.17';
+import { toon } from './stoffe.js?v=v0.17';
+import { Sammeln } from './sammeln.js?v=v0.17';
+import { Geheimnisse } from './geheimnisse.js?v=v0.17';
+import { Funde } from './funde.js?v=v0.17';
+import { Lotse, Schwaerme } from './voegel.js?v=v0.17';
+import { tuchStoss } from './wind.js?v=v0.17';
+import { Effekte } from './effekte.js?v=v0.17';
+import { Eingabe } from './eingabe.js?v=v0.17';
+import { Verfolger } from './kamera.js?v=v0.17';
+import { Figur } from './figur.js?v=v0.17';
+import { Steuerung } from './steuerung.js?v=v0.17';
+import { Pruefstand } from './pruefstand.js?v=v0.17';
+import { Regler } from './regler.js?v=v0.17';
+import { W } from './werte.js?v=v0.17';
+import { Haken } from './haken.js?v=v0.17';
+import { GRIFF } from './steuerung.js?v=v0.17';
+import { Bewegungston } from './bewegungston.js?v=v0.17';
+import { Parkour } from './parkour.js?v=v0.17';
+import { einstellungenBauen } from './einstellungen.js?v=v0.17';
+import { Anzeige } from './anzeige.js?v=v0.17';
+import { RUHE } from './ruhe.js?v=v0.17';
+import { musikStart, musikSchwung } from './musik.js?v=v0.17';
+import { Bildtakt } from './bildtakt.js?v=v0.17';
+import { HANDY, HILFE, art, beiWechsel } from './geraet.js?v=v0.17';
+import { Touch } from './touch.js?v=v0.17';
+import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=v0.17';
+import { padPause } from './padmenue.js?v=v0.17';
+import { wachHalten } from './wach.js?v=v0.17';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.17';
 
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
@@ -241,6 +241,7 @@ async function start() {
       // Loslassen mit Schwung: Ring bleibt am Absprungpunkt zurück, Sichtfeld kurz weiter; im guten Moment kräftiger und orange
       if (v3 > 10) { fx.loslassen(steuerung.fuss, { x: v.x, y: steuerung.vy, z: v.z }, steuerung.perfekt); kam.stoss({ sicht: steuerung.perfekt ? 6 : 3.5 }); held.ruck = 0.18; }
     }
+    steuerung.kantenHilfe = HILFE.kante;
     tempo = steuerung.bild(dt, eingabe.gefangen ? eingabe : LEER, kam, plattformen);
     if (steuerung.strom) kam.gier -= steuerung.stromDrehung;   // im Windstrom dreht die Kamera mit der Bahn
     welt.timestep = dt;
@@ -248,7 +249,7 @@ async function start() {
     steuerung.nachher();
     if (steuerung.amBoden && !steuerung.traeger && !steuerung.slide) {
       sicher.t += dt;
-      if (sicher.t > 0.35) { sicher.p.copy(steuerung.fuss); sicher.blick = steuerung.blick; }
+      if (sicher.t > 0.35 && kapsel.satt()) { sicher.t = 0.2; sicher.p.copy(steuerung.fuss); sicher.blick = steuerung.blick; }
     } else sicher.t = 0;
     // Sturz ins Wolkenmeer: Wolken schlagen hoch, das Bild taucht kurz ein, dann steht man wieder am sicheren Punkt
     if (steuerung.fuss.y < tiefe && !sturz) { sturz = { t: 0, da: false }; if (KARTE.TIEFE != null) { fx.wolkenbruch(steuerung.fuss, steuerung.v); bewTon.eintauchen(); } }

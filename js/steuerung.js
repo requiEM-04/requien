@@ -2,12 +2,13 @@
 // kurzer Sprung beim frühen Loslassen, stärkere Schwerkraft beim Fallen, Rennen (Umschalt) und Gehen (X), fahrende Plattformen.
 // Die Geschwindigkeit ist die Absicht des Spielers: Hänge, Stufen und Kanten bremsen sie nicht, nur Wände, die wirklich aufhalten.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.16';
-import { STEIG_MAX, freieStrecke } from './physik.js?v=v0.16';
-import { windBei } from './wind.js?v=v0.16';
-import { stromBei } from './strom.js?v=v0.16';
+import { W } from './werte.js?v=v0.17';
+import { STEIG_MAX, freieStrecke } from './physik.js?v=v0.17';
+import { windBei } from './wind.js?v=v0.17';
+import { stromBei } from './strom.js?v=v0.17';
 
 const klemm01 = x => Math.max(0, Math.min(1, x));
+const KANTE_TEMPO = 9, KANTE_TIEF = 5.5;   // Sprunghilfe: ab diesem Tempo (m/s), ab dieser Tiefe (m); niedrigere Dächer bleiben zum Herunterlaufen
 export const SCHALTER = { rennen: true, gehen: true };
 const v2Max = v => Math.hypot(v.x, v.z) + 0.01;
 const COS_STEIL = Math.cos(STEIG_MAX);   // Böden mit flacherer Normale sind zu steil zum Stehen
@@ -95,8 +96,9 @@ export class Steuerung {
     if (this.wand) return this.wandSchritt(dt, e, wunsch);
     if (!this.amBoden && this.gleitSuchen()) return this.gleitSchritt(dt, e);
     if (!this.amBoden && this.wandSuchen(wunsch)) return this.wandSchritt(dt, e, wunsch);
-    // Kante greifen: in der Luft gegen eine Wand gedrückt, die oben eine begehbare Kante hat
-    if (!this.amBoden && wunsch.lengthSq() > 0.25 && this.vy < 5 && this.kapsel.waende.length) {
+    // Kante greifen: in der Luft gegen eine Wand gedrückt, die oben eine begehbare Kante hat. Am Boden mit Anlauf (v0.17): über
+    // Kisten, Mauern und Absätze bis 2,1 m geht es ohne Halt hinüber, der Schwung bleibt
+    if ((!this.amBoden || (this.anprall > 0 && this.anprallV > 4.5 && !this.strom && !this.traeger)) && wunsch.lengthSq() > 0.25 && this.vy < 5 && this.kapsel.waende.length) {
       const wl = Math.hypot(wunsch.x, wunsch.z), wx = wunsch.x / wl, wz = wunsch.z / wl;
       if (this.kapsel.waende.some(n => n.x * wx + n.z * wz < -0.5)) {
         const k = this.kapsel.kante(wx, wz);
@@ -240,8 +242,19 @@ export class Steuerung {
 
     this.stromSchritt(dt, wr);
 
+    // Sprunghilfe: im Rennen kurz vor einer Kante, hinter der es tief hinuntergeht, von selbst abspringen
+    let vonSelbst = false; this.kanteNah = false;
+    if (this.amBoden && !this.strom && !this.traeger && !this.rutscht && !this.dash && hat) {
+      const v = Math.hypot(this.v.x, this.v.z), wl = Math.hypot(wr.x, wr.z) || 1;
+      if (v > 5 && (this.v.x * wr.x + this.v.z * wr.z) / (v * wl) > 0.7) {
+        const x = this.v.x / v, z = this.v.z / v, tief = w => this.kapsel.tiefeBei(x * w, z * w, KANTE_TIEF) >= KANTE_TIEF;
+        this.kanteNah = tief(1 + v * 0.45);   // für den Hinweis
+        if (this.kantenHilfe && v > KANTE_TEMPO && tief(0.3 + v * dt * 2) && !windBei(this.winde, this._f2.copy(this.fuss).add({ x: x * 1.5, y: 0, z: z * 1.5 }))) vonSelbst = true;
+      }
+    }
+
     // Springen
-    if (e.neu('Space')) this.puffer = W.puffer;
+    if (e.neu('Space') || vonSelbst) this.puffer = W.puffer;
     else this.puffer = Math.max(0, this.puffer - dt);
     this.kojote = this.amBoden ? W.kojote : Math.max(0, this.kojote - dt);
     if (this.amBoden) this.luftSprung = true;
@@ -255,7 +268,7 @@ export class Steuerung {
       }
       if (this.traeger && this.traeger.delta.y > 0 && dt > 0) this.vy += this.traeger.delta.y / dt;   // Aufzug gibt Schwung mit
       this.puffer = 0; this.kojote = 0;
-      this.steigt = true;
+      this.steigt = !vonSelbst || e.taste('Space');   // von selbst: voller Sprung, auch ohne gehaltene Taste
       this.kapsel.bodenfang(false);
       this.sprungStart = this.fuss.y; this.sprungHoechst = this.fuss.y;
       this.ereignis = 'sprung';
@@ -349,6 +362,8 @@ export class Steuerung {
     // Die tragende Plattform zählt beim Abgleich nicht (ihr Collider steht noch an der alten Stelle); minY hält die Füße oben
     const m = this.kapsel.bewegen(soll, traeger ? traeger.collider : null, minY, dt);
     this.amBoden = (this.kapsel.amBoden || !!traeger) && this.vy <= 0 && !this.rutscht;
+    // Wer ohne Eingabe steht, bleibt stehen: auf einer Kante glitte die runde Kapsel sonst langsam hinunter
+    if (this.amBoden && warBoden && !hat && !traeger && !schieber && !this.slide && !this.strom && Math.hypot(this.v.x, this.v.z) < 0.05 && Math.hypot(m.x, m.z) < 0.05) { this.kapsel.stehen(); m.x = m.y = m.z = 0; }
     this.rutschFest = this.rutscht && Math.hypot(m.x, m.y, m.z) < Math.hypot(soll.x, soll.y, soll.z) * 0.2 ? (this.rutschFest || 0) + dt : 0;
     if (this.rutschFest > 0.2) { this.rutschSperre = 0.6; this.rutschFest = 0; this.rutschZeit = 0; this.rutschNach = 0; this.rutschBild = false; }
     if (this.vy > 0 && m.y < soll.y * 0.5) this.vy = 0;       // Kopf gestoßen
