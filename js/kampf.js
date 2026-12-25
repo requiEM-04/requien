@@ -92,7 +92,7 @@ export class Kampf {
     if (this.phase === 'weg' && !this.regie) {
       if (!this.gesehenVorspann) { this.gesehenVorspann = true; this.vorspann(); }
       else if (this.E.gegner) { const d = Math.hypot(S.fuss.x - this.G.p.x, S.fuss.z - this.G.p.z); if (d < this.E.wach) this.auftritt(); }
-      else if (S.amBoden && S.fuss.y > 24 && Math.hypot(S.fuss.x, S.fuss.z - 70) < 11.4) this.weiter();
+      else if (S.fuss.y > (S.amBoden ? 24 : 21) && Math.hypot(S.fuss.x, S.fuss.z - 70) < (S.amBoden ? 11.4 : 14)) this.weiter();   // auch wer dicht vorbeifliegt, ist da
     }
     if (this.phase === 'frei' && (this.freiT -= dt) <= 0) this.weiter();
     if (this.griffT) this.imGriff(dt, taste);
