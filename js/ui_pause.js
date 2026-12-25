@@ -3,7 +3,7 @@
 const pause = document.getElementById('pause');
 const knoepfe = [...pause.querySelectorAll('[data-reiter]')];
 const seiten = [...pause.querySelectorAll('[data-reiter-inhalt]')];
-import { ZEICHEN } from './touch.js?v=v0.14';
+import { ZEICHEN } from './touch.js?v=v0.16';
 for (const dt of pause.querySelectorAll('[data-zeichen]')) dt.innerHTML = dt.dataset.zeichen.split(',').map(z => `<i class="zeichen-knopf">${ZEICHEN[z]}</i>`).join('');
 document.getElementById('fehlerNeu').onclick = () => location.reload();
 const MERK = 'vaultline.pauseReiter';

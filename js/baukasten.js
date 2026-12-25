@@ -13,6 +13,14 @@ class Puffer {
   platz(n) { if (this.length + n > this.a.length) { const b = new this.Art(Math.max(this.a.length * 2, this.length + n)); b.set(this.a); this.a = b; } }
   fertig() { return this.a.slice(0, this.length); }
 }
+// Punkte (x, y, z …) auf 16 Bit bringen: Ecke des Netzes und ein gemeinsames Maß für alle Achsen (so bleiben Normalen richtig)
+function packen(p) {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], a = p.a, n = p.length / 3;
+  for (let i = 0; i < n * 3; i++) { const k = i % 3; if (a[i] < lo[k]) lo[k] = a[i]; if (a[i] > hi[k]) hi[k] = a[i]; }
+  const mass = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], 1e-3), feld = new Uint16Array(n * 4), f = 65535 / mass;
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) feld[i * 4 + k] = Math.round((a[i * 3 + k] - lo[k]) * f);
+  return { feld, ecke: lo, mass };
+}
 const byte = x => Math.max(0, Math.min(255, x * 255));
 
 export class Bau {
@@ -22,7 +30,7 @@ export class Bau {
   _ziel(stoff, x, z) {
     const f = this.fein ? this.feld * 0.6 : this.feld, k = (this.fein ? 'f' : '') + stoff.id + '|' + Math.floor(x / f) + '|' + Math.floor(z / f);
     let s = this.sammlung.get(k);
-    if (!s) this.sammlung.set(k, s = { stoff, fein: this.fein, pos: new Puffer(Float32Array), nor: new Puffer(Int8Array), ton: new Puffer(Uint8Array) });
+    if (!s) this.sammlung.set(k, s = { stoff, fein: this.fein, pos: new Puffer(Float32Array), nor: new Puffer(Int8Array), ton: new Puffer(Uint8Array), idx: new Puffer(Uint32Array) });
     return s;
   }
   // ebenes Vieleck (gegen den Uhrzeigersinn von außen gesehen), p = Liste von [x, y, z]
@@ -35,17 +43,16 @@ export class Bau {
     const l = Math.hypot(nx, ny, nz); if (l < 1e-7) return;
     nx /= l; ny /= l; nz /= l;
     const s = this._ziel(stoff, this.anker ? this.anker[0] : o[0], this.anker ? this.anker[1] : o[2]);
-    const n = (q.length - 2) * 3, P = s.pos, N = s.nor, C = s.ton, r = byte(ton[0]), g = byte(ton[1]), bl = byte(ton[2]), kk = byte(kante);
-    P.platz(n * 3); N.platz(n * 4); C.platz(n * 4);
-    for (let i = 1; i < q.length - 1; i++) {
-      for (const e of [o, q[i], q[i + 1]]) {
-        const pa = P.a, na = N.a, ca = C.a;
-        pa[P.length++] = e[0]; pa[P.length++] = e[1]; pa[P.length++] = e[2];
-        na[N.length++] = nx * 127; na[N.length++] = ny * 127; na[N.length++] = nz * 127; na[N.length++] = 0;
-        ca[C.length++] = r; ca[C.length++] = g; ca[C.length++] = bl; ca[C.length++] = kk;
-      }
-      this.zahl++;
+    // jede Ecke nur einmal, dazu eine Dreiecksliste: ein Viereck kostet vier Ecken statt sechs
+    const n = q.length, P = s.pos, N = s.nor, C = s.ton, I = s.idx, ab = P.length / 3, r = byte(ton[0]), g = byte(ton[1]), bl = byte(ton[2]), kk = byte(kante);
+    P.platz(n * 3); N.platz(n * 4); C.platz(n * 4); I.platz((n - 2) * 3);
+    const pa = P.a, na = N.a, ca = C.a, ia = I.a;
+    for (const e of q) {
+      pa[P.length++] = e[0]; pa[P.length++] = e[1]; pa[P.length++] = e[2];
+      na[N.length++] = nx * 127; na[N.length++] = ny * 127; na[N.length++] = nz * 127; na[N.length++] = 0;
+      ca[C.length++] = r; ca[C.length++] = g; ca[C.length++] = bl; ca[C.length++] = kk;
     }
+    for (let i = 1; i < n - 1; i++) { ia[I.length++] = ab; ia[I.length++] = ab + i; ia[I.length++] = ab + i + 1; this.zahl++; }
   }
   // Quader um die Mitte (0,0,0) der Matrix m, halbe Maße hx/hy/hz, Fase r; ohne = Liste weggelassener Seiten ('+y', '-y', …)
   quader(stoff, m, hx, hy, hz, { fase = 0.05, ton = NEUTRAL, ohne = '-y' } = {}) {
@@ -136,13 +143,18 @@ export class Bau {
     const netze = [];
     for (const [schluessel, s] of this.sammlung) {
       const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.BufferAttribute(s.pos.fertig(), 3));
+      // Lage in 16 Bit je Achse, gemessen an der Ecke des Netzes (Stufen unter 3 mm): zusammen ein Drittel weniger Speicher (iPhone)
+      const { feld, ecke, mass } = packen(s.pos);
+      g.setAttribute('position', new T.BufferAttribute(feld, 4, true));
+      g.setIndex(new T.BufferAttribute(s.pos.length / 3 > 65535 ? s.idx.fertig() : Uint16Array.from(s.idx.a.subarray(0, s.idx.length)), 1));
       g.setAttribute('normal', new T.BufferAttribute(s.nor.fertig(), 4, true));
       g.setAttribute('ton', new T.BufferAttribute(s.ton.fertig(), 4, true));
       this.sammlung.delete(schluessel);   // Arbeitspuffer gleich freigeben
       g.computeBoundingSphere();
       const m = new T.Mesh(g, s.stoff);
       m.castShadow = schatten(s.stoff); m.receiveShadow = true; m.matrixAutoUpdate = false;
+      m.position.set(...ecke); m.scale.setScalar(mass); m.updateMatrix();
+      m.userData.kugel = g.boundingSphere.clone().applyMatrix4(m.matrix);   // Lage in der Welt, für Feinheiten
       m.layers.enable(1);
       m.userData.fein = s.fein;
       gruppe.add(m); netze.push(m);
@@ -156,7 +168,7 @@ export class Feinheiten {
   constructor(netze) { this.netze = netze.filter(n => n.userData.fein); this.takt = 0; }
   bild(kamera, weit) {
     if (this.takt++ % 8) return;
-    for (const n of this.netze) { const k = n.geometry.boundingSphere; n.visible = k.center.distanceTo(kamera.position) - k.radius < weit; }
+    for (const n of this.netze) { const k = n.userData.kugel; n.visible = k.center.distanceTo(kamera.position) - k.radius < weit; }
   }
 }
 

@@ -7,9 +7,9 @@
 // Jede Gruppe ist ein Zeichenaufruf; gerechnet wird auf der CPU in festen Feldern (nichts wird im Spiel neu angelegt).
 // Farben nur aus farben.js: Wind weiß/eisblau, Bewegung orange, Sammeln gold, Staub in der Farbe der Karte.
 import * as T from 'drei';
-import { FARBEN, PALETTE } from './farben.js?v=v0.14';
-import { rauschKarte } from './rauschbild.js?v=v0.14';
-import { RUHE } from './ruhe.js?v=v0.14';
+import { FARBEN, PALETTE } from './farben.js?v=v0.16';
+import { rauschKarte } from './rauschbild.js?v=v0.16';
+import { RUHE } from './ruhe.js?v=v0.16';
 
 const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, float, length, max, mix, normalize, positionGeometry, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } = T.TSL;
 const farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
@@ -95,12 +95,12 @@ const BN = 14;
 class Baender {
   constructor(szene, namen) {
     const m = new T.NodeMaterial(); m.lights = false; m.fog = false; m.transparent = true; m.depthWrite = false; m.side = T.DoubleSide;
-    this.st = T.TSL.uniform(0);
+    this.st = T.TSL.uniform(0); this.rand = T.TSL.uniform(new T.Vector3(...F.eis));
     const u = T.TSL.uv();
     m.colorNode = Fn(() => {
       const v = abs(u.y.mul(2).sub(1)), n = texture(rauschKarte(), vec2(u.x.mul(0.35), u.y.mul(0.08))).r;
       const auf = step(v, float(1).sub(u.x).mul(0.9).add(0.1)).mul(step(u.x.mul(0.75), n.add(0.18)));
-      return vec4(mix(vec3(...F.eis), vec3(1), step(v, float(0.42).mul(float(1).sub(u.x)))), auf.mul(this.st).mul(float(1).sub(u.x.mul(0.6))));
+      return vec4(mix(this.rand, vec3(1), step(v, float(0.42).mul(float(1).sub(u.x)))), auf.mul(this.st).mul(float(1).sub(u.x.mul(0.6))));
     })();
     this.b = namen.map(name => {
       const g = new T.BufferGeometry(), pos = new Float32Array(BN * 6), uv = new Float32Array(BN * 4), idx = [];
@@ -142,6 +142,7 @@ export class Effekte {
     this.baender = new Baender(szene, ['WristL', 'WristR', 'FootL', 'FootR']);
     this.linienRest = 0; this.staubRest = 0; this.funkenRest = 0; this.st = 0; this.seilT = 0; this.fussAlt = { FootL: 1, FootR: 1 }; this._p = new T.Vector3();
   }
+  goldeneFahnen() { this.baender.rand.value.set(...F.gold).multiplyScalar(1.3); }   // Belohnung (funde.js)
   get zahl() { return this.T.reduce((n, t) => n + (t.an ? 1 : 0), 0); }
 
   // ---------- Bausteine ----------

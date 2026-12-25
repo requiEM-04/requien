@@ -2,9 +2,9 @@
 // Nur Bild; die festen Formen (Physik) legt die Karte an, damit Wege und Sprungweiten unabhängig vom Schmuck bleiben.
 // Vorsprünge an Wänden bleiben unter 0,3 m (Kapselradius), so streift die Figur nirgends sichtbar durch Mauerwerk.
 import * as T from 'drei';
-import { Bau, NEUTRAL, rechteck, vieleck } from './baukasten.js?v=v0.14';
-import { toon, glut, fensterStoff, ferneStoff } from './stoffe.js?v=v0.14';
-import { PALETTE } from './farben.js?v=v0.14';
+import { Bau, NEUTRAL, rechteck, vieleck } from './baukasten.js?v=v0.16';
+import { toon, glut, fensterStoff, ferneStoff } from './stoffe.js?v=v0.16';
+import { PALETTE } from './farben.js?v=v0.16';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const mal = (t, f) => t.map(v => v * f);

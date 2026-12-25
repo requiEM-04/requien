@@ -8,8 +8,8 @@
 // - Die Kamera dreht von selbst sanft in die Laufrichtung, solange man nicht wischt (Einstellung „Kamera folgt“).
 // Die Knöpfe drücken dieselben Tasten wie die Tastatur (druecker.js), der Stick geht als Achse hinein. Mehr weiß das Spiel nicht.
 // Kommt der erste Finger, während noch der Controller spielt, holt er nur die Knöpfe zurück und drückt keinen.
-import { TOUCH } from './geraet.js?v=v0.14';
-import { Druecker } from './druecker.js?v=v0.14';
+import { TOUCH } from './geraet.js?v=v0.16';
+import { Druecker } from './druecker.js?v=v0.16';
 
 const svg = d => `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}"/></svg>`;
 export const ZEICHEN = {

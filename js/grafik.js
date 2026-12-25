@@ -1,7 +1,7 @@
 // Renderer mit WebGPU, Rückfall auf WebGL 2 (automatisch durch three.js). ?webgl in der Adresse erzwingt WebGL 2.
 // Grafikstufen: leicht, mittel, hoch. Ohne eigene Wahl startet "mittel" und geht bei zu wenig Bildern auf "leicht".
 import * as T from 'drei';
-import { HANDY } from './geraet.js?v=v0.14';
+import { HANDY } from './geraet.js?v=v0.16';
 
 // Handy: der Bildschirm hat zwei bis drei Bildpunkte je CSS-Pixel. Dort begrenzt mp (Millionen Bildpunkte) die Auflösung, sonst wäre
 // das Bild entweder verwaschen oder viel zu groß. Die Schattenkarte bleibt klein (Safari beendet Seiten mit zu viel Speicher).
@@ -57,13 +57,14 @@ export class Grafik {
   }
 
   // Nacht (v0.10): das Mondlicht ist ein weißes Richtungslicht (die Farben stecken in den Stoffen, stoffe.js). Der Schatten der
-  // unbewegten Stadt wird einmal in eine große Karte gerechnet (feld = halbe Kantenlänge in m um mitte), danach kostet er je
+  // unbewegten Stadt wird einmal in eine große Karte gerechnet (feld = halbe Kantenlänge in m um mitte, auch als [Breite, Höhe]), danach kostet er je
   // Bild nichts mehr. Die Figur hat ihr eigenes kleines Schattenlicht (Schicht 2), das ihr folgt: scharf und billig.
   nachtLicht(richtung, { mitte = new T.Vector3(), feld = 140, zahlen = null, weit = 300 } = {}) {
     this.lampenUniform = zahlen; this.mondRichtung = richtung;
     const s = this.sonne, k = s.shadow.camera, w = STUFEN[this.stufe];
-    k.left = -feld; k.right = feld; k.top = feld; k.bottom = -feld; k.near = 1; k.far = weit * 2 + 20; k.layers.set(1); k.updateProjectionMatrix();
-    s.shadow.mapSize.set(this.weltSchatten(w), this.weltSchatten(w)); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.09;
+    const [fb, fh] = Array.isArray(feld) ? feld : [feld, feld]; this.feldForm = fb / fh;   // breiter als hoch: mehr Spalten, gleich feine Schatten
+    k.left = -fb; k.right = fb; k.top = fh; k.bottom = -fh; k.near = 1; k.far = weit * 2 + 20; k.layers.set(1); k.updateProjectionMatrix();
+    s.shadow.mapSize.set(Math.round(this.weltSchatten(w) * this.feldForm / 64) * 64, this.weltSchatten(w)); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.09;
     s.target.position.copy(mitte); s.position.copy(mitte).addScaledVector(richtung, weit);
     s.shadow.autoUpdate = false; s.shadow.needsUpdate = true;
     const f = this.figurLicht = new T.DirectionalLight('#ffffff', 1);
@@ -81,7 +82,7 @@ export class Grafik {
     // Nur die Größe setzen: der Schatten-Knoten passt sein Ziel beim nächsten Bild selbst an. Früher wurde das Ziel hier
     // weggeworfen (Weg aus dem alten Renderer): mit WebGPU zeigten die Materialien danach auf zerstörte Texturen, jedes Bild
     // scheiterte an der Prüfung und das Bild blieb stehen (Standbild nach Grafikwechsel, Rückmeldung 09.12.)
-    this.sonne.shadow.mapSize.set(this.weltSchatten(s), this.weltSchatten(s)); this.sonne.shadow.needsUpdate = true; this.lampenSetzen();
+    this.sonne.shadow.mapSize.set(Math.round(this.weltSchatten(s) * (this.feldForm || 1) / 64) * 64, this.weltSchatten(s)); this.sonne.shadow.needsUpdate = true; this.lampenSetzen();
     this.nachbild?.stufeSetzen(stufe);
     this.groesse();
   }

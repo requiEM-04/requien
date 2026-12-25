@@ -2,19 +2,19 @@
 // Danach der Ladebildschirm über derselben Kulisse: Balken mit Prozent, Tipps zum Bewegen. Ist das Spiel da
 // (start.js blendet #laden aus), blendet die Kulisse weich aus und hält an.
 // Mit ?ohnefang (automatische Prüfungen) geht es ohne Kulisse gleich ins Spiel, mit ?direkt ohne Menü.
-import './browser_tasten.js?v=v0.14';
-import { art } from './geraet.js?v=v0.14';
-import { padText } from './pad.js?v=v0.14';
-import './padmenue.js?v=v0.14';
-import { einstellungenBauen } from './einstellungen.js?v=v0.14';
-import { musikStart } from './musik.js?v=v0.14';
-import { kulisseStarten } from './kulisse.js?v=v0.14';
+import './browser_tasten.js?v=v0.16';
+import { art } from './geraet.js?v=v0.16';
+import { padText } from './pad.js?v=v0.16';
+import './padmenue.js?v=v0.16';
+import { einstellungenBauen } from './einstellungen.js?v=v0.16';
+import { musikStart } from './musik.js?v=v0.16';
+import { kulisseStarten } from './kulisse.js?v=v0.16';
 
 const P = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const RUHIG = P.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let kulisse = null;
-const spiel = () => import('./start.js?v=v0.14');
+const spiel = () => import('./start.js?v=v0.16');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [
@@ -55,7 +55,10 @@ const TIPPS = [
   'Blauer Wind über einem Gitter trägt dich hinauf. Mit Tempo hindurch wirft er dich weit.',
   'Gestreiftes Segeltuch federt. Halte Springen, dann geht es noch höher.',
   'Hinter dem Glockenturm liegt der Windhafen. Eine Fähre legt am Garten-Dach im Norden ab.',
-  'Acht Sternlichter sind versteckt. In der Pause unter „Funde“ steht zu jedem ein Hinweis.',
+  'Östlich vom Windhafen liegt die Sturmklamm. Vom Glockenhof führt eine orange Schiene ans Tor.',
+  'Weck die Stadt: Mit jedem Splitter gehen mehr Fenster an. Ab der Hälfte erwacht das Wahrzeichen des Viertels.',
+  'Findest du länger nichts, fliegt ein goldener Vogel zum nächsten Splitter voraus.',
+  'Zwölf Sternlichter sind versteckt. In der Pause unter „Funde“ steht zu jedem ein Hinweis.',
 ];
 const TIPPS_TOUCH = [
   'Halte den Haken-Knopf, solange ein oranger Ring zu sehen ist: Du schwingst am Anker.',
@@ -73,9 +76,12 @@ const TIPPS_TOUCH = [
   'Blauer Wind über einem Gitter trägt dich hinauf. Mit Tempo hindurch wirft er dich weit.',
   'Gestreiftes Segeltuch federt. Halte Springen, dann geht es noch höher.',
   'Hinter dem Glockenturm liegt der Windhafen. Eine Fähre legt am Garten-Dach im Norden ab.',
-  'Acht Sternlichter sind versteckt. In der Pause unter „Funde“ steht zu jedem ein Hinweis.',
+  'Östlich vom Windhafen liegt die Sturmklamm. Vom Glockenhof führt eine orange Schiene ans Tor.',
+  'Weck die Stadt: Mit jedem Splitter gehen mehr Fenster an. Ab der Hälfte erwacht das Wahrzeichen des Viertels.',
+  'Findest du länger nichts, fliegt ein goldener Vogel zum nächsten Splitter voraus.',
+  'Zwölf Sternlichter sind versteckt. In der Pause unter „Funde“ steht zu jedem ein Hinweis.',
 ];
-// mit dem Controller: gleiche Reihenfolge, die letzten sechs gelten für alle
+// mit dem Controller: gleiche Reihenfolge, die letzten neun gelten für alle
 const TIPPS_PAD = [
   'Halte {R2}, solange ein oranger Ring zu sehen ist: Du schwingst am Anker.',
   '{L1} springt genau wie {A}. So bleiben beide Daumen auf den Sticks.',
@@ -87,7 +93,7 @@ const TIPPS_PAD = [
   'Springen direkt an einer Wand stößt dich ab, bis zu dreimal hintereinander.',
   'Drück den rechten Stick hinein: Die Kamera springt hinter dich.',
   'Nach Wand, Schiene oder Haken sind Doppelsprung und Dash wieder frei. Die zwei Rauten unten zeigen es.',
-  ...TIPPS_TOUCH.slice(-6),
+  ...TIPPS_TOUCH.slice(-9),
 ];
 function ladenZeigen() {
   ortSetzen();
