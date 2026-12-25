@@ -93,6 +93,7 @@ export class Verfolger {
   }
 
   folgen(dt, fuss, sofort = false) {
+    if (this.regie?.(dt, this.k)) { this.wackelnBild(); return; }   // Szenen im Riesenkampf (kampf.js) führen die Kamera frei
     if (this.kino && this.kinoBild(dt)) { this.wackelnBild(); return; }
     this.zielIst += (this.ziel - this.zielIst) * Math.min(1, dt * 11);
     // Tempo-Sicht (Reel 192, Rückmeldung 10.12.): ab Lauftempo wird das Sichtfeld beim Rennen bis 8° weiter, im Flug 3° mehr;

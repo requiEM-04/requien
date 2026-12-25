@@ -87,7 +87,9 @@ export class Steuerung {
     // Hochziehen läuft: festen Weg abfahren (erst hoch, dann über die Kante), dann normal weiter
     if (this.klettern) return this.kletterSchritt(dt, wunsch);
     // Am Wurfhaken: Seil als Pendel (eigener Schritt, haken.js wählt den Anker und löst aus)
-    if (this.haken) return this.hakenSchritt(dt, e, wunsch);
+    // Riesenkampf (kampf.js): Hieb und Griff des Riesen führen die Figur selbst, zwei Seile bringen ihren eigenen Flug mit (zweiseil.js)
+    if (this.lenker) return this.lenker(dt, e, wunsch);
+    if (this.haken) return this.haken.schritt ? this.haken.schritt(dt, e, wunsch) : this.hakenSchritt(dt, e, wunsch);
     // Wandlauf und Gleiten (M2): laufen schon oder beginnen jetzt (in der Luft an einer Lauf-Wand bzw. über einer Schiene)
     this.wandSperre = Math.max(0, (this.wandSperre || 0) - dt);
     this.gleitSperre = Math.max(0, (this.gleitSperre || 0) - dt);

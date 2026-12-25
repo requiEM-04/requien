@@ -1,0 +1,109 @@
+/* Riesenkampf (kampfanzeige.js, zweiseil.js, kampftouch.js). Hellgrün gibt es nur für Schwachstellen, Orange für Seil und Gas. */
+#kampf, #visier { position: fixed; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; color: var(--ui-schrift); --schwach: #B6FF9E; }
+body.gefangen :is(#kampf, #visier.an) { visibility: visible; }
+body.kampf :is(#fadenkreuz, #zielring, #tempo .kann, #hinweis) { display: none; }
+body.szene :is(#visier, #tempo, #touch) { visibility: hidden !important; }
+body.szene #kampf > :is(.stand, .gegner, .tipp, .marke) { opacity: 0; }
+
+/* Fadenkreuz: Punkt in der Mitte, je Seil eine Klammer, die dorthin wandert, wo das Seil greift */
+#visier .m { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; transform: rotate(45deg); background: #fff; box-shadow: 0 0 0 1px rgba(7, 11, 34, .6); }
+#visier b { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: .5; }
+#visier b::before { content: ""; position: absolute; top: -11px; width: 9px; height: 22px; border: 2.5px solid rgba(230, 236, 255, .75); filter: drop-shadow(0 0 1px rgba(7, 11, 34, .9)); }
+#visier .l::before { right: 0; border-right: 0; } #visier .r::before { left: 0; border-left: 0; }
+#visier b.da { opacity: 1; } #visier b.da::before { border-color: var(--signal-hell); filter: drop-shadow(0 0 1px rgba(7, 11, 34, .9)) drop-shadow(0 0 5px rgba(255, 122, 26, .8)); }
+#visier b.dran { opacity: .35; }
+
+/* Herzen als Masken-Splitter, darunter der Gas-Tank */
+#kampf .stand { position: absolute; left: 50%; bottom: 84px; width: 214px; transform: translateX(-50%); transition: opacity .3s; }
+#kampf .herzen { display: flex; justify-content: center; gap: 7px; margin-bottom: 8px; }
+#kampf .herzen i { width: 17px; height: 21px; background: linear-gradient(115deg, #fff 48%, #B7B2D2 50%); clip-path: polygon(50% 0, 100% 24%, 82% 78%, 50% 100%, 18% 78%, 0 24%); transition: transform .25s, opacity .25s; }
+#kampf .herzen i.leer { background: rgba(7, 11, 34, .6); transform: scale(.72); }
+#kampf.knapp .herzen i:first-child { animation: kpuls 1.05s infinite; }
+@keyframes kpuls { 0%, 100% { transform: none; } 12% { transform: scale(1.35); } }
+#kampf .gas { height: 7px; background: rgba(7, 11, 34, .6); transform: skewX(-30deg); overflow: hidden; }
+#kampf .gas i { display: block; height: 100%; background: var(--signal); transform-origin: 0 50%; transform: scaleX(var(--u, 1)); }
+#kampf .gas.an i { background: var(--signal-hell); } #kampf .gas.leer i { background: #B7B2D2; }
+
+/* Riese: Name, links und rechts die Knie, dazwischen die Kerben im Nacken */
+#kampf .gegner { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .4s; text-shadow: 0 1px 8px rgba(7, 11, 34, .95); }
+#kampf .gegner.da { opacity: 1; }
+#kampf .gegner b { font: 600 15px/1 var(--schrift); letter-spacing: .34em; padding-left: .34em; text-transform: uppercase; }
+#kampf .kerben { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 7px; }
+#kampf .kerben i { width: 54px; height: 9px; background: var(--schwach); transform: skewX(-30deg); box-shadow: 0 0 9px rgba(182, 255, 158, .5); transition: background .3s; }
+#kampf .kerben u { width: 11px; height: 11px; margin: 0 6px; background: var(--schwach); transform: rotate(45deg); }
+#kampf .kerben .weg { background: rgba(7, 11, 34, .7); box-shadow: none; }
+#kampf .gegner.traf { animation: ktraf .4s; }
+@keyframes ktraf { 0% { transform: translateX(-50%) scale(1.25); } 40% { transform: translateX(-51%) scale(.97); } 100% { transform: translateX(-50%); } }
+
+#kampf .marke { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
+#kampf .marke::before { content: ""; position: absolute; left: -15px; top: -15px; width: 26px; height: 26px; border: 2.5px solid var(--schwach); rotate: 45deg; filter: drop-shadow(0 0 1px #070B22) drop-shadow(0 0 6px rgba(182, 255, 158, .7)); transition: scale .12s; }
+#kampf .marke.fern { opacity: .55; } #kampf .marke.fern::before { scale: .5; }
+#kampf .marke.bereit { opacity: 1; } #kampf .marke.bereit::before { scale: 1.25; animation: kbereit .4s infinite alternate; }
+#kampf .marke.langsam { opacity: .9; } #kampf .marke.langsam::before { border-style: dashed; }
+@keyframes kbereit { to { scale: 1.02; } }
+#kampf .pfeil { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; transition: opacity .12s; }
+#kampf .pfeil.da { opacity: 1; }
+#kampf .pfeil i { position: absolute; left: -34px; top: calc(-32vh - 18px); width: 68px; height: 22px; background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 62%, 0 100%); filter: drop-shadow(0 0 6px rgba(191, 241, 255, .9)); }
+
+#kampf .tipp { position: absolute; left: 50%; bottom: 148px; transform: translateX(-50%); padding: .6rem 1.8rem; white-space: nowrap; opacity: 0; transition: opacity .25s; font: 600 16px/1.35 var(--schrift); background: linear-gradient(90deg, transparent, rgba(21, 19, 43, .84) 14%, rgba(21, 19, 43, .84) 86%, transparent); }
+#kampf .tipp.da { opacity: 1; }
+#kampf .tipp .zeichen-knopf { margin: 0 .2em; }
+#kampf .zeile-gross { position: absolute; left: 0; right: 0; top: 24%; text-align: center; opacity: 0; text-shadow: 0 2px 12px rgba(7, 11, 34, .95), 0 0 3px rgba(7, 11, 34, .9); }
+#kampf .zeile-gross b { display: block; font: 600 clamp(22px, 3.4vw, 40px)/1 var(--schrift); letter-spacing: .1em; text-transform: uppercase; }
+#kampf .zeile-gross span { display: block; margin-top: .6rem; font: 600 14px/1 var(--schrift); letter-spacing: .12em; color: var(--mondlicht); }
+#kampf .zeile-gross.da { animation: kzeile 1.9s ease both; }
+@keyframes kzeile { 0% { opacity: 0; transform: scale(1.12); } 9%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+#kampf .griff { position: absolute; left: 50%; top: 62%; width: 230px; transform: translateX(-50%); text-align: center; opacity: 0; }
+#kampf .griff.da { opacity: 1; }
+#kampf .griff b { font: 600 19px/1.4 var(--schrift); text-shadow: 0 1px 8px #070B22; }
+#kampf .griff div { height: 11px; margin-top: 8px; background: linear-gradient(90deg, rgba(255, 255, 255, .28) calc(var(--r, 1) * 100%), rgba(7, 11, 34, .7) 0); transform: skewX(-30deg); }
+#kampf .griff i { display: block; height: 100%; background: #fff; transform-origin: 0 50%; transform: scaleX(var(--u, 0)); transition: transform .08s; }
+
+/* Szenen: Balken, Name, Schnitt */
+#kampf :is(.balken-o, .balken-u) { position: absolute; left: 0; right: 0; height: 11vh; background: #05060F; transition: transform .45s cubic-bezier(.3, .8, .3, 1); }
+#kampf .balken-o { top: 0; transform: translateY(-101%); } #kampf .balken-u { bottom: 0; transform: translateY(101%); }
+#kampf.szene :is(.balken-o, .balken-u) { transform: none; }
+#kampf .skip { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: 3.6vh; font: 600 13px/1.4 var(--schrift); color: var(--mondlicht); }
+#kampf .titel { position: absolute; left: 0; right: 0; bottom: 17vh; text-align: center; opacity: 0; text-shadow: 0 3px 18px #05060F, 0 0 4px #05060F; }
+#kampf .titel b { display: block; font: 600 clamp(54px, 11vw, 140px)/.95 var(--schrift); letter-spacing: .2em; padding-left: .2em; text-transform: uppercase; }
+#kampf .titel span { display: block; margin-top: .8rem; font: 600 clamp(13px, 1.5vw, 20px)/1 var(--schrift); letter-spacing: .3em; text-transform: uppercase; color: var(--mondlicht); }
+#kampf .titel.da { animation: ktitel 3s ease both; }
+#kampf .titel.da b { animation: ktitelb 3s cubic-bezier(.1, .8, .2, 1) both; }
+@keyframes ktitel { 0% { opacity: 0; } 5%, 76% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ktitelb { 0% { transform: scale(1.5); letter-spacing: .5em; } 14% { transform: none; } 100% { transform: scale(1.04); letter-spacing: .22em; } }
+#kampf .weiss { position: absolute; inset: 0; opacity: 0; background: linear-gradient(var(--w, 0deg), transparent calc(50% - 5px), rgba(255, 255, 255, .95) calc(50% - 2px), #fff 50%, rgba(182, 255, 158, .9) calc(50% + 3px), transparent calc(50% + 6px)); translate: calc(var(--x, 50%) - 50%) calc(var(--y, 50%) - 50%); clip-path: polygon(0 50%, 50% 48.5%, 100% 50%, 50% 51.5%); scale: 1.4 9; }
+#kampf .weiss.da { animation: kweiss .26s linear both; }
+@keyframes kweiss { 0% { opacity: 1; clip-path: polygon(0 50%, 5% 48%, 10% 50%, 5% 52%); } 35% { opacity: 1; clip-path: polygon(0 50%, 50% 47%, 100% 50%, 50% 53%); } 100% { opacity: 0; clip-path: polygon(40% 50%, 80% 50%, 100% 50%, 80% 50%); } }
+#kampf .rot { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(5, 6, 15, .85) 100%); }
+#kampf .rot.da { animation: krot .7s ease-out both; }
+@keyframes krot { 0% { opacity: 1; } 100% { opacity: 0; } }
+#kampf.verloren::before { content: ""; position: absolute; inset: 0; background: #05060F; animation: kdunkel 1.5s ease both; }
+@keyframes kdunkel { 0%, 25% { opacity: 0; } 85%, 100% { opacity: .96; } }
+
+#kampf .ende { position: absolute; left: 0; right: 0; bottom: 13vh; display: none; flex-direction: column; align-items: center; text-shadow: 0 2px 14px #05060F; }
+#kampf .ende.da { display: flex; animation: kende 1.1s .3s ease both; }
+@keyframes kende { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: none; } }
+#kampf .ende b { font: 600 clamp(38px, 6vw, 80px)/1 var(--schrift); letter-spacing: .24em; padding-left: .24em; text-transform: uppercase; }
+#kampf .ende span { margin-top: .8rem; font: 600 15px/1 var(--schrift); letter-spacing: .1em; color: var(--mondlicht); }
+#kampf .ende p { margin: 0; }
+#kampf .ende button { pointer-events: auto; margin-top: 1.1rem; padding: .9rem 2.2rem; border: 0; cursor: pointer; font: 600 16px/1 var(--schrift); letter-spacing: .1em; color: var(--ui-grund); background: var(--signal-hell); --f: 8px; clip-path: var(--fase); }
+body.kampf-ende #kampf { z-index: 6; }
+
+/* Finger: zwei Seile nebeneinander, darüber Klingen und Gas */
+#touch.kampf { --k: clamp(66px, 22dvh, 90px); --ab: max(18px, var(--rr) + 2px); --un: max(16px, var(--ru) + 2px); }
+#touch .k-seilR { --g: var(--k); right: var(--ab); bottom: var(--un); }
+#touch .k-seilL { --g: var(--k); right: calc(var(--ab) + var(--k) + 4px); bottom: var(--un); }
+#touch .k-hieb { --g: calc(var(--k) * 1.04); right: calc(var(--ab) + var(--k) * .56); bottom: calc(var(--un) + var(--k) * .95 + 8px); }
+#touch.kampf .k-sprung { --g: calc(var(--k) * .8); right: calc(var(--ab) + var(--k) * 2.08 + 14px); bottom: calc(var(--un) + var(--k) * .28); }
+#touch :is(.k-seilL.zielL, .k-seilR.zielR) { background: rgba(255, 122, 26, .42); box-shadow: inset 0 0 0 3px var(--signal-hell); }
+#touch :is(.k-seilL, .k-seilR).an { background: rgba(255, 163, 82, .75); }
+#touch .k-hieb { box-shadow: inset 0 0 0 2px rgba(230, 236, 255, .8); }
+#touch .k-hieb.bereit { background: rgba(182, 255, 158, .42); box-shadow: inset 0 0 0 4px #B6FF9E, 0 0 20px rgba(182, 255, 158, .55); }
+#touch.kampf .k-sprung svg:last-child, #touch.kampf .k-sprung.luft svg:first-child { display: none; } #touch.kampf .k-sprung.luft svg:last-child { display: block; }
+body.touch #kampf .stand { bottom: calc(max(12px, var(--ru)) + 44px); width: 136px; }
+body.touch #kampf .herzen i { width: 15px; height: 19px; }
+body.touch #kampf .tipp { bottom: auto; top: max(62px, 17vh); font-size: 14px; padding: .45rem 1.4rem; }
+body.touch #kampf .zeile-gross { top: 29%; }
+body.touch #kampf .griff { top: 56%; }
+@media (prefers-reduced-motion: reduce) { #kampf .zeile-gross.da, #kampf .titel.da { animation-duration: 2.4s !important; } }

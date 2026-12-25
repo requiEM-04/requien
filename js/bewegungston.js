@@ -21,14 +21,14 @@ const zuf = (a, b) => a + Math.random() * (b - a);
 const huelle = (ac, t, att, rel, gain) => { const g = ac.createGain(); g.gain.value = 0; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain * LAUT, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + rel); return g; };
 const seite = (a, pan) => { if (!pan) return a.gebaut; const p = a.ac.createStereoPanner(); p.pan.value = pan; p.connect(a.gebaut); return p; };
 // ein Rausch-Stoß: typ/f0→f1 (Filter), att/rel (s), gain, pan
-function stoss(a, t, { typ = 'bandpass', q = 1, f0, f1 = f0, att = 0.005, rel = 0.1, gain = 0.1, pan = 0 }) {
+export function stoss(a, t, { typ = 'bandpass', q = 1, f0, f1 = f0, att = 0.005, rel = 0.1, gain = 0.1, pan = 0 }) {
   const ac = a.ac, s = ac.createBufferSource(); s.buffer = rauschen(ac); s.loop = true;
   const f = ac.createBiquadFilter(); f.type = typ; f.Q.value = q;
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + att + rel);
   s.connect(f).connect(huelle(ac, t, att, rel, gain)).connect(seite(a, pan)); s.start(t, Math.random() * 1.5); s.stop(t + att + rel + 0.05);
 }
 // ein Ton: Grundton f0→f1, Teiltöne [[Vielfaches, Anteil, Ausklang-Faktor]]
-function ton(a, t, { f0, f1 = f0, zug = 0.08, att = 0.003, rel = 0.2, gain = 0.1, art = 'sine', teile = [[1, 1, 1]], pan = 0 }) {
+export function ton(a, t, { f0, f1 = f0, zug = 0.08, att = 0.003, rel = 0.2, gain = 0.1, art = 'sine', teile = [[1, 1, 1]], pan = 0 }) {
   const ac = a.ac, ziel = seite(a, pan);
   for (const [x, v, d] of teile) {
     const o = ac.createOscillator(); o.type = art; o.frequency.setValueAtTime(f0 * x, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1 * x, t + zug);

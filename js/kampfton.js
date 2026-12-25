@@ -1,0 +1,32 @@
+// Töne des Riesenkampfs, alle selbst erzeugt: Seil und Klinge hell und kurz, der Riese tief, hölzern und langsam.
+// Gleicher Ausgang wie alle Effekt-Töne (klang.js). Entfernte Schritte sind leiser und dumpfer.
+import { ausgang } from './klang.js?v=v0.16';
+import { stoss, ton } from './bewegungston.js?v=v0.16';
+
+const zuf = (a, b) => a + Math.random() * (b - a);
+export class Kampfton {
+  los(f) { const a = ausgang(); if (a && a.hoerbar) f(a, a.ac.currentTime); }
+  schlag() { this.los((a, t) => { stoss(a, t, { q: 1.3, f0: 5200, f1: 900, att: 0.012, rel: 0.15, gain: 0.17 }); stoss(a, t + 0.03, { q: 5, f0: 7600, f1: 3000, att: 0.006, rel: 0.12, gain: 0.05 }); }); }
+  // Schnitt in Holz und Fleisch des Waldes: Knack, dumpfer Körper, heller Nachklang. st 0 … 1
+  treffer(st = 0.6) { this.los((a, t) => {
+    stoss(a, t, { typ: 'highpass', q: 0.7, f0: 2400, f1: 1200, att: 0.001, rel: 0.05, gain: 0.34 }); ton(a, t, { f0: 150, f1: 42, zug: 0.13, att: 0.002, rel: 0.32 + st * 0.2, gain: 0.46 });
+    for (let i = 0; i < 5; i++) stoss(a, t + 0.03 + i * 0.035 + zuf(0, 0.02), { q: 4, f0: zuf(500, 1500), f1: 300, att: 0.001, rel: 0.05, gain: 0.16 });
+    ton(a, t + 0.02, { f0: 1480, att: 0.002, rel: 0.7, gain: 0.05 * (0.5 + st), teile: [[1, 1, 1], [2.41, 0.5, 0.6], [3.9, 0.25, 0.35]] }); }); }
+  abprall() { this.los((a, t) => { ton(a, t, { f0: 2100, f1: 1700, att: 0.001, rel: 0.4, gain: 0.08, teile: [[1, 1, 1], [1.52, 0.7, 0.7], [2.9, 0.4, 0.4]] }); stoss(a, t, { q: 1, f0: 900, f1: 300, att: 0.001, rel: 0.08, gain: 0.2 }); }); }
+  tritt(weit) { const n = 1 / (1 + (weit / 32) ** 2); this.los((a, t) => { ton(a, t, { f0: 62, f1: 26, zug: 0.22, att: 0.004, rel: 0.7, gain: 0.55 * n }); stoss(a, t, { typ: 'lowpass', q: 0.7, f0: 420 + 700 * n, f1: 70, att: 0.004, rel: 0.45, gain: 0.42 * n }); if (n > 0.4) for (let i = 0; i < 4; i++) stoss(a, t + 0.1 + zuf(0, 0.35), { q: 3, f0: zuf(300, 900), f1: 200, att: 0.001, rel: 0.04, gain: 0.05 }); }); }
+  // Holz unter Last, vor jedem Angriff
+  knarren(dauer = 0.8, tief = 1) { this.los((a, t) => { const n = Math.round(dauer * 17); for (let i = 0; i < n; i++) { const u = i / n; stoss(a, t + u * dauer + zuf(0, 0.03), { q: 9, f0: (150 + 190 * u) * tief * zuf(0.93, 1.07), f1: 130 * tief, att: 0.002, rel: 0.055, gain: 0.3 * (0.35 + 0.65 * u) }); } ton(a, t, { f0: 58 * tief, f1: 84 * tief, zug: dauer, att: dauer * 0.6, rel: 0.25, gain: 0.13, art: 'triangle' }); }); }
+  wucht() { this.los((a, t) => { stoss(a, t, { typ: 'lowpass', q: 0.8, f0: 260, f1: 1100, att: 0.16, rel: 0.4, gain: 0.34 }); }); }
+  // Atem durch den hohlen Stamm: viele tiefe, leicht verstimmte Stimmen, die sich reiben
+  droehnen(dauer = 2.4) { this.los((a, t) => {
+    for (const [f, g, p] of [[55, 0.2, 0], [58.4, 0.17, -0.5], [82.6, 0.13, 0.5], [87.1, 0.1, -0.3], [116.5, 0.07, 0.3], [174.8, 0.035, 0]]) ton(a, t + zuf(0, 0.05), { f0: f * 0.82, f1: f, zug: 0.7, att: 0.35, rel: dauer, gain: g, art: 'sawtooth', pan: p });
+    stoss(a, t, { q: 0.7, f0: 240, f1: 420, att: 0.4, rel: dauer * 0.9, gain: 0.3 }); stoss(a, t + 0.1, { q: 7, f0: 700, f1: 520, att: 0.5, rel: dauer * 0.7, gain: 0.07 }); }); }
+  verletzt() { this.los((a, t) => { stoss(a, t, { typ: 'lowpass', q: 0.9, f0: 1500, f1: 160, att: 0.002, rel: 0.22, gain: 0.5 }); ton(a, t, { f0: 110, f1: 46, zug: 0.2, att: 0.002, rel: 0.35, gain: 0.45 }); }); }
+  gas() { this.los((a, t) => { stoss(a, t, { q: 0.8, f0: 3800, f1: 900, att: 0.004, rel: 0.24, gain: 0.24 }); ton(a, t, { f0: 190, f1: 70, zug: 0.09, att: 0.002, rel: 0.12, gain: 0.13 }); }); }
+  zischen() { this.los((a, t) => stoss(a, t, { q: 0.6, f0: zuf(2600, 3400), f1: 2200, att: 0.03, rel: 0.1, gain: 0.045 })); }
+  bereit() { this.los((a, t) => ton(a, t, { f0: 988, att: 0.004, rel: 0.16, gain: 0.035, teile: [[1, 1, 1], [2, 0.4, 0.5]] })); }
+  herz() { this.los((a, t) => { for (const d of [0, 0.2]) ton(a, t + d, { f0: 66, f1: 40, zug: 0.08, att: 0.006, rel: 0.16, gain: d ? 0.2 : 0.3 }); }); }
+  // Der Baum gibt frei, was in ihm lag: offener Klang, der steigt
+  erloest() { this.los((a, t) => { [50, 57, 62, 69, 74, 77, 81].forEach((m, i) => ton(a, t + i * 0.16, { f0: 440 * 2 ** ((m - 69) / 12), att: 0.5, rel: 3.6, gain: 0.06, teile: [[1, 1, 1], [2, 0.25, 0.7]], pan: (i % 3 - 1) * 0.5 })); }); }
+  verloren() { this.los((a, t) => { [50, 49, 45].forEach((m, i) => ton(a, t + i * 0.32, { f0: 440 * 2 ** ((m - 69) / 12), att: 0.05, rel: 1.6, gain: 0.12, art: 'triangle' })); }); }
+}

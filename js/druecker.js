@@ -1,6 +1,6 @@
 // Knöpfe, die Tasten drücken: gemeinsam für Finger (touch.js) und Controller (pad.js). Das Spiel kennt nur Tasten (eingabe.js).
 // Aktionen: sprung, haken (halten), tempo = Slide am Boden und Dash in der Luft; gehalten gleich der nächste Slide beim Landen.
-const TASTE = { sprung: 'Space', haken: 'KeyE', tempo: 'KeyC' };
+const TASTE = { sprung: 'Space', haken: 'KeyE', tempo: 'KeyC', seilL: 'SeilL', seilR: 'SeilR', hieb: 'Hieb' };
 const TIPP_TAKTE = 7;   // Schritte: so lange zählt ein kurzer Sprung-Tipp mindestens als gehalten
 
 export class Druecker {

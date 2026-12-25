@@ -8,6 +8,7 @@ import { physikStart, Kapsel } from './physik.js?v=v0.16';
 import * as TESTGELAENDE from './testgelaende.js?v=v0.16';
 import * as HOCHHAUS from './hochhaeuser.js?v=v0.16';
 import * as VIERTEL from './viertel.js?v=v0.16';
+import * as WALD from './wald.js?v=v0.16';
 import { toon } from './stoffe.js?v=v0.16';
 import { Sammeln } from './sammeln.js?v=v0.16';
 import { Geheimnisse } from './geheimnisse.js?v=v0.16';
@@ -41,7 +42,7 @@ import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=v0.16';
 const Q = new URLSearchParams(location.search);
 // Karte: das Stadtviertel Glockenhof (Start), ?karte=hochhaus (Menü „Hochhäuser“) das Hochhaus-Gelände zum Üben,
 // ?karte=test (Menü „Testgelände“) der flache Übungshof
-const KARTEN = { viertel: VIERTEL, hochhaus: HOCHHAUS, test: TESTGELAENDE };
+const KARTEN = { viertel: VIERTEL, hochhaus: HOCHHAUS, test: TESTGELAENDE, riese: WALD };
 const KARTE_NAME = KARTEN[Q.get('karte') || window.__vlKarte] ? (Q.get('karte') || window.__vlKarte) : 'viertel';
 const KARTE = KARTEN[KARTE_NAME];
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
@@ -93,7 +94,7 @@ async function start() {
   try { await document.fonts.load('600 64px Figtree'); } catch (e) { /* Schilder nehmen Ersatzschrift */ }
   const loader = new T.GLTFLoader();
   const { START, START_BLICK } = KARTE;
-  const { plattformen = [], parkour = null, anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], stroeme = [], bezirke = null, bild: weltBild = null, finale = null } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
+  const { plattformen = [], parkour = null, anker = [], laufwaende = [], schienen = [], sammel = [], sterne = [], winde = [], tuecher = [], stroeme = [], bezirke = null, bild: weltBild = null, finale = null, staemme = [] } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
   const NAME = KARTE.NAME || 'Vaultline';
   document.title = 'Vaultline · ' + NAME; canvas.setAttribute('aria-label', NAME);
   grafik.nachbild = new Nachbild(grafik);
@@ -110,9 +111,10 @@ async function start() {
   steuerung.laufwaende = laufwaende; steuerung.schienen = schienen; steuerung.winde = winde; steuerung.tuecher = tuecher; steuerung.stroeme = stroeme;
   steuerung.zurueck(START, START_BLICK + Math.PI);
   const eingabe = new Eingabe(canvas);
-  const touch = new Touch(eingabe), pad = new PadSpiel(eingabe);
+  // eine Karte kann eigene Finger-Knöpfe, eigene Seile und einen Kampf mitbringen (wald.js)
+  const touch = new (KARTE.Finger || Touch)(eingabe), pad = new PadSpiel(eingabe, { kampf: !!KARTE.Kampf });
   const kam = new Verfolger(grafik.kamera, welt, kapsel.collider);
-  const haken = new Haken({ szene: grafik.szene, kamera: grafik.kamera, welt, steuerung, ohne: kapsel.collider, anker });
+  const haken = new (KARTE.Seile || Haken)({ szene: grafik.szene, kamera: grafik.kamera, welt, steuerung, ohne: kapsel.collider, anker });
   const griffBild = new T.Vector3();
   const gleitR = new T.Vector3();
   kam.gier = START_BLICK;
@@ -134,10 +136,13 @@ async function start() {
     goldenerSchal: () => held.innen.traverse(o => { if (o.isMesh && o.material?.o?.rolle === 'tuch') o.material = toon('gold', { figur: true, leucht: 0.6 }); }) }) : null;
   const lotse = funde ? new Lotse(grafik.szene, { sammeln, funde, welt, ohne: kapsel.collider }) : null, schwaerme = funde ? new Schwaerme(grafik.szene, welt, bezirke.flatMap(b => sammel.slice(b.ab, b.bis).map((p, i) => [i / (b.bis - b.ab), p])).sort((a, b) => a[0] - b[0]).map(q => q[1]), kapsel.collider) : null;
   if (funde) bezirke[0].zeichen.beiSchlag = k => bewTon.grosseGlocke(k, Math.hypot(steuerung.fuss.x, steuerung.fuss.y - 66, steuerung.fuss.z + 66));
+  const kampf = KARTE.Kampf ? await new KARTE.Kampf({ szene: grafik.szene, welt, grafik, steuerung, haken, held, kam, fx, bewTon, eingabe, touch, pad, start: START, blick: START_BLICK, staemme }).laden(loader) : null;
+  document.body.classList.toggle('kampf', !!kampf); if (kampf) anzeige.hinweise = () => {};   // eigene Hinweise (kampfanzeige.js)
   const regler = new Regler(k => { if (k === 'breite' || k === 'alles') held.breiteSetzen(W.breite); });
 
   // Zurück zum Start (T): Parkour-Kontrollpunkt oder Startpunkt
   const zumStart = () => {
+    if (kampf) { kampf.neu(); return; }
     const kp = lauf?.zurueckPunkt();
     if (kp) { steuerung.zurueck(kp.p, kp.blick); kam.gier = kp.blick - Math.PI; }
     else { const s = funde?.bezirk.start || { p: START, blick: START_BLICK }; steuerung.zurueck(s.p, s.blick + Math.PI); kam.gier = s.blick; }
@@ -145,7 +150,7 @@ async function start() {
   };
 
   // Für automatische Prüfungen (nur mit ?ohnefang): Zugriff auf Figur und Steuerung
-  if (Q.has('ohnefang')) window.__tg = { steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, pad, bewTon, regler, zumStart, sammeln, geheim, funde, winde, tuecher, sicher, karte: KARTE_NAME, anker, laufwaende, schienen, weltBild, lotse, schwaerme };
+  if (Q.has('ohnefang')) window.__tg = { kampf, steuerung, kapsel, held, kam, haken, fx, welt, plattformen, eingabe, grafik, anzeige, touch, pad, bewTon, regler, zumStart, sammeln, geheim, funde, winde, tuecher, sicher, karte: KARTE_NAME, anker, laufwaende, schienen, weltBild, lotse, schwaerme };
 
   // Erste Bilder vorab zeichnen, damit die Shader fertig sind, bevor der Spieler klickt
   fortschritt(0.8, 'Shader …');
@@ -233,6 +238,7 @@ async function start() {
       if (eingabe.neu('KeyB')) anzeige.best = 0;
     }
     for (const pl of plattformen) { pl.pAlt = pl.p; pl.bild(dt); }
+    kampf?.vor(dt);
     haken.schritt(dt, eingabe, eingabe.gefangen);
     if (haken.ereignis === 'einhaken') { ruetteln(0.35, 0.7, 70); kam.stoss({ sicht: 2.5 }); bewTon.einhaken(Math.max(0.05, Math.min(0.15, steuerung.fuss.distanceTo(steuerung.haken.a) / 260))); }
     if (haken.ereignis === 'loslassen') {
@@ -245,7 +251,7 @@ async function start() {
     if (steuerung.strom) kam.gier -= steuerung.stromDrehung;   // im Windstrom dreht die Kamera mit der Bahn
     welt.timestep = dt;
     welt.step();
-    steuerung.nachher();
+    steuerung.nachher(); kampf?.nach(dt);
     if (steuerung.amBoden && !steuerung.traeger && !steuerung.slide) {
       sicher.t += dt;
       if (sicher.t > 0.35) { sicher.p.copy(steuerung.fuss); sicher.blick = steuerung.blick; }
@@ -299,7 +305,8 @@ async function start() {
     haken.hilfe = art() !== 'maus';   // Zielen mit Daumen oder Stick ist gröber
     if (eingabe.gefangen) { eingabe.rand(dtEcht); kam.maus(eingabe.dx, eingabe.dy, eingabe.rad); }
     // Feste Schritte nachholen; neue Tasten gelten nur im ersten Schritt
-    rest += dt;
+    const dtSpiel = dt * (kampf ? kampf.zeit(dt) : 1);   // Zeitlupe bei Treffern
+    rest += dtSpiel;
     let ereignis = null;
     while (rest >= DT - 1e-6) {
       rest -= DT;
@@ -324,7 +331,7 @@ async function start() {
     // jedes Bild ganz neu setzen, nie aufaddieren (sonst steht die Figur irgendwann schief); Neigungen stecken in der Bewegung (figur.js)
     held.huelle.rotation.set(0, held.blickFuer(dt, steuerung.blick, steht), 0);
     const wl = steuerung.wand, wandSeite = wl ? (wl.dir * Math.sign(wl.w.n.x * wl.w.t.z - wl.w.n.z * wl.w.t.x) > 0 ? 'R' : 'L') : null;
-    held.bild(dt, {
+    held.bild(dtSpiel, {
       tempo: steuerung.gleiten ? steuerung.gleiten.tempo : steuerung.tempoEcht, vy: steuerung.vy || 0,
       amBoden: steuerung.amBoden || steuerung.rutscht, ereignis: steuerung.ereignis === 'tuch' || steuerung.ereignis === 'aufwind' ? 'sprung' : steuerung.ereignis, fall: steuerung.fallTempo, rueck: steuerung.rueck || 0,
       rutscht: !!steuerung.rutschBild, wand: wandSeite, wandNormale: { x: steuerung.wandNx || 0, z: steuerung.wandNz || 0 },
@@ -332,6 +339,7 @@ async function start() {
       klettert: steuerung.klettern || false, grund: { welt, ohne: kapsel.collider, fuss: fz },
       schau: { gier: kam.gier + Math.PI - steuerung.blick, nick: -kam.nick * 0.6 },
     });
+    kampf?.bild(dtSpiel, dt, fz);
     const vh = Math.hypot(steuerung.v.x, steuerung.v.z);
     if (steuerung.gleiten) { const G = steuerung.gleiten; G.s.richtung(G.i, gleitR).multiplyScalar(G.dir); }
     // Tempo-Stoß: einmal beim Überschreiten von 17 und 24 m/s (Windring um die Figur, Sichtfeld kurz weiter), dann 1 s Pause

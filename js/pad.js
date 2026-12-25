@@ -12,6 +12,8 @@ import { Druecker } from './druecker.js?v=v0.16';
 
 export const K = { A: 0, B: 1, X: 2, Y: 3, L1: 4, R1: 5, L2: 6, R2: 7, ANSICHT: 8, MENUE: 9, L3: 10, R3: 11, HOCH: 12, RUNTER: 13, LINKS: 14, RECHTS: 15 };
 const AKTION = { [K.A]: 'sprung', [K.L1]: 'sprung', [K.R2]: 'haken', [K.R1]: 'haken', [K.L2]: 'tempo', [K.X]: 'tempo', [K.B]: 'tempo' };
+// Riesenkampf (kampf.js): je Schulter ein Seil, Gas und Klingen darüber
+const AKTION_KAMPF = { [K.L2]: 'seilL', [K.R2]: 'seilR', [K.L1]: 'sprung', [K.A]: 'sprung', [K.R1]: 'hieb', [K.X]: 'hieb', [K.B]: 'tempo' };
 const AN = 0.3, AUS = 0.18;              // Abzüge: früh drücken, etwas später loslassen, damit das Seil nicht flattert
 const TOT_L = 0.16, VOLL_L = 0.88, TOT_R = 0.1, VOLL_R = 0.96;   // Stick: innen Ruhe, außen schon voll (abgenutzte Sticks erreichen 1 nicht)
 const GIER = 3.5, NICK = 2.1, SCHUB = 1.9;   // rad/s bei vollem Ausschlag, dazu nach 0,12 s am Anschlag
@@ -103,7 +105,7 @@ if (alle().length) anfangen();
 
 // ---------- Im Spiel ----------
 export class PadSpiel {
-  constructor(eingabe) { this.e = eingabe; this.d = new Druecker(eingabe); this.halt = {}; this.sperre = new Set(); this.anschlag = 0; this.schauRuhe = 9; this.mitte = 0; this.lief = false; }
+  constructor(eingabe, { kampf = false } = {}) { this.e = eingabe; this.aktion = kampf ? AKTION_KAMPF : AKTION; this.d = new Druecker(eingabe); this.halt = {}; this.sperre = new Set(); this.anschlag = 0; this.schauRuhe = 9; this.mitte = 0; this.lief = false; }
   // Spiel beginnt: was noch vom Menü gedrückt ist, zählt erst nach dem Loslassen
   beginnt() { this.sperre = new Set(Z.unten.flatMap((u, i) => u ? [i] : [])); this.schauRuhe = 9; }
   alleLos() { this.halt = {}; this.d.alleLos(); this.mitte = 0; this.anschlag = 0; if (this.lief) { this.lief = false; this.e.achse.x = this.e.achse.y = 0; } }
@@ -113,13 +115,13 @@ export class PadSpiel {
   bild(dt, S, kam, pause) {
     if (!laeuft || !this.e.gefangen) return;
     lesen();
-    for (const i of Z.los) { this.sperre.delete(i); const a = AKTION[i], h = a && this.halt[a]; if (h?.delete(i) && !h.size) this.d.lassen(a); }
+    for (const i of Z.los) { this.sperre.delete(i); const a = this.aktion[i], h = a && this.halt[a]; if (h?.delete(i) && !h.size) this.d.lassen(a); }
     // wechselt die Eingabe zu Finger oder Maus, bleibt der Stick nicht hängen
     if (!PAD.an) { if (this.lief) { this.lief = false; this.e.achse.x = this.e.achse.y = 0; } return; }
     for (const i of Z.neu) {
       if (i === K.MENUE || i === K.ANSICHT) { pause(i === K.ANSICHT ? 'funde' : null); return; }
       if (this.sperre.has(i)) continue;
-      const a = AKTION[i];
+      const a = this.aktion[i];
       if (a) { (this.halt[a] ||= new Set()).add(i); this.d.druck(a, S); }
       else if (i === K.R3) this.mitte = 0.35;
       else if (i === K.HOCH) this.e.rad = -1; else if (i === K.RUNTER) this.e.rad = 1;
@@ -141,7 +143,7 @@ export class PadSpiel {
       kam.drehen(Math.atan2(Math.sin(d), Math.cos(d)) * z, (-0.18 - kam.nick) * z);
     }
     const schaut = this.schauRuhe < 0.5 || this.mitte > 0;
-    kam.nachfuehren(dt, S, { an: TOUCH.folgt && !schaut, kraft: 0.75 });
+    kam.nachfuehren(dt, S, { an: TOUCH.folgt && !schaut && !this.gelenkt, kraft: 0.75 });
     // Wer länger nicht schaut und am Boden rennt, bekommt den Blick langsam wieder auf Höhe des Wegs
     if (TOUCH.folgt && this.schauRuhe > 1.2 && S.amBoden && Math.hypot(S.v.x, S.v.z) > 5) kam.drehen(0, (-0.18 - kam.nick) * Math.min(1, dt * 1.1));
   }

@@ -10,7 +10,7 @@ import * as T from 'drei';
 import { PALETTE } from './farben.js?v=v0.16';
 import { rauschKarte } from './rauschbild.js?v=v0.16';
 
-const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
+const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
 
 export const LAMPEN_MAX = 8;
 // Licht kommt etwas steiler, als der Mond am Himmel steht: so bleibt er im Bild und die Dächer bekommen trotzdem Licht
@@ -139,6 +139,16 @@ const bretter = Fn(([p, n, pix]) => {
   return vec4(ton.add(rausch(vec2(u.mul(0.7), v.mul(0.05))).b.sub(0.5).mul(0.12)), linie(d, float(0.012), pix), 0, 0);
 });
 
+// Rinde der Riesenbäume: lange senkrechte Risse, die sich winden, in Schollen gebrochen. Braucht uv = (Bogenmaß, Höhe) in Metern
+const rinde = Fn(([pix]) => {
+  const q = uv(), w = rausch(vec2(q.x.mul(0.035), q.y.mul(0.012))), x = q.x.add(w.r.sub(0.5).mul(3.4)).div(0.95), s = floor(x), f = fract(x);
+  const h = zufall2(vec2(s, 4.1)), y = q.y.div(h.mul(2.6).add(2.4)).add(h.mul(9)), g = fract(y), k = zufall2(vec2(s, floor(y)));
+  const d = min(f, f.oneMinus()).mul(0.95), breit = w.b.mul(0.11).add(0.03), fern = clamp(float(0.5).div(pix), 0, 1);
+  const riss = linie(d, breit, pix), bruch = linie(min(g, g.oneMinus()).mul(4).add(abs(f.sub(0.5)).mul(0.5)), float(0.05), pix).mul(step(0.4, k));
+  const moos = smoothstep(0.52, 0.55, rausch(vec2(q.x.mul(0.03).add(0.4), q.y.mul(0.03))).a.add(smoothstep(14, 0, q.y).mul(0.12)));
+  return vec4(k.sub(0.5).mul(0.3).mul(fern), max(riss, bruch).mul(0.95), linie(abs(d.sub(breit.add(0.06))), float(0.022), pix).mul(step(0.45, k)).mul(0.8), moos);
+});
+
 const MUSTER = { stein: 'mauer', stein2: 'mauer', stein3: 'mauer', dach: 'ziegel', schiefer: 'ziegel', metall: 'blech', eisen: 'blech', holz: 'bretter' };
 
 // ---------- Licht-Modell ----------
@@ -170,6 +180,7 @@ function faerben(o, k0) {
   else if (art === 'ziegel') mu.assign(ziegel(p, n, pix));
   else if (art === 'blech') mu.assign(blech(p, n, pix));
   else if (art === 'bretter') mu.assign(bretter(p, n, pix));
+  else if (art === 'rinde') { mu.assign(rinde(pix)); }
   const k = k0.add(rausch(p.xz.add(p.y).mul(0.21)).b.sub(0.5).mul(o.figur ? 0 : 0.05)).toVar();
   const hell = smoothstep(0.585, 0.605, k), mitte = smoothstep(0.075, 0.095, k);
   // Schattenseite: oben etwas heller (Himmel), zur Mondseite hin eine Spur, unten am dunkelsten
@@ -185,6 +196,7 @@ function faerben(o, k0) {
     c.assign(mix(c, mix(S, c, 0.35), mu.y));
     c.assign(mix(c, mix(M, L, mitte.mul(0.7).add(0.1)), mu.z.mul(mitte.mul(0.45).add(0.12))));
   }
+  if (art === 'rinde') { const [a, b, d] = PALETTE.laub; c.assign(mix(c, mix(mix(C(d), C(b), 0.3), mix(C(b), C(a), hell.mul(0.6)), mitte).mul(mu.x.add(1)), mu.w.mul(float(1).sub(mu.y.mul(0.6))).mul(0.85))); }
   // Fasen fangen Licht: helle Kante um jede Form
   if (o.ton) c.assign(mix(c, mix(mix(S, M, 0.62), mix(M, L, 0.85), mitte), t.a.mul(0.8)));
   // Laternen: warmes Licht in drei harten Ringen
