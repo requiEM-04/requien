@@ -1,0 +1,96 @@
+// Anzeige im Riesenkampf: Herzen und Gas unten in der Mitte, oben Name mit Kerben und Knien, Marke auf der Schwachstelle, Pfeil
+// für Angriffe von außerhalb des Bildes, Zeilen und Szenen-Balken. Hinweise führen in der Reihenfolge, in der man sie braucht.
+import * as T from 'drei';
+import { art } from './geraet.js?v=r0.1';
+import { ZEICHEN } from './touch.js?v=r0.1';
+import { padText } from './pad.js?v=r0.1';
+import { NAMEN } from './namen.js?v=r0.1';
+import { bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.1';
+import { RUHE } from './ruhe.js?v=r0.1';
+
+const k = t => `<kbd>${t}</kbd>`, z = n => `<i class="zeichen-knopf">${ZEICHEN[n]}</i>`;
+// da(K, H): gelernt; wann: erst dann zeigen
+const HINWEISE = [
+  { maus: () => `${k('linke Maus')} linkes Seil, ${k('rechte Maus')} rechtes Seil`, touch: () => `${z('seilL')}${z('seilR')} halten: Daumen dazwischen wirft beide Seile`, pad: () => '{L2} linkes Seil, {R2} rechtes Seil', da: (K, H) => H.seiten.every(q => q.dran), dauer: 0.7 },
+  { maus: () => `${k('Leertaste')} in der Luft halten: Gas`, touch: () => 'Am Seil den linken Daumen ganz nach vorn: Gas', pad: () => '{L1} in der Luft halten: Gas', da: (K, H) => H.gasAn, dauer: 0.7 },
+  { maus: () => `${k('Leertaste')} in der Luft tippen: Stoß nach vorn`, touch: () => `${z('gas')} in der Luft tippen: Stoß nach vorn`, pad: () => '{L1} in der Luft tippen: Stoß nach vorn', da: (K, H) => !!H.stoss || K.etappe > 1, dauer: 0 },
+  { maus: () => `Mit ${k('E')} zuschlagen, sobald eine Maske nah ist`, touch: () => `${z('hieb')} zuschlagen, sobald eine Maske nah ist`, pad: () => 'Mit {R1} zuschlagen, sobald eine Maske nah ist', wann: K => !K.etappe, da: K => K.etappe > 0 || K.uebung.some(u => u.zustand !== 'an'), dauer: 0 },
+  { maus: () => `Hellgrüne Stellen sind schwach. Heranfliegen, dann ${k('E')}`, touch: () => `Hellgrüne Stellen sind schwach. Heranfliegen, dann ${z('hieb')}`, pad: () => 'Hellgrüne Stellen sind schwach. Heranfliegen, dann {R1}', wann: K => K.phase === 'kampf', da: K => K.etappe > 1 || K.G.kerben > 0 || K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
+  { alle: () => 'Hol Schwung und triff ihn von hinten im Nacken', wann: K => K.phase === 'kampf' && K.etappe === 1, da: K => K.etappe > 1 || K.G.kerben > 0, dauer: 0 },
+  { alle: () => 'Bleib in Bewegung. Springt er ins Leere, liegt der Nacken offen', wann: K => K.phase === 'kampf' && K.etappe === 2, da: K => K.etappe > 2 || K.G.kerben > 0, dauer: 0 },
+  { alle: () => 'Triff den Nacken von hinten, oder brich ihm die Knie', wann: K => K.phase === 'kampf' && K.etappe === 3, da: K => K.G.kerben > 0, dauer: 0 },
+];
+
+export class Kampfanzeige {
+  constructor(kampf) {
+    this.K = kampf; this.H = kampf.haken; this.z = {}; this.blinkt = false; this.nr = 0; this.daT = 0; this._v = new T.Vector3(); this._r = new T.Vector3();
+    const e = this.el = document.createElement('div'); e.id = 'kampf';
+    e.innerHTML = `<div class="stand"><div class="herzen">${'<i></i>'.repeat(4)}</div><div class="gas"><i></i></div></div>
+      <div class="gegner"><b></b><div class="kerben"><u></u>${'<i></i>'.repeat(3)}<u></u></div></div>
+      <div class="marke"></div><div class="pfeil"><i></i></div><div class="tipp"></div><div class="zeile-gross"><b></b><span></span></div>
+      <div class="griff"><b></b><div><i></i></div></div><div class="titel"><b></b><span></span></div><div class="weiss"></div><div class="rot"></div><div class="balken-o"></div><div class="balken-u"></div><div class="skip"></div><div class="satz"><b></b><span></span></div><div class="ziel"><i></i><span></span></div><div class="logo"><b></b><span></span></div>
+      <div class="ende"><b></b><span></span><p></p><nav><button type="button" class="haupt" data-e="noch">Noch einmal</button><button type="button" data-e="menue">Hauptmenü</button></nav></div>`;
+    document.body.appendChild(e); const $ = s => e.querySelector(s);
+    this.t = { herzen: [...e.querySelectorAll('.herzen i')], gas: $('.gas i'), gasBox: $('.gas'), gegner: $('.gegner'), name: $('.gegner b'), kerben: [...e.querySelectorAll('.kerben i')], knie: [...e.querySelectorAll('.kerben u')], marke: $('.marke'), pfeil: $('.pfeil'), tipp: $('.tipp'), zeile: $('.zeile-gross'), griff: $('.griff'), titel: $('.titel'), weiss: $('.weiss'), rot: $('.rot'), skip: $('.skip'), satz: $('.satz'), ziel: $('.ziel'), logo: $('.logo'), ende: $('.ende') };
+    this.t.ende.querySelector('[data-e=noch]').addEventListener('click', () => this.nochmal()); this.t.ende.querySelector('[data-e=menue]').addEventListener('click', () => document.querySelector('#zumMenue').click());
+    $('.logo b').textContent = NAMEN.titel; $('.logo span').textContent = NAMEN.titelUnter; this.schlange = []; this.satzT = 0;
+  }
+  setze(n, w, f) { if (this.z[n] !== w) { this.z[n] = w; f(w); } }
+  klasse(el, c, an) { this.setze(c + el.className.split(' ')[0], an, w => el.classList.toggle(c, w)); }
+  neustart(el, c = 'da') { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
+  neu() { this.kampf(this.K.phase === 'kampf'); this.t.ende.classList.remove('da'); document.body.classList.remove('kampf-ende'); this.el.classList.remove('verloren'); this.griff(null); this.t.zeile.classList.remove('da'); }
+  kampf(an) { this.t.name.textContent = this.name_ || ''; this.t.gegner.classList.toggle('da', an); }
+  name(a) { this.name_ = a; this.t.name.textContent = a; }
+  logo() { this.neustart(this.t.logo); }
+  ort(a, b) { const o = document.querySelector('#ort'); o.querySelector('b').textContent = a; o.querySelector('span').textContent = b; o.classList.remove('da'); void o.offsetWidth; o.classList.add('da'); this.ruhe = 3.4; }
+  // Satz unten: mit Sprecher im Spiel (nacheinander, Dauer nach Länge) oder ohne im Vorspann
+  sagen(wer, saetze, ab = 0) { this.schlange = saetze.map((t, i) => ({ wer, t, ab: i ? 0.5 : ab })); this.satzT = 0; this.t.satz.classList.remove('da'); this.satz = null; }
+  still() { this.schlange = []; this.satz = null; this.t.satz.classList.remove('da'); }
+  untertitel(t) { this.setze('unter', t, w => { this.t.satz.classList.toggle('szene', !!w); if (w) { this.t.satz.querySelector('b').textContent = ''; this.t.satz.querySelector('span').textContent = w; } this.t.satz.classList.toggle('da', !!w); }); }
+  reden(dt) {
+    if (this.K.regie) return; const e = this.t.satz;
+    if (this.satz) { if ((this.satzT -= dt) <= 0) { this.satz = null; e.classList.remove('da'); } return; }
+    const q = this.schlange[0]; if (!q || (q.ab -= dt) > 0) return; this.schlange.shift(); this.satz = q; this.satzT = 1.6 + q.t.length * 0.052; e.classList.remove('szene'); e.querySelector('b').textContent = q.wer; e.querySelector('span').textContent = q.t; e.classList.add('da');
+  }
+  titel(a, b) { this.name_ = a; this.t.titel.classList.toggle('lang', a.length > 6); this.t.titel.querySelector('b').textContent = a; this.t.titel.querySelector('span').textContent = b; this.t.name.textContent = a; this.neustart(this.t.titel); }
+  zeile(a, b = '') { const e = this.t.zeile; e.querySelector('b').textContent = a; e.querySelector('span').textContent = b; this.neustart(e); }
+  kerbe() { this.neustart(this.t.gegner, 'traf'); }
+  getroffen() { this.blinkt = true; this.neustart(this.t.rot); }
+  schnitt(p) { const v = this._v.copy(p).project(this.K.kam.k); if (v.z > 1) return; this.t.weiss.style.setProperty('--x', ((v.x + 1) * 50).toFixed(1) + '%'); this.t.weiss.style.setProperty('--y', ((1 - v.y) * 50).toFixed(1) + '%'); this.t.weiss.style.setProperty('--w', (Math.random() * 50 - 25).toFixed(0) + 'deg'); this.neustart(this.t.weiss); }
+  griff(u, rest = 0) { this.setze('griffAn', u != null, w => { this.t.griff.classList.toggle('da', w); if (w) this.t.griff.querySelector('b').innerHTML = this.text({ maus: () => k('E') + ' schnell drücken', touch: () => z('hieb') + ' schnell tippen', pad: () => '{R1} schnell drücken' }); }); if (u != null) { this.t.griff.style.setProperty('--u', Math.min(1, u)); this.t.griff.style.setProperty('--r', Math.max(0, rest)); } }
+  gefahr(a) { this.gefahrT = 1.1; this.gefahrArt = a.art; }
+  szene(an) { this.el.classList.toggle('szene', an); this.t.skip.innerHTML = an ? this.text({ maus: () => 'Klicken: überspringen', touch: () => 'Tippen: überspringen', pad: () => '{A} überspringen' }) : ''; }
+  text(h) { const a = art(); return a === 'pad' && h.pad ? padText(h.pad()) : (h[a] || h.alle)(); }
+  sieg(s, satz = '') { if (this.t.ende.classList.contains('da')) return; const best = bestLesen(); if (!best || s < best) bestMerken(s); const e = this.t.ende; e.querySelector('b').textContent = `${NAMEN.omen} ist erlöst`; e.querySelector('span').textContent = `Zeit ${zeit(s)}${best && s >= best ? ' · Bestzeit ' + zeit(best) : best ? ' · neue Bestzeit' : ''}`; e.querySelector('p').textContent = satz; e.classList.add('da'); document.body.classList.add('kampf-ende'); this.K.immer = true; if (this.K.eingabe.gefangen) this.K.eingabe.loesen(); }   // Maus frei für die zwei Knöpfe, die Szene läuft weiter
+  verloren() { this.el.classList.add('verloren'); this.zeile('Der Wald behält dich', 'Gleich noch einmal'); }
+  nochmal() { this.t.ende.classList.remove('da'); document.body.classList.remove('kampf-ende'); this.K.immer = false; this.K.szeneAus(); this.K.neu(); this.K.eingabe.fangen(); }
+
+  bild(dt) {
+    const K = this.K, H = this.H, G = K.G, T0 = this.t, cam = K.kam.k; if (K.schonT <= 0) this.blinkt = false;
+    this.setze('herzen', K.herzen, n => { T0.herzen.forEach((h, i) => h.classList.toggle('leer', i >= n)); this.el.classList.toggle('knapp', n === 1); });
+    this.setze('gas', Math.round(H.gas * 100), n => T0.gas.style.setProperty('--u', n / 100)); this.setze('leer', H.leer, w => T0.gasBox.classList.toggle('leer', w)); this.setze('gasAn', H.gasAn, w => T0.gasBox.classList.toggle('an', w));
+    this.setze('kerben', G.name + G.kerben, () => T0.kerben.forEach((h, i) => { h.hidden = i >= G.kerbenVoll; h.classList.toggle('weg', i < G.kerben); })); this.setze('knie', G.knie && !G.lauert && G.name === 'omen', w => T0.knie.forEach(u => { u.hidden = !w; }));
+    ['Knie_L', 'Knie_R'].forEach((n, i) => this.setze(n, G.zone(n).zustand, w => T0.knie[i].classList.toggle('weg', w === 'zerschlagen')));
+    // Marke: klein auf jeder Schwachstelle in Sicht wäre zu viel, darum nur auf dem Ziel des nächsten Hiebs, sonst blass auf der nächsten
+    const b = innerWidth, h = innerHeight, ziel = K.ziel || (K.phase === 'kampf' && !K.regie ? ['Nacken', 'Knie_L', 'Knie_R'].map(n => G.zone(n)).filter(q => q.zustand === 'an' && (q.name !== 'Nacken' || G.kniet || !G.knie || G.name !== 'omen')).sort((x, y) => x.p.distanceToSquared(K.brust) - y.p.distanceToSquared(K.brust))[0] : null); let da = false;
+    if (ziel && !K.griffT && !K.regie) { const v = this._v.copy(ziel.p).project(cam); da = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; if (da) T0.marke.style.transform = `translate(${((v.x + 1) / 2 * b).toFixed(1)}px, ${((1 - v.y) / 2 * h).toFixed(1)}px)`; }
+    this.setze('marke', da ? (K.ziel ? (ziel.name === 'Nacken' && !G.kniet && K.tempo3.length() < K.G.schwelle ? 'langsam' : 'bereit') : 'fern') : '', w => { T0.marke.className = 'marke ' + w; });
+    // Pfeil: Angriff kommt, der Riese ist nicht im Bild
+    this.gefahrT = Math.max(0, (this.gefahrT || 0) - dt); let pf = false;
+    if (this.gefahrT > 0 && K.phase === 'kampf') { const v = this._v.set(G.p.x, 16, G.p.z).applyMatrix4(cam.matrixWorldInverse); if (v.z > -4 || Math.abs(v.x / v.z) > 1.1) { pf = true; T0.pfeil.style.transform = `rotate(${(Math.atan2(v.x, v.z > 0 ? -1 : -v.z) * 57.3 + (v.z > 0 && Math.abs(v.x) < 3 ? 180 : 0)).toFixed(0)}deg)`; } }
+    this.setze('pfeil', pf, w => T0.pfeil.classList.toggle('da', w));
+    this.wegweiser(b, h, cam); this.reden(dt); this.hinweise(dt);
+  }
+  // Marke zum nächsten Ziel mit Entfernung; liegt es außerhalb des Bildes, klebt sie am Rand
+  wegweiser(b, h, cam) {
+    const K = this.K, w = !K.regie && !K.griffT ? K.wohin : null, e = this.t.ziel; this.setze('zielDa', !!w, q => e.classList.toggle('da', q)); if (!w) return;
+    const m = Math.round(w.distanceTo(K.brust)), v = this._v.copy(w).applyMatrix4(cam.matrixWorldInverse), hinten = v.z > -0.1; v.copy(w).project(cam); if (hinten) { v.x *= -1; v.y = -0.6; const l = Math.abs(v.x); v.x = v.x / Math.max(0.01, l) * 2; }
+    const x = Math.max(-0.86, Math.min(0.86, v.x)), y = Math.max(-0.5, Math.min(0.74, v.y)); e.style.transform = `translate(${((x + 1) / 2 * b).toFixed(1)}px, ${((1 - y) / 2 * h).toFixed(1)}px)`; this.setze('zielM', m, q => { e.querySelector('span').textContent = q + ' m'; });
+  }
+  hinweise(dt) {
+    const K = this.K; let q = HINWEISE[this.nr], da = false;
+    while (q && q.da(K, this.H) && (this.daT += dt) >= q.dauer) { this.nr++; this.daT = 0; this.ruhe = 0.5; q = HINWEISE[this.nr]; }
+    this.ruhe = Math.max(0, (this.ruhe || 0) - dt); if (q && this.ruhe <= 0 && !K.regie && K.eingabe.gefangen && !K.griffT && K.phase !== 'verloren' && K.phase !== 'ende' && !this.satz && (!q.wann || q.wann(K))) da = true;
+    if (da) this.setze('tippText', this.nr + art(), () => { this.t.tipp.innerHTML = this.text(q); }); this.setze('tipp', da, w => this.t.tipp.classList.toggle('da', w));
+  }
+}

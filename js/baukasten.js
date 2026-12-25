@@ -1,5 +1,5 @@
-// Baukasten (v0.10): sammelt Formen in Weltkoordinaten und backt sie je Stoff und Stadtfeld zu wenigen großen Netzen.
-// So darf jedes Haus viele kleine Teile haben (Gesimse, Fensterrahmen, Kragsteine, Rohre), ohne dass jedes Teil einen
+// Baukasten : sammelt Formen in Weltkoordinaten und backt sie je Stoff und Feld zu wenigen großen Netzen.
+// So darf jeder Bau viele kleine Teile haben (Gesimse, Fensterrahmen, Kragsteine, Rohre), ohne dass jedes Teil einen
 // eigenen Zeichenaufruf kostet. Jede Form bringt das Attribut „ton“ mit: rgb = Farbton (0,5 = unverändert), a = Fase
 // (fängt Licht, siehe stoffe.js). Kanten sind gefast, nie nackte Klötze (Stil-Blatt 8).
 import * as T from 'drei';

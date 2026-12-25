@@ -1,6 +1,6 @@
-// Zentrales Farb-Blatt (Stil-Blatt Vaultline, final 15.12.: „Turm-Stadt bei Nacht“). Effekte und Oberfläche nehmen Farben nur
+// Zentrales Farb-Blatt (Wald bei Nacht). Effekte und Oberfläche nehmen Farben nur
 // von hier, nie feste Werte im Effekt-Code. Stufen je Rolle: [Licht, Mitte, Schatten] (Toon mit 3 harten Stufen).
-// Leitfarben fest vergeben: Signalorange = Bewegung nutzbar, Gold = Sammeln, Weiß/Eisblau = Wind und Tempo, Ultramarin = Figur.
+// Leitfarben fest vergeben: Signalorange = Seile, Gas, Bewegung, Hellgrün (schwach) = nur Schwachstellen, Weiß/Eisblau = Wind und Tempo, Ultramarin = Figur.
 export const PALETTE = {
   stein: ['#A39DBD', '#6E6A8E', '#2A2848'],
   dach: ['#C2674A', '#7E3B3A', '#2E1E36'],
@@ -33,6 +33,11 @@ export const PALETTE = {
   eisen: ['#737CA6', '#3A4069', '#151833'],
   holz: ['#9C7A72', '#5D4552', '#241B35'],
   gruen: ['#5FA590', '#2B625F', '#112E3B'],
+  // Wald der Riesen: Rinde, Laub im Mondlicht, Schwachstelle am Riesen (diese Farbe nur dort)
+  rinde: ['#B3A5AE', '#6E5E78', '#37305A'],
+  laub: ['#4F8A86', '#24504F', '#0D2230'],
+  maske: ['#F6EEE2', '#BDB0C6', '#665C8E'],
+  schwach: ['#B6FF9E', '#4FAE6A', '#0C1A22'],
   lampe: ['#FFE6B4', '#F5B062', '#8A4A3C'],
   mond: '#E6ECFF', mondlicht: '#B8C8FF', fuell: '#3A4A8A', stern: '#DCE4FF',
 };

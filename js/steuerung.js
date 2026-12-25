@@ -2,12 +2,11 @@
 // kurzer Sprung beim frühen Loslassen, stärkere Schwerkraft beim Fallen, Rennen (Umschalt) und Gehen (X), fahrende Plattformen.
 // Die Geschwindigkeit ist die Absicht des Spielers: Hänge, Stufen und Kanten bremsen sie nicht, nur Wände, die wirklich aufhalten.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.16';
-import { STEIG_MAX, freieStrecke } from './physik.js?v=v0.16';
-import { windBei } from './wind.js?v=v0.16';
-import { stromBei } from './strom.js?v=v0.16';
+import { W } from './werte.js?v=r0.1';
+import { STEIG_MAX, freieStrecke } from './physik.js?v=r0.1';
 
 const klemm01 = x => Math.max(0, Math.min(1, x));
+const KANTE_TEMPO = 9, KANTE_TIEF = 5.5;   // Sprunghilfe: ab diesem Tempo (m/s), ab dieser Tiefe (m); niedrigere Dächer bleiben zum Herunterlaufen
 export const SCHALTER = { rennen: true, gehen: true };
 const v2Max = v => Math.hypot(v.x, v.z) + 0.01;
 const COS_STEIL = Math.cos(STEIG_MAX);   // Böden mit flacherer Normale sind zu steil zum Stehen
@@ -50,17 +49,13 @@ export class Steuerung {
     this.wand = null;               // Wandlauf: { w: Laufwand, dir, t, tempo }
     this.gleiten = null;            // auf der Schiene: { s: Schiene, i, u, dir, tempo }
     this.laufwaende = []; this.schienen = [];   // setzt start.js aus der Karte
-    this.winde = []; this.tuecher = [];         // Aufwinde und Sprungtücher (wind.js), ebenso
-    this.wind = null;
-    this.stroeme = []; this.strom = null; this.stromV = 0; this._st = {};   // Windstrom (strom.js); stromV = Tempo, das man daraus mitnimmt
     this._gp = new T.Vector3(); this._gr = new T.Vector3();
     this._hp = new T.Vector3(); this._hn = new T.Vector3(); this._hd = new T.Vector3(); this._hv = new T.Vector3(); this._hw = new T.Vector3();
     this._w = new T.Vector3(); this._f2 = new T.Vector3(); this._f = new T.Vector3(); this._r = new T.Vector3(); this._d = new T.Vector3();
   }
 
   bild(dt, e, kam, plattformen = []) {
-    this.ereignis = null; this.stromDrehung = 0;
-    if (this.haken || this.gleiten || this.wand || this.klettern) this.strom = null;
+    this.ereignis = null;
     // Wunschrichtung relativ zur Kamera
     const vor = (e.taste('KeyW') ? 1 : 0) - (e.taste('KeyS') ? 1 : 0) + (e.achse?.y || 0);
     const seit = (e.taste('KeyD') ? 1 : 0) - (e.taste('KeyA') ? 1 : 0) + (e.achse?.x || 0);   // Stick (touch.js): stufenlos
@@ -87,7 +82,9 @@ export class Steuerung {
     // Hochziehen läuft: festen Weg abfahren (erst hoch, dann über die Kante), dann normal weiter
     if (this.klettern) return this.kletterSchritt(dt, wunsch);
     // Am Wurfhaken: Seil als Pendel (eigener Schritt, haken.js wählt den Anker und löst aus)
-    if (this.haken) return this.hakenSchritt(dt, e, wunsch);
+    // Riesenkampf (kampf.js): Hieb und Griff des Riesen führen die Figur selbst, zwei Seile bringen ihren eigenen Flug mit (zweiseil.js)
+    if (this.lenker) return this.lenker(dt, e, wunsch);
+    if (this.haken) return this.haken.schritt ? this.haken.schritt(dt, e, wunsch) : this.hakenSchritt(dt, e, wunsch);
     // Wandlauf und Gleiten (M2): laufen schon oder beginnen jetzt (in der Luft an einer Lauf-Wand bzw. über einer Schiene)
     this.wandSperre = Math.max(0, (this.wandSperre || 0) - dt);
     this.gleitSperre = Math.max(0, (this.gleitSperre || 0) - dt);
@@ -95,8 +92,9 @@ export class Steuerung {
     if (this.wand) return this.wandSchritt(dt, e, wunsch);
     if (!this.amBoden && this.gleitSuchen()) return this.gleitSchritt(dt, e);
     if (!this.amBoden && this.wandSuchen(wunsch)) return this.wandSchritt(dt, e, wunsch);
-    // Kante greifen: in der Luft gegen eine Wand gedrückt, die oben eine begehbare Kante hat
-    if (!this.amBoden && wunsch.lengthSq() > 0.25 && this.vy < 5 && this.kapsel.waende.length) {
+    // Kante greifen: in der Luft gegen eine Wand gedrückt, die oben eine begehbare Kante hat. Am Boden mit Anlauf (v0.17): über
+    // Kisten, Mauern und Absätze bis 2,1 m geht es ohne Halt hinüber, der Schwung bleibt
+    if ((!this.amBoden || (this.anprall > 0 && this.anprallV > 4.5 && !this.traeger)) && wunsch.lengthSq() > 0.25 && this.vy < 5 && this.kapsel.waende.length) {
       const wl = Math.hypot(wunsch.x, wunsch.z), wx = wunsch.x / wl, wz = wunsch.z / wl;
       if (this.kapsel.waende.some(n => n.x * wx + n.z * wz < -0.5)) {
         const k = this.kapsel.kante(wx, wz);
@@ -146,7 +144,7 @@ export class Steuerung {
     this.slidePause = Math.max(0, (this.slidePause || 0) - dt);
     this.luftDashPause = Math.max(0, (this.luftDashPause || 0) - dt);
     const vS = Math.hypot(this.v.x, this.v.z);
-    // Slide-Kette (Vaultline): C gehalten beim Aufkommen startet den Slide sofort und nimmt das Landetempo mit
+    // Slide-Kette: C gehalten beim Aufkommen startet den Slide sofort und nimmt das Landetempo mit
     const slideJetzt = this.slideWunsch > 0 || (e.taste('KeyC') && this.landeZeit < 0.12);
     if (!this.slide && slideJetzt && this.amBoden && !this.rutscht && vS > 3.5 && this.slidePause <= 0) {
       this.slide = { t: 0, dauer: 0.85, x: this.v.x / vS, z: this.v.z / vS, v0: Math.min(W.hoechsttempo, Math.max(vS + W.slideSchub, W.rennen + 1.5)) };
@@ -199,7 +197,7 @@ export class Steuerung {
 
     // Hang (v0.6): auf begehbaren Hängen gibt bergab laufen Tempo (über das Renntempo hinaus, Schwung bleibt dann wie
     // nach einem Slide), bergauf bremst es halb so stark. Nur mit Eingabe, nicht beim Rutschen
-    if (this.amBoden && !this.rutscht && !this.strom && ug && ug.n.y < 0.995 && wunsch.lengthSq() > 0.01) {
+    if (this.amBoden && !this.rutscht && ug && ug.n.y < 0.995 && wunsch.lengthSq() > 0.01) {
       const n = ug.n, sinT = Math.hypot(n.x, n.z), bx = n.x / sinT, bz = n.z / sinT;
       const vS2 = Math.hypot(this.v.x, this.v.z);
       if (vS2 > 1) {
@@ -236,12 +234,22 @@ export class Steuerung {
     }
     const dv = ziel.sub(this.v);
     const schritt = a * dt;
-    if (!this.rutscht && !this.slide && !this.dash && !this.luftDash && !this.strom) { if (dv.length() <= schritt) this.v.add(dv); else this.v.addScaledVector(dv.normalize(), schritt); }
+    if (!this.rutscht && !this.slide && !this.dash && !this.luftDash) { if (dv.length() <= schritt) this.v.add(dv); else this.v.addScaledVector(dv.normalize(), schritt); }
 
-    this.stromSchritt(dt, wr);
+
+    // Sprunghilfe: im Rennen kurz vor einer Kante, hinter der es tief hinuntergeht, von selbst abspringen
+    let vonSelbst = false; this.kanteNah = false;
+    if (this.amBoden && !this.traeger && !this.rutscht && !this.dash && hat) {
+      const v = Math.hypot(this.v.x, this.v.z), wl = Math.hypot(wr.x, wr.z) || 1;
+      if (v > 5 && (this.v.x * wr.x + this.v.z * wr.z) / (v * wl) > 0.7) {
+        const x = this.v.x / v, z = this.v.z / v, tief = w => this.kapsel.tiefeBei(x * w, z * w, KANTE_TIEF) >= KANTE_TIEF;
+        this.kanteNah = tief(1 + v * 0.45);   // für den Hinweis
+        if (this.kantenHilfe && v > KANTE_TEMPO && tief(0.3 + v * dt * 2)) vonSelbst = true;
+      }
+    }
 
     // Springen
-    if (e.neu('Space')) this.puffer = W.puffer;
+    if (e.neu('Space') || vonSelbst) this.puffer = W.puffer;
     else this.puffer = Math.max(0, this.puffer - dt);
     this.kojote = this.amBoden ? W.kojote : Math.max(0, this.kojote - dt);
     if (this.amBoden) this.luftSprung = true;
@@ -255,7 +263,7 @@ export class Steuerung {
       }
       if (this.traeger && this.traeger.delta.y > 0 && dt > 0) this.vy += this.traeger.delta.y / dt;   // Aufzug gibt Schwung mit
       this.puffer = 0; this.kojote = 0;
-      this.steigt = true;
+      this.steigt = !vonSelbst || e.taste('Space');   // von selbst: voller Sprung, auch ohne gehaltene Taste
       this.kapsel.bodenfang(false);
       this.sprungStart = this.fuss.y; this.sprungHoechst = this.fuss.y;
       this.ereignis = 'sprung';
@@ -290,26 +298,8 @@ export class Steuerung {
 
     let g = this.vy > 0 ? W.schwerkraft : W.schwerkraft * W.fallfaktor;
     if (this.schwebe > 0) { this.schwebe -= dt; g *= 0.55; }
-    // Aufwind (wind.js): zieht auf eine Steiggeschwindigkeit, die zur Oberkante hin ausläuft, dort schwebt man. Der Schwung bleibt,
-    // Doppelsprung und Dash sind wieder frei
-    const wind = !this.luftDash && !(this.strom && this.stromV > 18) && !traegt(plattformen, this) ? windBei(this.winde, this.fuss) : null;
-    if (wind) {
-      const ziel = Math.max(-3, Math.min(17, (wind.y1 - this.fuss.y) * 2.2));
-      if (!this.wind) { this.ereignis = 'aufwind'; this.sprungStart = this.sprungHoechst = this.fuss.y; }
-      this.vy = this.vy > ziel ? Math.max(ziel, this.vy - g * dt) : this.vy + (ziel - this.vy) * Math.min(1, dt * 7);
-      // ohne Eingabe hält der Wind einen in der Säule: mit dem Daumen heißt das hineinlaufen, loslassen, oben weiter
-      if (!hat) { const k = Math.min(1, dt * 9); this.v.x += ((wind.x - this.fuss.x) * 1.6 - this.v.x) * k; this.v.z += ((wind.z - this.fuss.z) * 1.6 - this.v.z) * k; }
-      this.amBoden = false; this.steigt = false; this.slide = null; this.luftSprung = true; this.luftDashFrei = true; this.wandTritte = 0;
-      this.kapsel.bodenfang(false);
-    }
-    this.wind = wind;
-    if (wind) { /* der Wind trägt */ }
-    else if (this.rutscht) { /* Tempo kommt aus dem Hang */ }
+    if (this.rutscht) { /* Tempo kommt aus dem Hang */ }
     else if (this.amBoden && this.vy <= 0) this.vy = -1;      // am Boden leicht andrücken, das Fangen hält die Füße am Boden
-    else if (this.strom?.luft) {                // freies Stück des Windstroms: trägt auf der Bahn, federt weich zur Mitte
-      const S = this.strom; this.vy += (S.ty * this.stromV + (S.y - this.fuss.y) * 3.5 - this.vy) * Math.min(1, dt * 9);
-      this.amBoden = false; this.steigt = false; this.slide = null; this.luftSprung = true; this.luftDashFrei = true; this.kapsel.bodenfang(false);
-    }
     else if (this.luftDash) this.vy = 0.3;                     // Luft-Dash: kurz gerade durch die Luft
     else this.vy = Math.max(-W.maxfall, this.vy - g * dt);
 
@@ -330,10 +320,7 @@ export class Steuerung {
     // Deckel: waagrecht nie über das Höchsttempo
     const vhNeu = Math.hypot(this.v.x, this.v.z);
     // über dem Höchsttempo (Schwung vom Seil): in der Luft weich zurück (höchstens 1,25 ×), am Boden hart
-    // Aus dem Windstrom: sein Tempo gilt als Deckel und klingt danach in Ruhe ab
-    if (this.strom) { /* der Strom gibt das Tempo vor */ }
-    else if (this.stromV > W.hoechsttempo && vhNeu > W.hoechsttempo) this.v.multiplyScalar(Math.min(1, this.stromV / vhNeu));
-    else if (vhNeu > W.hoechsttempo) {
+    if (vhNeu > W.hoechsttempo) {
       const ziel = this.amBoden ? W.hoechsttempo : Math.min(W.hoechsttempo * 1.25, Math.max(W.hoechsttempo, vhNeu - Math.max(6, (vhNeu - W.hoechsttempo) * 2) * dt));
       this.v.multiplyScalar(ziel / vhNeu);
     }
@@ -349,6 +336,8 @@ export class Steuerung {
     // Die tragende Plattform zählt beim Abgleich nicht (ihr Collider steht noch an der alten Stelle); minY hält die Füße oben
     const m = this.kapsel.bewegen(soll, traeger ? traeger.collider : null, minY, dt);
     this.amBoden = (this.kapsel.amBoden || !!traeger) && this.vy <= 0 && !this.rutscht;
+    // Wer ohne Eingabe steht, bleibt stehen: auf einer Kante glitte die runde Kapsel sonst langsam hinunter
+    if (this.amBoden && warBoden && !hat && !traeger && !schieber && !this.slide && Math.hypot(this.v.x, this.v.z) < 0.05 && Math.hypot(m.x, m.z) < 0.05) { this.kapsel.stehen(); m.x = m.y = m.z = 0; }
     this.rutschFest = this.rutscht && Math.hypot(m.x, m.y, m.z) < Math.hypot(soll.x, soll.y, soll.z) * 0.2 ? (this.rutschFest || 0) + dt : 0;
     if (this.rutschFest > 0.2) { this.rutschSperre = 0.6; this.rutschFest = 0; this.rutschZeit = 0; this.rutschNach = 0; this.rutschBild = false; }
     if (this.vy > 0 && m.y < soll.y * 0.5) this.vy = 0;       // Kopf gestoßen
@@ -381,17 +370,6 @@ export class Steuerung {
         this.v.x *= nv / vL; this.v.z *= nv / vL;
       }
     }
-    // Sprungtuch: jede Landung federt zurück, mit gehaltenem Sprung ein Drittel höher; der Schwung nach vorn bleibt
-    if (this.amBoden && !traeger && this.tuecher.length) {
-      const f = this._f2.copy(this.fuss); f.x += m.x; f.y += m.y; f.z += m.z;
-      const t = this.tuecher.find(q => q.traegt(f));
-      if (t) {
-        this.vy = Math.sqrt(2 * W.schwerkraft * t.hoch * (e.taste('Space') ? 1.34 : 1));
-        this.amBoden = false; this.steigt = false; this.slide = null; this.puffer = 0; this.kojote = 0; this.wandTritte = 0; this.luftSprung = true; this.luftDashFrei = true;
-        this.kapsel.bodenfang(false); this.sprungStart = this.sprungHoechst = f.y;
-        this.ereignis = 'tuch';
-      }
-    }
     this.vyVorher = this.vy;
 
     // Blickrichtung der Figur: weich zur Laufrichtung drehen (oder zur festen Richtung, z. B. beim Zielen)
@@ -419,31 +397,6 @@ export class Steuerung {
     let dd = this.blick - alt; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
     this.dreh = dt > 0 ? dd / dt : 0;
     return v2;
-  }
-
-  // ---------- Windstrom ----------
-  // Zieht auf das Tempo der Bahn und dreht mit ihr. Quer lenkt die Eingabe (ohne Eingabe weich zur Mitte), rückwärts bremst.
-  // drehung = um so viel dreht die Bahn in diesem Schritt; start.js nimmt die Kamera mit, damit „vorn“ vorn bleibt.
-  stromSchritt(dt, wr) {
-    const war = this.strom, v = Math.hypot(this.v.x, this.v.z), S = this.stroeme.length && !this.rutscht ? stromBei(this.stroeme, this.fuss, v * dt * 0.5, this._st) : null;
-    this.strom = S; this.stromDrehung = 0;
-    if (!S) { this.stromV = Math.max(0, this.stromV - 7 * dt); return; }
-    const qx = -S.z, qz = S.x, wl = Math.max(1, Math.hypot(wr.x, wr.z)), vor = (wr.x * S.x + wr.z * S.z) / wl, seit = (wr.x * qx + wr.z * qz) / wl;
-    let l = this.v.x * S.x + this.v.z * S.z, q = this.v.x * qx + this.v.z * qz;
-    if (!war) { this.ereignis = this.ereignis || 'strom'; this.stromQuer = q; } else {
-      this.stromDrehung = Math.atan2(this._stX * S.z - this._stZ * S.x, this._stX * S.x + this._stZ * S.z);
-      q = this.stromQuer;   // die Bahn dreht sich unter einem weg, das ist kein Querlaufen
-    }
-    this._stX = S.x; this._stZ = S.z;
-    const ziel = vor < -0.35 && !S.luft ? 6 : S.tempo;
-    l += Math.max(-34 * dt, Math.min(30 * dt, ziel - l));
-    let zq = Math.abs(seit) > 0.15 ? seit * 10 : -S.d * 1.6;
-    if (S.luft) zq = seit * 4 - S.d * 2.6;
-    const rand = S.strom.breite - 1.1; if (Math.abs(S.d) > rand && zq * S.d > 0) zq = -(S.d - Math.sign(S.d) * rand) * 4;
-    q += (zq - q) * Math.min(1, dt * 9); this.stromQuer = q;
-    this.v.set(S.x * l + qx * q, 0, S.z * l + qz * q); this.stromV = Math.max(0, l);
-    if (this.slide) { this.slide.x = S.x; this.slide.z = S.z; this.slide.v0 = Math.max(this.slide.v0, l); }
-    if (this.luftDash) { this.luftDash.x = S.x; this.luftDash.z = S.z; this.luftDash.v = Math.max(this.luftDash.v, l); }
   }
 
   // ---------- Wandlauf (M2) ----------
@@ -728,7 +681,6 @@ export class Steuerung {
     this.kapsel.setzen(p);
     this.v.set(0, 0, 0); this.vy = 0;
     this.blick = blick; this.fuss.copy(p);
-    this.wind = null; this.strom = null; this.stromV = 0;
     this.versetzt = true;           // für die Grafik: nicht von der alten Stelle herübergleiten
   }
   // Übertritt durch einen Riss (arena.js): um d verschieben, Tempo, Blick und alles andere bleiben

@@ -22,12 +22,8 @@ export function zurueck() {
   if (t - zuletzt < 250) return;   // Maus-Taste und Seiten-Zurück kommen manchmal beide an: nur einmal
   zuletzt = t;
   if (imSpiel()) return;
-  // Heldenerschaffung: ihr Zurück-Knopf (Seite zurück, auf Seite 1 schließen, wenn das geht)
-  const hw = document.getElementById('heldenwahl');
-  if (hw && !hw.hidden) { const z = hw.querySelector('.zurueck'); if (z && z.style.visibility !== 'hidden') z.click(); return; }
-  // Gemeinsam spielen und die Tafeln im Hauptmenü schließen auf Esc
-  const netz = document.getElementById('netzTafel');
-  if ((netz && !netz.hidden) || body().classList.contains('einstellungen-offen')) { esc(); return; }
+  // Tafeln im Hauptmenü schließen auf Esc
+  if (body().classList.contains('einstellungen-offen')) { esc(); return; }
   for (const f of haken) if (f()) return;
 }
 
@@ -50,7 +46,7 @@ let falle = false;
 const falleStellen = () => {
   if (falle) return;
   falle = true;
-  try { history.pushState({ vaultlineFalle: 1 }, '', location.href); } catch (e) { /* ohne Verlauf */ }
+  try { history.pushState({ requienFalle: 1 }, '', location.href); } catch (e) { /* ohne Verlauf */ }
 };
 for (const typ of ['pointerdown', 'keydown']) addEventListener(typ, e => { if (e.isTrusted) falleStellen(); }, true);
 addEventListener('popstate', () => { falle = false; zurueck(); });

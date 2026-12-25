@@ -1,9 +1,9 @@
 // Kamera hinter dem Helden, leicht über die rechte Schulter. Die Maus dreht (gefangen), das Mausrad zoomt.
 // Stößt die Kamera an eine Wand, rückt sie sofort heran und gleitet danach weich zurück.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.16';
-import { freieStrecke } from './physik.js?v=v0.16';
-import { RUHE } from './ruhe.js?v=v0.16';
+import { W } from './werte.js?v=r0.1';
+import { freieStrecke } from './physik.js?v=r0.1';
+import { RUHE } from './ruhe.js?v=r0.1';
 const NICK_MAX = 88 * Math.PI / 180;
 
 export class Verfolger {
@@ -93,12 +93,13 @@ export class Verfolger {
   }
 
   folgen(dt, fuss, sofort = false) {
+    if (this.regie?.(dt, this.k)) { this.wackelnBild(); return; }   // Szenen im Riesenkampf (kampf.js) führen die Kamera frei
     if (this.kino && this.kinoBild(dt)) { this.wackelnBild(); return; }
     this.zielIst += (this.ziel - this.zielIst) * Math.min(1, dt * 11);
     // Tempo-Sicht (Reel 192, Rückmeldung 10.12.): ab Lauftempo wird das Sichtfeld beim Rennen bis 8° weiter, im Flug 3° mehr;
     // beim Zielen nicht; folgt dem Wackel-Regler (Halb = halb, Aus = ohne). tempo/inLuft setzt start.js je Bild
     const sprint = Math.max(0, Math.min(1, ((this.tempo || 0) - W.laufen) / Math.max(0.5, W.rennen - W.laufen)));
-    // Tempo-Stufe (Vaultline, Stil-Blatt 5): über dem Renntempo weiter, zusammen höchstens +15° beim Höchsttempo; hoch = 0 … 1 über dem Renntempo
+    // Tempo-Stufe : über dem Renntempo weiter, zusammen höchstens +15° beim Höchsttempo; hoch = 0 … 1 über dem Renntempo
     const hoch = this.hoch = Math.max(0, Math.min(1, ((this.tempo || 0) - W.rennen) / Math.max(1, W.hoechsttempo - W.rennen)));
     // Am Seil (M1): Sichtfeld 4° weiter; seilSeite (-1 … 1, Anker links/rechts vom Blick) setzt start.js je Bild
     this.seilIst = (this.seilIst || 0) + ((this.seilSeite != null ? 1 : 0) - (this.seilIst || 0)) * Math.min(1, dt * 5);

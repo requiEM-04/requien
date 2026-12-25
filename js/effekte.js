@@ -1,15 +1,15 @@
 // Bewegungs-Effekte (v0.10), alle in der Welt statt als Ebene über dem Bild:
 // - Windlinien: lange, spitz zulaufende Striche, die in der Luft stehen und an denen man vorbeizieht. Sie flackern nicht, zeigen
 //   echte Tiefe und lassen einen Schlauch um den Weg frei.
-// - Teilchen: Staub-Ballen in zwei harten Tönen, die sich von innen auflösen, und Keile (Funken, Windsplitter, Goldsplitter).
+// - Teilchen: Staub-Ballen in zwei harten Tönen, die sich von innen auflösen, und Keile (Funken, Windsplitter).
 // - Ringe: dünne, unregelmäßig gebrochene Ringe für Landung, Doppelsprung, Dash, Loslassen und Sammeln.
 // - Bänder: Luftfahnen an Händen und Füßen in Weiß und Eisblau.
 // Jede Gruppe ist ein Zeichenaufruf; gerechnet wird auf der CPU in festen Feldern (nichts wird im Spiel neu angelegt).
-// Farben nur aus farben.js: Wind weiß/eisblau, Bewegung orange, Sammeln gold, Staub in der Farbe der Karte.
+// Farben nur aus farben.js: Wind weiß/eisblau, Bewegung orange, Staub in der Farbe der Karte.
 import * as T from 'drei';
-import { FARBEN, PALETTE } from './farben.js?v=v0.16';
-import { rauschKarte } from './rauschbild.js?v=v0.16';
-import { RUHE } from './ruhe.js?v=v0.16';
+import { FARBEN, PALETTE } from './farben.js?v=r0.1';
+import { rauschKarte } from './rauschbild.js?v=r0.1';
+import { RUHE } from './ruhe.js?v=r0.1';
 
 const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, float, length, max, mix, normalize, positionGeometry, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } = T.TSL;
 const farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
@@ -142,7 +142,6 @@ export class Effekte {
     this.baender = new Baender(szene, ['WristL', 'WristR', 'FootL', 'FootR']);
     this.linienRest = 0; this.staubRest = 0; this.funkenRest = 0; this.st = 0; this.seilT = 0; this.fussAlt = { FootL: 1, FootR: 1 }; this._p = new T.Vector3();
   }
-  goldeneFahnen() { this.baender.rand.value.set(...F.gold).multiplyScalar(1.3); }   // Belohnung (funde.js)
   get zahl() { return this.T.reduce((n, t) => n + (t.an ? 1 : 0), 0); }
 
   // ---------- Bausteine ----------
@@ -196,18 +195,6 @@ export class Effekte {
     this.ring(_v, _q, 0.2, 1.2, 0.3, { dicke: 0.3, a: 0.85 });
     for (let i = 0; i < 7; i++) { const s = zuf(-2, 2); this.ballen(_v.x, _v.y + zuf(-0.3, 0.3), _v.z, n.x * zuf(1, 2.6) - n.z * s, zuf(-1, 1.6), n.z * zuf(1, 2.6) + n.x * s, zuf(0.12, 0.2), zuf(0.3, 0.5)); }
   }
-  // Eintauchen ins Wolkenmeer: Wolken schlagen rund um die Figur hoch
-  wolkenbruch(p, v) {
-    for (let i = 0; i < 34; i++) { const w = zuf(0, 6.283), r = zuf(0.3, 2.4), s = zuf(2, 7); this.ballen(p.x + Math.cos(w) * r, p.y - zuf(0, 3), p.z + Math.sin(w) * r, Math.cos(w) * s + v.x * 0.3, zuf(-6, 6), Math.sin(w) * s + v.z * 0.3, zuf(0.5, 1.1), zuf(0.6, 1.1), { a: 0.8, zieh: 2.4 }); }
-    this.ring(_v.set(p.x, p.y - 1, p.z), BODEN, 1, 7, 0.55, { dicke: 0.1, a: 0.5, f: F.eis });
-  }
-  gold(p) {
-    for (let i = 0; i < 22; i++) { const w = zuf(0, 6.283), h = zuf(-0.6, 1), c = Math.sqrt(1 - Math.min(1, h * h)), s = zuf(3, 7.5); this.keil(p.x, p.y, p.z, Math.cos(w) * c * s, h * s + 1, Math.sin(w) * c * s, zuf(0.035, 0.07), zuf(0.14, 0.32), zuf(0.35, 0.7), { f: Math.random() < 0.4 ? F.goldHell : F.gold, glut: 0.7, g: 6, zieh: 3 }); }
-    this.zurKamera = this.zurKamera || new T.Quaternion();
-    this.ring(p, this.zurKamera, 0.3, 2.0, 0.4, { dicke: 0.16, a: 0.95, f: F.gold, glut: 0.35 });
-    this.ring(p, this.zurKamera, 0.2, 1.2, 0.3, { dicke: 0.18, a: 0.9, f: F.goldHell, glut: 0.4 });
-  }
-
   // ---------- je Bild ----------
   // z: { held, fuss, v (waagrecht), vy, boden, slide, wand (Laufwand-Zustand), gleiten, gleitR, dash, seil, kamera, an }
   bild(dt, z) {

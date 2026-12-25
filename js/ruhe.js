@@ -1,7 +1,7 @@
 // Blitze und Wackeln (Barrierefreiheit): „Blitze: Voll · Gedämpft“ und „Wackeln: Voll · Halb · Aus“ in Pause und Hauptmenü.
-// Gemerkt in vaultline.blitze / vaultline.wackeln. Ohne gemerkte Wahl gilt die Systemeinstellung „Bewegung reduzieren“
+// Gemerkt in requien.blitze / requien.wackeln. Ohne gemerkte Wahl gilt die Systemeinstellung „Bewegung reduzieren“
 // (dann Gedämpft und Aus). Die Verbraucher lesen RUHE direkt (kamera.js, nachbild.js, zauberbild.js, start.js).
-const SCHLUESSEL = { blitze: 'vaultline.blitze', wackeln: 'vaultline.wackeln' };
+const SCHLUESSEL = { blitze: 'requien.blitze', wackeln: 'requien.wackeln' };
 const WERTE = { blitze: ['voll', 'gedaempft'], wackeln: ['voll', 'halb', 'aus'] };
 const WACKEL_F = { voll: 1, halb: 0.45, aus: 0 };
 

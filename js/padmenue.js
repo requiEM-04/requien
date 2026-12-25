@@ -1,9 +1,9 @@
 // Menüs mit dem Controller: Stick oder Steuerkreuz wählt, A nimmt, B geht zurück, links/rechts stellt eine Zeile der Einstellungen,
 // L1/R1 blättert in der Pause, der rechte Stick rollt lange Tafeln. Die Auswahl ist die Klasse .pf (nicht der Fokus des Browsers,
 // sonst drücken manche Browser den Knopf selbst noch einmal). Unten steht eine Leiste, was die Tasten tun.
-import { K, padMenueSetzen, padTexte, beiPadWeg } from './pad.js?v=v0.16';
-import { PAD, beiWechsel } from './geraet.js?v=v0.16';
-import { klangGesperrt } from './klang.js?v=v0.16';
+import { K, padMenueSetzen, padTexte, beiPadWeg } from './pad.js?v=r0.1';
+import { PAD, beiWechsel } from './geraet.js?v=r0.1';
+import { klangGesperrt } from './klang.js?v=r0.1';
 
 const $ = s => document.querySelector(s);
 const sichtbar = e => !!e && e.getClientRects().length > 0;
@@ -19,9 +19,10 @@ function ebene() {
   const hm = $('#hauptmenue');
   if (sichtbar(hm)) {
     if (document.body.classList.contains('aufbruch')) return null;
-    const t = hm.querySelector('.einstellungen');
-    return sichtbar(t) ? { feld: t, rollt: t, zurueck: () => t.querySelector('.zurueck').click() } : { feld: hm.querySelector('nav') };
+    const t = [...hm.querySelectorAll('.einstellungen')].find(sichtbar);
+    return t ? { feld: t, rollt: t, zurueck: () => t.querySelector('.zurueck').click() } : { feld: hm.querySelector('nav') };
   }
+  if (document.body.classList.contains('kampf-ende')) return { feld: $('#kampf .ende') };
   if (sichtbar($('#laden'))) return { feld: $('#ladeHinweis') };
   if (sichtbar($('#pause'))) {
     const t = $('.pause-tafel'), nav = $('#pause nav');
@@ -30,7 +31,7 @@ function ebene() {
   }
   return null;
 }
-const punkte = feld => feld ? [...feld.querySelectorAll('.punkt, .zeile, .zurueck, #fehlerNeu, #ladeNeu')].filter(sichtbar) : [];
+const punkte = feld => feld ? [...feld.querySelectorAll('.punkt, .zeile, .zurueck, .ende button, #fehlerNeu, #ladeNeu')].filter(sichtbar) : [];
 
 let wahl = null, inTafel = false, halt = '', warte = 0, schnell = 0;
 function waehlen(e) {
@@ -96,7 +97,7 @@ function zeigen(E) {
   leiste.classList.toggle('stellen', !!wahl?.classList.contains('zeile')); leiste.classList.toggle('blatt', !!E.pause); leiste.classList.toggle('zurueck', !!E.zurueck);
   leiste.classList.toggle('ohneton', klangGesperrt());
 }
-// Pause öffnet sich (start.js): Auswahl auf „Weiter“, mit der Ansicht-Taste gleich in den Funden
+// Pause öffnet sich (start.js): Auswahl auf „Weiter“, mit der Ansicht-Taste gleich in der Steuerung
 export function padPause(reiter) {
   inTafel = false; waehlen(null); if (!PAD.an) return;
   const k = reiter && $(`#pause [data-reiter=${reiter}]`);

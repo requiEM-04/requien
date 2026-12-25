@@ -1,5 +1,5 @@
 // Einstellbare Werte für Bewegung, Sprung und Kamera. Die Regler-Tafel setzt sie später im Spiel,
-// gespeichert im Browser unter 'vaultline.werte'. Einheiten: Meter, Sekunden, Grad.
+// gespeichert im Browser unter 'requien.werte'. Einheiten: Meter, Sekunden, Grad.
 export const STANDARD = {
   gehen: 2.0,            // m/s mit X (Rückmeldung 13.12.: noch langsamer, vorher 2,4 / 5,6 / 8,8, davor 3 / 7 / 11)
   laufen: 6.5,           // m/s normal (v0.7: schneller, vorher 5,6 / 4,6)
@@ -48,7 +48,7 @@ export const STANDARD = {
   breite: 1.0,           // Figurenbreite (die schlanke Statur aus Blender ist jetzt da)
 };
 
-const SCHLUESSEL = 'vaultline.werte';
+const SCHLUESSEL = 'requien.werte';
 // Stand der Standardwerte: ändern sie sich (neuer Sprung), gelten gespeicherte Bewegungswerte nicht mehr, Kamera und Maus bleiben
 const STAND = 12;
 // v0.5: Kamera-Abstand neu (Figur kleiner im Bild), darum bleiben diesmal nur Sichtfeld und Maus

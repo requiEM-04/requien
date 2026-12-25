@@ -1,7 +1,7 @@
 // Renderer mit WebGPU, Rückfall auf WebGL 2 (automatisch durch three.js). ?webgl in der Adresse erzwingt WebGL 2.
 // Grafikstufen: leicht, mittel, hoch. Ohne eigene Wahl startet "mittel" und geht bei zu wenig Bildern auf "leicht".
 import * as T from 'drei';
-import { HANDY } from './geraet.js?v=v0.16';
+import { HANDY } from './geraet.js?v=r0.1';
 
 // Handy: der Bildschirm hat zwei bis drei Bildpunkte je CSS-Pixel. Dort begrenzt mp (Millionen Bildpunkte) die Auflösung, sonst wäre
 // das Bild entweder verwaschen oder viel zu groß. Die Schattenkarte bleibt klein (Safari beendet Seiten mit zu viel Speicher).
@@ -10,7 +10,7 @@ export const STUFEN = {
   mittel: { pixel: 1, mp: 1.05, welt: 4096, kanten: true, lampen: 6 },
   hoch: { pixel: 2, mp: 1.8, welt: 4096, kanten: true, lampen: 8 },
 };
-const SCHLUESSEL = 'vaultline.grafik';
+const SCHLUESSEL = 'requien.grafik';
 
 export function gewaehlteStufe() {
   try { const s = localStorage.getItem(SCHLUESSEL); if (STUFEN[s]) return { stufe: s, eigen: true }; } catch (e) { /* ohne Speicher */ }

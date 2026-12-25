@@ -5,7 +5,7 @@
 // Esc hält an.
 // Mit Fingern oder Controller (geraet.js) gibt es nichts zu fangen: touch.js und pad.js drücken dieselben Tasten und setzen die
 // Achse des Sticks. Greift man dabei zur Maus, dreht sie sofort die Kamera, der nächste Klick oder Tastendruck fängt sie.
-import { TOUCH, PAD, IOS, EIGENES_FENSTER, art, beiWechsel } from './geraet.js?v=v0.16';
+import { TOUCH, PAD, IOS, EIGENES_FENSTER, art, beiWechsel } from './geraet.js?v=r0.1';
 
 export class Eingabe {
   constructor(canvas) {
