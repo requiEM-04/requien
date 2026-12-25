@@ -38,4 +38,4 @@ Playwright mit Chromium, ohne Server und ohne Grafikkarte (sagt nichts über die
 - `node werkzeuge/kulisse.mjs` malt das Menübild neu, `node werkzeuge/zeichen.mjs` die App-Zeichen.
 
 ## Adresse-Schalter
-`?direkt` ohne Hauptmenü, `?etappe=0` bis `3` beginnt dort, `?ruhig` Menübild ohne Bewegung, `?webgl` erzwingt WebGL 2, `?webgpu` schaltet WebGPU am Handy ein, `?ohnefang` für Prüfungen (`window.__tg`).
+`?direkt` ohne Hauptmenü, `?etappe=weg`, `schmal`, `vier` oder `omen` beginnt dort, `?ruhig` Menübild ohne Bewegung, `?webgl` erzwingt WebGL 2, `?webgpu` schaltet WebGPU am Handy ein, `?ohnefang` für Prüfungen (`window.__tg`).

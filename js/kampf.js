@@ -34,6 +34,7 @@ const ETAPPEN = [
   { id: 'vier', start: 'hochsitz', gegner: 'vier', wach: 54, flug: 12 },
   { id: 'omen', start: 'ausguck', gegner: 'omen', wach: 64, flug: 36 },
 ];
+const LETZTE = ETAPPEN.length - 1;
 // hoch = Höhe in m (Modell: 26, 11, 9 m), dreh = Grad je Sekunde, tempo = Trägheit der Bewegungen: größer heißt langsamer
 const GEGNER = {
   schmal: { ort: 'west', blick: 1.3, hoch: 20, modell: 11, kerben: 1, tempo: 0.68, dreh: 22, pause: [2, 3.2], raum: 24, angriffe: ['Wischen_L', 'Wischen_R'] },
@@ -58,7 +59,7 @@ export class Kampf {
     this.kam.regie = (dt, k) => this.szeneBild(dt, k);
     addEventListener('pointerdown', () => { this.tipp = true; }, true); addEventListener('keydown', e => { if (!e.repeat) this.tipp = true; }, true);
     // Wahl aus dem Menü (einstieg.js): weiter = letzter Stand, neu = von vorn, omen = gleich zum Boss
-    const w = window.__start, st = standLesen(); this.etappe = w === 'neu' ? 0 : w === 'omen' ? 3 : Math.min(3, st); const q = new URLSearchParams(location.search).get('etappe'); if (q != null) this.etappe = klemm(+q || 0, 0, 3); this.gesehenVorspann = this.etappe > 0; this.neu(); return this;
+    const w = window.__start, st = standLesen(); this.etappe = w === 'neu' ? 0 : w === 'omen' ? LETZTE : Math.min(LETZTE, st); const q = new URLSearchParams(location.search).get('etappe'); if (q != null) this.etappe = klemm(ETAPPEN.findIndex(e => e.id === q) >= 0 ? ETAPPEN.findIndex(e => e.id === q) : +q || 0, 0, LETZTE); this.gesehenVorspann = this.etappe > 0; this.neu(); return this;
   }
   // Der Weltschatten steht fest, darum liegen unter dem Riesen eigene dunkle Flecken: Füße, Hände, Rumpf
   schattenBauen() {
@@ -226,8 +227,8 @@ export class Kampf {
     const O = this.ort.ORTE.siedlung, a = O.p; this.anzeige.neu(); let titel = false; this.kam.gier = O.blick; this.kam.nick = -0.08;
     const s = Math.sin(O.blick), c = Math.cos(O.blick), ab = this.kam.sollAbstand, cn = Math.cos(0.08), hinter = [a.x + s * cn * ab + c * 0.55, a.y + 1.95 + Math.sin(0.08) * ab, a.z + c * cn * ab - s * 0.55], vorn = [hinter[0] - s * 40, hinter[1] - 40 * Math.tan(0.08), hinter[2] - c * 40];
     this.szeneAn([[0, [58, 86, 84], [2, 46, 178], 50], [4.8, [22, 60, 122], [-3, 47, 200], 46], [4.82, [36, 3.4, 18], [64, 9.6, 11], 50], [9.3, [43, 3, 15.5], [64, 8.4, 11], 46], [9.32, [25, 3, 46], [0, 10, -10], 46], [13.4, [13, 5, 31], [0, 14, -10], 42],
-      [13.42, [a.x + 3.4, a.y + 1.1, a.z - 7.5], [a.x, a.y + 2.6, a.z], 44], [16.4, [a.x + 4.6, a.y + 1.8, a.z - 6], [a.x, a.y + 2.4, a.z], 46], [16.42, [hinter[0] + s * 5, hinter[1] + 1.6, hinter[2] + c * 5], vorn, 50], [18.6, hinter, vorn, this.kam.grundSicht]], { welt: true, dauer: 18.6, skipAb: 0.5,
-      bild: t => { const z = VORSPANN.find(v => t >= v[0] && t < v[1]); this.anzeige.untertitel(z?.[2] || ''); if (!titel && t > 13.6) { titel = true; this.anzeige.logo(); } },
+      [13.42, [a.x - 1.35, a.y + 1.3, a.z - 1.75], [a.x + 0.2, a.y + 1.42, a.z], 34], [15.5, [a.x - 0.95, a.y + 1.52, a.z - 1.6], [a.x + 0.16, a.y + 1.47, a.z], 34], [15.52, [hinter[0] + s * 6, hinter[1] + 1.8, hinter[2] + c * 6], vorn, 50], [20.2, hinter, vorn, this.kam.grundSicht]], { welt: true, dauer: 20.2, skipAb: 0.5,
+      bild: t => { const z = VORSPANN.find(v => t >= v[0] && t < v[1]); this.anzeige.untertitel(z?.[2] || ''); if (!titel && t > 15.5) { titel = true; this.anzeige.logo(); } },
       ende: () => { this.anzeige.untertitel(''); this.kam.gier = O.blick; this.kam.nick = -0.08; this.gesagt.weg = false; this.beginn(); } });
   }
   // Am Ausguck angekommen: ein Blick hinunter auf den Ersten, damit man weiß, wohin es geht
@@ -275,7 +276,7 @@ export class Kampf {
   // ---------- je Bild ----------
   zeit(dt) { const Z = this.zeitlupe; if (!Z) return 1; Z.t += dt; if (Z.t < Z.halt) return 0.02; const u = (Z.t - Z.halt) / Z.dauer; if (u >= 1) { this.zeitlupe = null; return 1; } return Z.f + (1 - Z.f) * u * u * u; }
   bild(dtSpiel, dt, fuss) {
-    const S = this.S, G = this.G; this.ziel = this.zielen(); for (const f of this.leute) { const l = f.huelle.position.distanceTo(fuss); f.huelle.visible = l < 95; if (l < 55) f.bild(dtSpiel, { tempo: 0, amBoden: true, steigt: false }); }
+    const S = this.S, G = this.G; this.ziel = this.zielen(); for (const f of this.leute) { const l = f.huelle.position.distanceTo(fuss); f.huelle.visible = l < 70; if (l < 55) f.bild(dtSpiel, { tempo: 0, amBoden: true, steigt: false }); }
     const nah = !!this.ziel; if (nah && !this.warNah) this.ton.bereit(); this.warNah = nah; this.touch.bereit = nah || !!this.griffT; this.touch.wartet = this.wunschT > 0 && !nah;
     this.schattenBild(); this.haken.riese = this.nah.lebt ? this.nah : null; this.klingen.bild(dtSpiel, { seile: this.haken.seiten, flug: !!this.hieb, griff: !!this.griffT });
     // Rütteln durch Schritte und Treffer

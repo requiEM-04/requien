@@ -21,8 +21,8 @@ const HINWEISE = [
   { zeig: 'sprung', maus: () => `${k('Leertaste')} in der Luft: Gas`, touch: () => `${z('gas')} in der Luft: Gas`, pad: () => '{L1} in der Luft: Gas', wann: K => !K.S.amBoden && K.phase !== 'kampf', da: (K, H) => !!H.stoss || H.gasAn || K.etappe > 1, dauer: 0, hoechstens: 7 },
   { zeig: 'stick', maus: () => `${k('A')} oder ${k('D')} halten: flieg um ihn herum`, touch: () => 'Daumen zur Seite halten: flieg um ihn herum', pad: () => '{links} zur Seite: flieg um ihn herum', wann: K => K.phase === 'kampf', da: K => K.etappe > 1 || K.G.kerben > 0 || (K.phase === 'kampf' && hinten(K)), dauer: 0 },
   { zeig: 'hieb', maus: () => `Jetzt auf den Nacken zu, dann ${k('E')}`, touch: () => `Daumen nach vorn auf den Nacken zu, dann ${z('hieb')}`, pad: () => 'Auf den Nacken zu, dann {R1}', wann: K => K.phase === 'kampf' && hinten(K), da: K => K.etappe > 1 || K.G.kerben > 0, dauer: 0 },
-  { alle: () => 'Er springt. Lenk zur Seite, danach liegt er lange da', wann: K => K.phase === 'kampf' && K.etappe === 2, da: K => K.etappe > 2 || K.G.kerben > 0, dauer: 0 },
-  { alle: () => 'Ist der Nacken geschützt, brich ihm ein Knie', wann: K => K.phase === 'kampf' && K.etappe === 3 && K.G.zone('Nacken').zustand !== 'an' && !K.G.kniet, da: K => K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
+  { alle: () => 'Er springt. Lenk zur Seite, danach liegt er lange da', wann: K => K.phase === 'kampf' && K.G.name === 'vier', da: K => K.etappe > 2 || K.G.kerben > 0, dauer: 0 },
+  { alle: () => 'Ist der Nacken geschützt, brich ihm ein Knie', wann: K => K.phase === 'kampf' && K.G.knie && K.G.zone('Nacken').zustand !== 'an' && !K.G.kniet, da: K => K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
 ];
 
 export class Kampfanzeige {
