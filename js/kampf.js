@@ -40,7 +40,7 @@ const LETZTE = ETAPPEN.length - 1;
 const GEGNER = {
   schmal: { ort: 'west', blick: 1.3, hoch: 20, modell: 11, kerben: 1, tempo: 0.68, dreh: 22, pause: [2, 3.2], raum: 24, angriffe: ['Wischen_L', 'Wischen_R'] },
   vier: { ort: 'ost', blick: -0.9, hoch: 16, modell: 9, kerben: 2, tempo: 0.74, dreh: 30, pause: [1.7, 2.7], raum: 29, angriffe: ['Sprung', 'Wischen_L', 'Wischen_R'] },
-  omen: { ort: 'mitte', blick: 0, hoch: 48, modell: 26, kerben: 3, tempo: 0.76, dreh: 24, pause: [1.1, 1.9], raum: 54 },
+  omen: { ort: 'mitte', blick: 0, knie: true, hoch: 48, modell: 26, kerben: 3, tempo: 0.76, dreh: 24, pause: [1.1, 1.9], raum: 54 },
 };
 
 export class Kampf {
@@ -227,25 +227,25 @@ export class Kampf {
   vorspann() {
     const O = this.ort.ORTE.siedlung, a = O.p; this.anzeige.neu(); let titel = false; this.kam.gier = O.blick; this.kam.nick = -0.08;
     const s = Math.sin(O.blick), c = Math.cos(O.blick), ab = this.kam.sollAbstand, cn = Math.cos(0.08), hinter = [a.x + s * cn * ab + c * 0.55, a.y + 1.95 + Math.sin(0.08) * ab, a.z + c * cn * ab - s * 0.55], vorn = [hinter[0] - s * 40, hinter[1] - 40 * Math.tan(0.08), hinter[2] - c * 40];
-    this.szeneAn([[0, [58, 86, 84], [2, 46, 178], 50], [4.8, [22, 60, 122], [-3, 47, 200], 46], [4.82, [36, 3.4, 18], [64, 9.6, 11], 50], [9.3, [43, 3, 15.5], [64, 8.4, 11], 46], [9.32, [25, 3, 46], [0, 10, -10], 46], [13.4, [13, 5, 31], [0, 14, -10], 42],
+    this.szeneAn([[0, [58, 86, 84], [2, 46, 178], 50], [4.8, [22, 60, 122], [-3, 47, 200], 46], [4.82, [36, 3.4, 18], [64, 9.6, 11], 50], [9.3, [43, 3, 15.5], [64, 8.4, 11], 46], [9.32, [-30, 17, -46], [0, 7, -37], 46], [13.4, [-22, 15, -48], [0, 6, -40], 42],
       [13.42, [a.x - 1.35, a.y + 1.3, a.z - 1.75], [a.x + 0.2, a.y + 1.42, a.z], 34], [15.5, [a.x - 0.95, a.y + 1.52, a.z - 1.6], [a.x + 0.16, a.y + 1.47, a.z], 34], [15.52, [hinter[0] + s * 6, hinter[1] + 1.8, hinter[2] + c * 6], vorn, 50], [20.2, hinter, vorn, this.kam.grundSicht]], { welt: true, dauer: 20.2, skipAb: 0.5,
       bild: t => { const z = VORSPANN.find(v => t >= v[0] && t < v[1]); this.anzeige.untertitel(z?.[2] || ''); if (!titel && t > 15.5) { titel = true; this.anzeige.logo(); } },
       ende: () => { this.anzeige.untertitel(''); this.kam.gier = O.blick; this.kam.nick = -0.08; this.gesagt.weg = false; this.beginn(); } });
   }
   // Am Ausguck angekommen: ein Blick hinunter auf den Ersten, damit man weiß, wohin es geht
   ausblick() {
-    const S = this.S.fuss, G = this.riesen.schmal, p = this.ort.ORTE.ausguck.p, y = this.ort.STEG, x = G.ort.x - p.x, z = G.ort.z - p.z, l = Math.hypot(x, z), ux = x / l, uz = z / l;
+    const S = this.S.fuss, G = this.riesen.schmal, p = this.ort.ORTE.ausguck.p, y = this.ort.STEG, x = G.ort.x - p.x, z = G.ort.z - p.z, l = Math.hypot(x, z), ux = x / l, uz = z / l, cg = Math.cos(G.gier) * G.mass, sg = Math.sin(G.gier) * G.mass, bei = (x, y, z) => [G.ort.x + x * cg + z * sg, y * G.mass, G.ort.z - x * sg + z * cg];
     this.phase = 'ausblick'; this.anzeige.still(); this.gesagt.schmal = true;
-    this.szeneAn([[0, [S.x - ux * 7 + uz * 2, Math.max(S.y, y) + 3.4, S.z - uz * 7 - ux * 2], [G.ort.x, 14, G.ort.z], 52], [1.1, [S.x - ux * 5 + uz * 2, Math.max(S.y, y) + 3, S.z - uz * 5 - ux * 2], [G.ort.x, 11, G.ort.z], 46], [4.4, [G.ort.x - ux * 52, 24, G.ort.z - uz * 52], [G.ort.x, 8, G.ort.z], 36]], { welt: true, dauer: 4.4, skipAb: 0.5,
+    this.szeneAn([[0, [S.x - ux * 7 + uz * 2, Math.max(S.y, y) + 3.4, S.z - uz * 7 - ux * 2], [G.ort.x, 14, G.ort.z], 52], [1.1, [S.x - ux * 5 + uz * 2, Math.max(S.y, y) + 3, S.z - uz * 5 - ux * 2], [G.ort.x, 11, G.ort.z], 46], [1.7, [S.x - ux * 4 + uz * 2, Math.max(S.y, y) + 2.8, S.z - uz * 4 - ux * 2], [G.ort.x, 8, G.ort.z], 40], [1.72, bei(-17, 10, -20), bei(0, 2.5, -13), 46], [4.8, bei(-13, 7.5, -20), bei(0, 2.5, -14.5), 42]], { welt: true, dauer: 4.8, skipAb: 0.5,
       bild: t => this.anzeige.untertitel(t > 0.5 ? SAETZE.weg.ausblick : ''),
       ende: () => { this.anzeige.untertitel(''); this.phase = 'weg'; this.weiter(); this.kam.gier = Math.atan2(-(G.ort.x - S.x), -(G.ort.z - S.z)); this.kam.nick = -0.12; this.anzeige.sagen(NAMEN.alte, SAETZE.schmal.beginn, 0.6); } });
   }
   auftritt() { auftritt(this); }          // Aufwachen mit Kamerafahrt: auftritt.js
   // Der letzte Schnitt: Bild steht, die Kamera zieht um den Nacken, dann von unten, wie er fällt
   tod(p) {
-    const G = this.G, zeit = this.uhr; this.phase = 'tod'; this.anzeige.still(); this.zeitlupe = { t: 0, halt: 0.16, f: 0.07, dauer: 1.35 }; this.anzeige.kampf(false); this.ton.droehnen(1); const m1 = Math.max(0.5, G.mass), klein = G.name !== 'omen', h = G.zone('Nacken').p.clone().sub(new T.Vector3(G.p.x, 0, G.p.z)).divideScalar(m1).add(new T.Vector3(G.p.x, 0, G.p.z)), y = h.y, c = Math.cos(-G.gier), s = Math.sin(-G.gier), rx = h.x - G.p.x, rz = h.z - G.p.z, x = rx * c + rz * s, z = -rx * s + rz * c, m = G.kniet || y < 17, auf = 1.45 + (G.M.daten('Tod').tritte?.[0] ?? 2), lang = auf + (klein ? 2.1 : 3.2);   // auf = er schlägt auf
+    const G = this.G, zeit = this.uhr; this.phase = 'tod'; this.anzeige.still(); this.zeitlupe = { t: 0, halt: 0.16, f: 0.07, dauer: 1.35 }; this.anzeige.kampf(false); this.ton.droehnen(1); const m1 = Math.max(0.5, G.mass), klein = G.name !== 'omen', h = G.zone('Nacken').p.clone().sub(new T.Vector3(G.p.x, 0, G.p.z)).divideScalar(m1).add(new T.Vector3(G.p.x, 0, G.p.z)), y = h.y, c = Math.cos(-G.gier), s = Math.sin(-G.gier), rx = h.x - G.p.x, rz = h.z - G.p.z, x = rx * c + rz * s, z = -rx * s + rz * c, m = G.kniet || y < 17, auf = 1.45 + (G.M.daten('Tod').tritte?.at(-1) ?? 2), lang = auf + (klein ? 2.1 : 3.2);   // auf = er schlägt auf
     let gefallen = false, wumm = false, licht = 0;
-    this.szeneAn([[0, [x + 5, y + 1.5, z - 7], [x, y, z], 40], [1.5, [x - 5.5, y + 3, z - 6], [x, y - 0.4, z], 34], [1.52, [15, 1.7, 24], [0, m ? 9 : 14, 2], 56], [4.2, [12, 2.2, 21], [0, 4, 7], 52], [lang, [17, 11, 27], [0, 4, 5], 50]], { dauer: lang, skipAb: klein ? 1.3 : 2.4, still: false, m: m1,
+    this.szeneAn([[0, [x + 5, y + 1.5, z - 7], [x, y, z], 40], [1.5, [x - 5.5, y + 3, z - 6], [x, y - 0.4, z], 34], [1.52, [15, 1.7, 24], [0, m ? 9 : 14, 2], 56], [auf, [17, 3, 32], [0, 4, 8], 54], [lang, [21, 10, 35], [0, 3, 8], 50]], { dauer: lang, skipAb: klein ? 1.3 : 2.4, still: false, m: m1,
       bild: (t, dt) => { if (!gefallen && t > 1.45) { gefallen = true; G.fallen(); this.zeitlupe = null; this.ton.knarren(1.6, 0.5); } if (!wumm && t > auf + 0.1) { wumm = true; this.ton.erloest(); this.geschafft(zeit); }
         if (t > auf - 0.4 && (licht -= dt) <= 0) { licht = 0.05; const q = G.kapseln[Math.floor(Math.random() * G.kapseln.length)], r = q.a.clone().lerp(q.b, Math.random()); this.fx.keil(r.x + zuf(-2, 2), r.y + zuf(0, 2), r.z + zuf(-2, 2), zuf(-0.5, 0.5), zuf(3, 7), zuf(-0.5, 0.5), 0.07, 0.5, zuf(1.4, 2.4), { f: F.schwach, glut: 1, g: -1, zieh: 0.4 }); } },
       ende: () => { if (!gefallen) G.fallen(); if (!wumm) this.geschafft(zeit); if (klein) { this.phase = 'frei'; this.freiT = 5.5; } else { this.phase = 'ende'; const f = this.S.fuss; this.kam.gier = Math.atan2(-(G.p.x - f.x), -(G.p.z - f.z)); this.kam.nick = -0.12; } this.sinkt = klein ? { g: G, t: 0 } : null; } });

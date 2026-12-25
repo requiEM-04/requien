@@ -17,7 +17,7 @@ export const VORSPANN = [
 ];
 // Sätze zu den Etappen (kampf.js): beginn = beim Betreten, sieg = nach dem letzten Schnitt, ausblick = Blick vom Ausguck auf den Ersten
 export const SAETZE = {
-  weg: { beginn: ['Die Brücke zum Ausguck ist gerissen. Nimm die Seile.'], masken: 'Zerschlag die Masken unterwegs. Deine Klingen sind zu lange trocken.', ausblick: 'Dort unten. Gestern lag er noch still.' },
+  weg: { beginn: ['Die Brücke zum Ausguck ist gerissen. Nimm die Seile.'], masken: 'Zerschlag die Masken unterwegs. Deine Klingen sind zu lange trocken.', ausblick: 'Dort unten liegt einer. Noch schläft er.' },
   schmal: { beginn: ['Schneid ihm in den Nacken, dann ist der Mensch darin frei.'], sieg: ['Das war einmal jemand. Jetzt hat er Ruhe.'] },
   vier: { beginn: ['Im Osten liegt noch einer. Er springt. Danach braucht er lange, bis er wieder steht.'], sieg: ['Spürst du das? Der ganze Wald hält den Atem an.'] },
   omen: { beginn: ['Omen. Er liegt in der Mitte des Waldes. Der Erste von allen.'], sieg: ['Omen ist frei. Aber hör hin: Tief im Wald antwortet etwas.'] },

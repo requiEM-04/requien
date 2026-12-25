@@ -72,6 +72,8 @@ body.szene #kampf > :is(.stand, .gegner, .tipp, .marke, .ziel) { opacity: 0; }
 #kampf .titel b { display: block; font: 600 clamp(54px, 11vw, 140px)/.95 var(--schrift); letter-spacing: .2em; padding-left: .2em; text-transform: uppercase; }
 #kampf .titel.lang b { font-size: clamp(40px, 7.6vw, 100px); letter-spacing: .14em; padding-left: .14em; }
 #kampf .titel span { display: block; margin-top: .8rem; font: 600 clamp(13px, 1.5vw, 20px)/1 var(--schrift); letter-spacing: .3em; text-transform: uppercase; color: var(--mondlicht); }
+/* beginnt der Kampf, solange der Name noch steht, rückt er klein nach oben */
+#kampf .titel { transition: translate .4s, scale .4s; } body:not(.szene) #kampf .titel { translate: 0 -34vh; scale: .5; }
 #kampf .titel.da { animation: ktitel 3s ease both; }
 #kampf .titel.da b { animation: ktitelb 3s cubic-bezier(.1, .8, .2, 1) both; }
 @keyframes ktitel { 0% { opacity: 0; } 5%, 76% { opacity: 1; } 100% { opacity: 0; } }

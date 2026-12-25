@@ -11,8 +11,9 @@ const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _d = new
 
 export class Gegner {
   // k: Kampf (Figur, Töne, Effekte), o: { mass, wut, kerben, ort, blick }
-  constructor(k, modell, { mass = 1, groesse = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, dreh = 26, pause = [1, 1.8], raum = 54, angriffe = null, name = '' } = {}) {
+  constructor(k, modell, { mass = 1, groesse = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, dreh = 26, pause = [1, 1.8], raum = 54, angriffe = null, knie = false, name = '' } = {}) {
     Object.assign(this, { k, M: modell, mass, groesse, kerbenVoll: kerben, ort: ort.clone(), blick0: blick, tempo0: tempo, drehGrad: dreh, pause, raum, angriffe, name, seh: new T.Vector3() });   // mass = Höhe / 26 m, groesse = Maßstab des Modells
+    if (!knie) for (const n of ['Knie_L', 'Knie_R']) { const z = modell.zone(n); if (z) z.schwach = false; }   // nur wer Knie hat, die brechen (Omen), zeigt sie als Ziel
     // Körper als Kapseln aus den Zonen des Modells (Kopf, Brust, Arme, Beine …), ohne die Schwachstellen
     this.kapseln = Object.values(modell.zonen).filter(z => !z.schwach).map(z => ({ n: z.name, z, k: z.knoten, a: new T.Vector3(), b: new T.Vector3(), r: z.r }));
     modell.beiTritt = (t, clip) => { const c = modell.daten(clip), i = c.tritte.indexOf(t), geht = clip === 'Gehen' || clip.startsWith('Drehen'); this.k.beben(this.fuss(c.fuss?.[i] || (i % 2 ? 'L' : 'R'), _d), (geht ? 0.5 : 1) * this.mass); };
