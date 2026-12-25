@@ -26,6 +26,7 @@ export const ORTE = {
   ausguck: { p: new T.Vector3(0, STEG + 0.12, 97.5), blick: 0 },
   hochsitz: { p: new T.Vector3(89.4, HOCH + 0.12, 85.6), blick: -0.4 },
   west: new T.Vector3(-106, 0, 64), ost: new T.Vector3(115, 0, 26), mitte: new T.Vector3(0, 0, -10),
+  nordwest: new T.Vector3(-104, 0, -104), nordost: new T.Vector3(100, 0, -112),
 };
 export const UEBUNG = [new T.Vector3(-8, 50, 168), new T.Vector3(8, 52, 142)];   // Übungsmasken über der Lücke zum Ausguck
 export const START = ORTE.siedlung.p, START_BLICK = ORTE.siedlung.blick;
@@ -112,7 +113,7 @@ export function gelaendeBauen(szene, welt, { grafik, stufe } = {}) {
   platz.push([0, 70 * M, 5.8 * M]);                                                                       // 6: Ausguck
   platz.push([-17 * M, 101 * M, 4.8 * M], [16 * M, 105 * M, 5.0 * M], [-1 * M, 130 * M, 5.2 * M]);       // 7 bis 9: Siedlung
   platz.push([53 * M, 60 * M, 5.0 * M]);                                                                  // 10: Hochsitz im Osten
-  const FEST = platz.length, LICHT = [[ORTE.west, 25 * M], [ORTE.ost, 25 * M]];
+  const FEST = platz.length, LICHT = [[ORTE.west, 25 * M], [ORTE.ost, 25 * M], [ORTE.nordwest, 24 * M], [ORTE.nordost, 26 * M]];
   const grab = new Map([[1, 1], [3, 1], [5, 1]]);
   platz.forEach(([x, z, r], i) => stamm(x, z, r, { loch: grab.has(i) ? Math.atan2(-z, -x) : null }));
   for (let v = 0; v < 4200 && platz.length < 76; v++) {

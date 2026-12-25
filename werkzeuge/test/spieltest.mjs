@@ -1,7 +1,7 @@
 // Spieltest für REQUIEN: Versionen, Menü, Einstellungen, Laufen, Seile, alle vier Etappen, Niederlage, Finger und Controller.
 // Die Teile hängen nicht voneinander ab und laufen gleichzeitig (je ein eigener Prozess); --nur lauf,seile wählt einzelne aus.
 // Ohne Server: Playwright liefert die Dateien direkt aus dem Repo. SwiftShader und ?webgl (Headless-WebGPU bricht ab).
-// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,seile,siedlung,novize,buesser,omen,niederlage,touch,daumen,pad] [--bilder ordner]
+// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,seile,siedlung,novize,buesser,kantorin,kuester,omen,niederlage,touch,daumen,pad] [--bilder ordner]
 import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -15,7 +15,7 @@ if (BILDER) mkdirSync(BILDER, { recursive: true });
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 
 // ---------- Verteiler: ohne --teil je Teil ein Prozess, höchstens vier zugleich ----------
-const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'omen', 'niederlage', 'touch', 'daumen', 'pad'];
+const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'kantorin', 'kuester', 'omen', 'niederlage', 'touch', 'daumen', 'pad'];
 const TEIL = arg.includes('--teil') ? arg[arg.indexOf('--teil') + 1] : null;
 if (!TEIL) {
   const nur = arg.includes('--nur') ? arg[arg.indexOf('--nur') + 1].split(',') : TEILE, schlange = [...nur];
@@ -131,7 +131,7 @@ if (TEIL === 'menue') {
   pruef(await p.evaluate(() => getComputedStyle(document.querySelector('#hauptmenue h1')).userSelect) === 'none', 'Text nicht markierbar');
   await p.keyboard.press('Escape'); pruef(await p.isHidden('#hauptmenue [data-tafel=einstellungen]') && await p.isVisible('nav.menue'), 'Esc schließt die Einstellungen');
   await p.click('[data-tafel-auf=steuerung]'); pruef(await p.isVisible('#hauptmenue .liste.nur-maus') && await p.isHidden('#hauptmenue .liste.nur-touch'), 'Steuerung zeigt Maus und Tastatur'); await p.click('[data-tafel=steuerung] .zurueck');
-  await p.evaluate(() => { localStorage.setItem('requien.stand', '4'); localStorage.setItem('requien.omen', '83.4'); }); await p.reload(); await p.waitForSelector('body.menue-da');
+  await p.evaluate(() => { localStorage.setItem('requien.stand', '6'); localStorage.setItem('requien.omen', '83.4'); }); await p.reload(); await p.waitForSelector('body.menue-da');
   pruef((await text('.punkt.haupt')).includes('Omen herausfordern') && (await text('.punkt.haupt')).includes('1:23'), 'Nach dem Sieg: Omen herausfordern, Bestzeit');
   await p.evaluate(() => localStorage.setItem('requien.stand', '1')); await p.reload(); await p.waitForSelector('body.menue-da');
   pruef((await text('.punkt.haupt')).includes('Weiterspielen') && (await text('.punkt.haupt')).includes('Der Novize') && await p.isVisible('[data-spiel=neu]'), 'Mit Spielstand: Weiterspielen beim Novizen, Neu beginnen');
@@ -145,7 +145,7 @@ if (TEIL === 'menue') {
 
 // ---------- Laufen, Springen, Slide, Dash auf der großen Lichtung ----------
 if (TEIL === 'lauf') {
-  await laden(3); await p.evaluate(() => { __tg.kampf.phase = 'pruefung'; });
+  await laden(5); await p.evaluate(() => { __tg.kampf.phase = 'pruefung'; });
   await setze(-20, 0.1, 16, -Math.PI / 2 - 0.4); await bilder(20);
   await p.keyboard.down('KeyW'); await bilder(50); const z1 = await zustand(); pruef(z1.v > 6.1 && z1.v < 6.9, 'Laufen ' + z1.v.toFixed(1) + ' m/s');
   await setze(-20, 0.1, 16, -Math.PI / 2 - 0.4); await p.keyboard.down('ShiftLeft'); await bilder(60); const z2 = await zustand(); pruef(z2.v > 12.1 && z2.v < 12.9, 'Rennen ' + z2.v.toFixed(1) + ' m/s');
@@ -165,23 +165,23 @@ if (TEIL === 'seile') {
   const g0 = z.gas; await p.keyboard.down('Space'); await bilder(20); z = await zustand(); pruef(z.gasAn && z.gas < g0, 'Leertaste gehalten: Gas'); await p.keyboard.up('Space'); await p.keyboard.up('KeyW');
 }
 
-// ---------- Die vier Etappen, jede bis zur nächsten durchgespielt ----------
+// ---------- Die Etappen, jede bis zur nächsten durchgespielt ----------
 if (TEIL === 'siedlung') {
   await laden(0, { vorspann: true }); await bilder(60); pruef(await p.evaluate(() => !!__tg.kampf.regie) && (await text('#kampf .satz')).includes('Nimmerhain'), 'Vorspann läuft mit Untertiteln'); await foto('vorspann');
   await p.keyboard.press('Space'); await bilder(3); pruef(await p.evaluate(() => !__tg.kampf.regie), 'Vorspann lässt sich überspringen');
   const q = await spieler(2700, 2), z = await zustand(); pruef(z.etappe === 1, 'Zum Ausguck geschwungen (' + (q.i / 60).toFixed(0) + ' s)');
   pruef(await p.evaluate(() => localStorage.getItem('requien.stand')) === '1', 'Spielstand gemerkt');
 }
-for (const [teil, nr, name] of [['novize', 1, 'Der Novize'], ['buesser', 2, 'Der Büßer']]) if (TEIL === teil) {
-  await laden(nr); const q = await spieler(4500, 1), z = await zustand(); pruef(z.etappe === nr + 1 && z.herzen === 4, name + ' erlöst, nächste Etappe mit vollen Herzen: ' + bericht(q)); pruef(q.tempo > 12, 'Im Fluss geblieben');
+for (const [teil, nr, name] of [['novize', 1, 'Der Novize'], ['buesser', 2, 'Der Büßer'], ['kantorin', 3, 'Die Kantorin'] /* wartet auf ihr Lied, dauert länger */, ['kuester', 4, 'Der Küster']]) if (TEIL === teil) {
+  await laden(nr); const q = await spieler(teil === 'kantorin' ? 5700 : 4500, 1), z = await zustand(); pruef(z.etappe === nr + 1 && z.herzen === 4, name + ' erlöst, nächste Etappe mit vollen Herzen: ' + bericht(q)); pruef(q.tempo > 12, 'Im Fluss geblieben');
 }
 if (TEIL === 'omen') {
-  await laden(3); const q = await spieler(4200, 3), z = await zustand(); pruef(z.phase === 'ende', 'Omen erlöst: ' + bericht(q)); await bilder(30); await foto('ende');
-  pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '4' && +localStorage.getItem('requien.omen') > 0), 'Schlusstafel, Stand und Bestzeit');
+  await laden(5); const q = await spieler(4200, 3), z = await zustand(); pruef(z.phase === 'ende', 'Omen erlöst: ' + bericht(q)); await bilder(30); await foto('ende');
+  pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '6' && +localStorage.getItem('requien.omen') > 0), 'Schlusstafel, Stand und Bestzeit');
   pruef(await p.isHidden('#pause') && await p.evaluate(() => !document.body.classList.contains('gefangen')), 'Maus frei, keine Pause darüber'); await p.click('#kampf .ende [data-e=noch]'); await bilder(5); const n = await zustand(); pruef(n.phase !== 'ende' && n.herzen === 4 && await p.isHidden('#kampf .ende'), '„Noch einmal“ beginnt den Kampf neu');
 }
 if (TEIL === 'niederlage') {
-  await laden(3); await setze(0, 0.1, 44, 0); await bilder(30); pruef((await zustand()).phase === 'auftritt', 'Omen erwacht mit Auftritt'); await p.keyboard.press('Space'); await bilder(60); await p.keyboard.press('Space'); await bilder(5);
+  await laden(5); await setze(0, 0.1, 44, 0); await bilder(30); pruef((await zustand()).phase === 'auftritt', 'Omen erwacht mit Auftritt'); await p.keyboard.press('Space'); await bilder(60); await p.keyboard.press('Space'); await bilder(5);
   pruef((await zustand()).phase === 'kampf', 'Auftritt übersprungen, Kampf läuft'); let h = 4, still = 0; for (; still < 60 && h > 0; still++) { await bilder(60); const z = await zustand(); h = z.herzen; if (z.phase === 'verloren') break; }
   pruef(h < 4, 'Wer am Boden stehen bleibt, wird getroffen (nach ' + still + ' s noch ' + h + ' Herzen)');
   await p.evaluate(() => { const K = __tg.kampf; K.schonT = 0; K.griffT = 0; K.herzen = 1; K.verletzen({ x: 0, y: 1, z: 1 }, 10); }); pruef((await zustand()).phase === 'verloren', 'Letztes Herz: verloren');
@@ -206,7 +206,7 @@ if (TEIL === 'touch') {
   // Nach dem Laden darf nichts mehr übersetzt oder in großen Stücken hochgeladen werden, das ruckt am Handy
   await p.addInitScript(() => { const z = window.__neu = { shader: 0, netze: 0 }, P = WebGL2RenderingContext.prototype, l = P.linkProgram, d = P.bufferData;
     P.linkProgram = function (...a) { z.shader++; return l.apply(this, a); }; P.bufferData = function (...a) { if ((typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0) > 20000) z.netze++; return d.apply(this, a); }; });
-  await laden(3);
+  await laden(5);
   await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; });
   for (const [x, y, z] of [[0, 42.2, 98], [3, 42.2, 193], [89, 36.2, 85], [0, 20, 44]]) { await setze(x, y, z, 0); await bilder(2); await p.evaluate(() => { __tg.kam.gier += Math.PI; }); await bilder(2); }
   await p.evaluate(() => { const K = __tg.kampf; K.regie && K.szeneAus(); K.haken.alleLoesen(); }); await bilder(3);
@@ -258,7 +258,7 @@ if (TEIL === 'daumen') {
     }
     E.unten.delete('Seil'); E.achse.x = E.achse.y = 0; fertig({ ...Q, sieg: !G.lebt, t });
   }), max);
-  for (const [nr, name, zeit] of [[1, 'Novize', 60], [2, 'Büßer', 90], [3, 'Omen', 150]]) { await laden(nr); const q = await daumen(zeit); pruef(q.sieg && q.tode < 2, `${name}: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren, dreht höchstens ${q.drehung.toFixed(0)}° je Sekunde`); }
+  for (const [nr, name, zeit] of [[1, 'Novize', 60], [2, 'Büßer', 90], [3, 'Kantorin', 120], [4, 'Küster', 170], [5, 'Omen', 150]]) { await laden(nr); const q = await daumen(zeit); pruef(q.sieg && q.tode < 2, `${name}: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren, dreht höchstens ${q.drehung.toFixed(0)}° je Sekunde`); }
 }
 
 // ---------- Controller (nachgestellt) ----------

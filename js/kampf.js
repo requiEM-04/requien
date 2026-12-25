@@ -27,12 +27,14 @@ const HIEB = ['Hieb', 'KeyE', 'KeyF'], farbe = h => { const c = new T.Color(h); 
 const F = { schwach: farbe(PALETTE.schwach[0]), eis: farbe(PALETTE.wolke[0]), weiss: [1, 1, 1], holz: farbe(PALETTE.rinde[1]), staub: farbe(PALETTE.laub[1]), glut: farbe(PALETTE.lampe[0]) };
 const BODEN = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -Math.PI / 2), Z = new T.Vector3(0, 0, 1), zuf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), winkel = a => Math.atan2(Math.sin(a), Math.cos(a)), weich = u => u * u * (3 - 2 * u);
 
-// Ablauf: vier Etappen in einer Welt. start = Haltepunkt (ORTE in wald.js), gegner = wer dort wartet, wach = ab diesem Abstand erwacht er,
+// Ablauf: sechs Etappen in einer Welt. start = Haltepunkt (ORTE in wald.js), gegner = wer dort wartet, wach = ab diesem Abstand erwacht er,
 // flug = Höhe, auf der die Seile einen mit Fingern und Controller tragen (etwa Nackenhöhe)
 const ETAPPEN = [
   { id: 'weg', start: 'siedlung' },
   { id: 'schmal', start: 'ausguck', gegner: 'schmal', wach: 58, flug: 15 },
   { id: 'vier', start: 'hochsitz', gegner: 'vier', wach: 54, flug: 12 },
+  { id: 'weide', start: 'ausguck', gegner: 'weide', wach: 50, flug: 22 },
+  { id: 'hoch', start: 'hochsitz', gegner: 'hoch', wach: 74, flug: 58 },
   { id: 'omen', start: 'ausguck', gegner: 'omen', wach: 64, flug: 36 },
 ];
 const LETZTE = ETAPPEN.length - 1;
@@ -40,6 +42,9 @@ const LETZTE = ETAPPEN.length - 1;
 const GEGNER = {
   schmal: { ort: 'west', blick: 1.3, hoch: 20, modell: 11, kerben: 1, tempo: 0.68, dreh: 22, pause: [2, 3.2], raum: 24, angriffe: ['Wischen_L', 'Wischen_R'] },
   vier: { ort: 'ost', blick: -0.9, hoch: 16, modell: 9, kerben: 2, tempo: 0.74, dreh: 30, pause: [1.7, 2.7], raum: 29, angriffe: ['Sprung', 'Wischen_L', 'Wischen_R'] },
+  // weide: Nacken nur offen, solange sich der Schleier hebt (riese.js, offen). hoch: Hals offen nach oben, darum nur von oben (vonOben). hoch/modell gilt hier bis zum Scheitel bzw. für 26 Einheiten Modell
+  weide: { ort: 'nordwest', blick: 0.7, hoch: 30, modell: 18.72, kerben: 2, tempo: 0.78, dreh: 24, pause: [1.2, 2.2], raum: 20, angriffe: ['Droehnen', 'Schlag_Boden', 'Wischen_L', 'Wischen_R'] },
+  hoch: { ort: 'nordost', blick: -0.7, knie: true, vonOben: true, hoch: 41, modell: 22.6, kerben: 2, tempo: 0.74, dreh: 22, pause: [1.4, 2.4], raum: 24 },
   omen: { ort: 'mitte', blick: 0, knie: true, hoch: 48, modell: 26, kerben: 3, tempo: 0.76, dreh: 24, pause: [1.1, 1.9], raum: 54 },
 };
 
@@ -140,7 +145,8 @@ export class Kampf {
     const p = this.brust, k = this.kam.k, b = k.getWorldDirection(this._a), v = this.tempo3.length(), weit = 17 + v * 0.35; let best = null, wert = 1e9;
     for (const z of uebt ? this.uebung : ['Nacken', 'Knie_L', 'Knie_R'].map(q => this.G.zone(q))) {
       const n = z.name; if (z.zustand !== 'an') continue; const r = this._b.subVectors(z.p, p), l = r.length(); if (l > weit) continue;
-      if (n === 'Nacken' && !this.G.kniet) { const s = Math.sin(this.G.gier), c = Math.cos(this.G.gier); if (-(r.x * s + r.z * c) > 1.5 * this.G.mass && r.y > -3 * this.G.mass) continue; }
+      if (n === 'Nacken' && !this.G.kniet && this.G.vonOben) { if (r.y > 2) continue; }      // offener Hals: nur wer darüber ist, kommt hinein
+      else if (n === 'Nacken' && !this.G.kniet) { const s = Math.sin(this.G.gier), c = Math.cos(this.G.gier); if (-(r.x * s + r.z * c) > 1.5 * this.G.mass && r.y > -3 * this.G.mass) continue; }
       const w = r.divideScalar(Math.max(0.01, l)).dot(b); if (w < 0.42 && l > 7) continue; const g = l * (1.4 - w) * (n === 'Nacken' ? 0.75 : 1); if (g < wert) { wert = g; best = z; }
     }
     return best;
@@ -243,9 +249,9 @@ export class Kampf {
   auftritt() { auftritt(this); }          // Aufwachen mit Kamerafahrt: auftritt.js
   // Der letzte Schnitt: Bild steht, die Kamera zieht um den Nacken, dann von unten, wie er fällt
   tod(p) {
-    const G = this.G, zeit = this.uhr; this.phase = 'tod'; this.anzeige.still(); this.zeitlupe = { t: 0, halt: 0.16, f: 0.07, dauer: 1.35 }; this.anzeige.kampf(false); this.ton.droehnen(1); const m1 = Math.max(0.5, G.mass), klein = G.name !== 'omen', h = G.zone('Nacken').p.clone().sub(new T.Vector3(G.p.x, 0, G.p.z)).divideScalar(m1).add(new T.Vector3(G.p.x, 0, G.p.z)), y = h.y, c = Math.cos(-G.gier), s = Math.sin(-G.gier), rx = h.x - G.p.x, rz = h.z - G.p.z, x = rx * c + rz * s, z = -rx * s + rz * c, m = G.kniet || y < 17, auf = 1.45 + (G.M.daten('Tod').tritte?.at(-1) ?? 2), lang = auf + (klein ? 2.1 : 3.2);   // auf = er schlägt auf
+    const G = this.G, zeit = this.uhr; this.phase = 'tod'; this.anzeige.still(); this.zeitlupe = { t: 0, halt: 0.16, f: 0.07, dauer: 1.35 }; this.anzeige.kampf(false); this.ton.droehnen(1); const m1 = Math.max(0.5, G.mass), klein = G.name !== 'omen', h = G.zone('Nacken').p.clone().sub(new T.Vector3(G.p.x, 0, G.p.z)).divideScalar(m1).add(new T.Vector3(G.p.x, 0, G.p.z)), y = h.y, c = Math.cos(-G.gier), s = Math.sin(-G.gier), rx = h.x - G.p.x, rz = h.z - G.p.z, x = rx * c + rz * s, z = -rx * s + rz * c, m = G.kniet || y < 17, auf = 1.45 + (G.M.daten('Tod').tritte?.at(-1) ?? 2), lang = auf + (klein ? 2.1 : 3.2), w = klemm(y / 19, 1, 1.8) * (G.name === 'weide' ? 1.3 : 1), nah = Math.min(w, 1.3);   // auf = er schlägt auf, w = Große weiter weg
     let gefallen = false, wumm = false, licht = 0;
-    this.szeneAn([[0, [x + 5, y + 1.5, z - 7], [x, y, z], 40], [1.5, [x - 5.5, y + 3, z - 6], [x, y - 0.4, z], 34], [1.52, [15, 1.7, 24], [0, m ? 9 : 14, 2], 56], [auf, [17, 3, 32], [0, 4, 8], 54], [lang, [21, 10, 35], [0, 3, 8], 50]], { dauer: lang, skipAb: klein ? 1.3 : 2.4, still: false, m: m1,
+    this.szeneAn([[0, [x + 5, y + 1.5, z - 7], [x, y, z], 40], [1.5, [x - 5.5, y + 3, z - 6], [x, y - 0.4, z], 34], [1.52, [15 * w, 1.7, 24 * w], [0, (m ? 9 : 14) * w, 2], 56], [auf, [17 * nah, 3, 32 * nah], [0, 4 * nah, 8], 54], [lang, [21 * nah, 10, 35 * nah], [0, 3, 8], 50]], { dauer: lang, skipAb: klein ? 1.3 : 2.4, still: false, m: m1,
       bild: (t, dt) => { if (!gefallen && t > 1.45) { gefallen = true; G.fallen(); this.zeitlupe = null; this.ton.knarren(1.6, 0.5); } if (!wumm && t > auf + 0.1) { wumm = true; this.ton.erloest(); this.geschafft(zeit); }
         if (t > auf - 0.4 && (licht -= dt) <= 0) { licht = 0.05; const q = G.kapseln[Math.floor(Math.random() * G.kapseln.length)], r = q.a.clone().lerp(q.b, Math.random()); this.fx.keil(r.x + zuf(-2, 2), r.y + zuf(0, 2), r.z + zuf(-2, 2), zuf(-0.5, 0.5), zuf(3, 7), zuf(-0.5, 0.5), 0.07, 0.5, zuf(1.4, 2.4), { f: F.schwach, glut: 1, g: -1, zieh: 0.4 }); } },
       ende: () => { if (!gefallen) G.fallen(); if (!wumm) this.geschafft(zeit); if (klein) { this.phase = 'frei'; this.freiT = 5.5; } else { this.phase = 'ende'; const f = this.S.fuss; this.kam.gier = Math.atan2(-(G.p.x - f.x), -(G.p.z - f.z)); this.kam.nick = -0.12; } this.sinkt = klein ? { g: G, t: 0 } : null; } });

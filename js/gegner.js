@@ -11,8 +11,8 @@ const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _d = new
 
 export class Gegner {
   // k: Kampf (Figur, Töne, Effekte), o: { mass, wut, kerben, ort, blick }
-  constructor(k, modell, { mass = 1, groesse = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, dreh = 26, pause = [1, 1.8], raum = 54, angriffe = null, knie = false, name = '' } = {}) {
-    Object.assign(this, { k, M: modell, mass, groesse, kerbenVoll: kerben, ort: ort.clone(), blick0: blick, tempo0: tempo, drehGrad: dreh, pause, raum, angriffe, name, seh: new T.Vector3() });   // mass = Höhe / 26 m, groesse = Maßstab des Modells
+  constructor(k, modell, { mass = 1, groesse = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, dreh = 26, pause = [1, 1.8], raum = 54, angriffe = null, knie = false, vonOben = false, name = '' } = {}) {
+    Object.assign(this, { k, M: modell, mass, groesse, kerbenVoll: kerben, ort: ort.clone(), blick0: blick, tempo0: tempo, drehGrad: dreh, pause, raum, angriffe, vonOben, name, seh: new T.Vector3() });   // mass = Höhe / 26 m, groesse = Maßstab des Modells
     if (!knie) for (const n of ['Knie_L', 'Knie_R']) { const z = modell.zone(n); if (z) z.schwach = false; }   // nur wer Knie hat, die brechen (Omen), zeigt sie als Ziel
     // Körper als Kapseln aus den Zonen des Modells (Kopf, Brust, Arme, Beine …), ohne die Schwachstellen
     this.kapseln = Object.values(modell.zonen).filter(z => !z.schwach).map(z => ({ n: z.name, z, k: z.knoten, a: new T.Vector3(), b: new T.Vector3(), r: z.r }));
@@ -96,6 +96,8 @@ export class Gegner {
     if (h > 5 && h < 32 && d > 4 && d < 25 && a < 1) dazu('Greifen_R', 2.6, { art: 'griff', s: 'R' });
     if (h > 13 && d < 15 && a > 1.9 && this.zone('Nacken').zustand === 'an') dazu('Nacken_Schutz', 2.2 + this.kerben, { art: 'schutz' });
     if (d > 9 && d < 62 && a < 0.6 && this.M.hat('Sprung')) dazu('Sprung', 5, { art: 'sprung' });
+    // Das Klagelied der Kantorin: überall in ihrer Nähe, vor allem wenn man hinter ihr ist. Dabei hebt sich der Schleier
+    if (this.name === 'weide' && d < 46) dazu('Droehnen', a > 1.3 ? 4 : 2.2, { art: 'lied' });
     if (!L.length) { this.kalt = 0.15; return; }
     let r = Math.random() * L.reduce((q, x) => q + x[1], 0), i = 0; while (i < L.length - 1 && (r -= L[i][1]) > 0) i++;
     this.beginnen(L[i][0], L[i][2]);

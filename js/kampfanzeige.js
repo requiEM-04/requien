@@ -22,6 +22,8 @@ const HINWEISE = [
   { zeig: 'stick', maus: () => `${k('A')} oder ${k('D')} halten: flieg um ihn herum`, touch: () => 'Daumen zur Seite halten: flieg um ihn herum', pad: () => '{links} zur Seite: flieg um ihn herum', wann: K => K.phase === 'kampf', da: K => K.etappe > 1 || K.G.kerben > 0 || (K.phase === 'kampf' && hinten(K)), dauer: 0 },
   { zeig: 'hieb', maus: () => `Jetzt auf den Nacken zu, dann ${k('E')}`, touch: () => `Daumen nach vorn auf den Nacken zu, dann ${z('hieb')}`, pad: () => 'Auf den Nacken zu, dann {R1}', wann: K => K.phase === 'kampf' && hinten(K), da: K => K.etappe > 1 || K.G.kerben > 0, dauer: 0 },
   { alle: () => 'Er springt. Lenk zur Seite, danach liegt er lange da', wann: K => K.phase === 'kampf' && K.G.name === 'vier', da: K => K.etappe > 2 || K.G.kerben > 0, dauer: 0 },
+  { alle: () => 'Der Schleier deckt ihren Nacken. Bleib hinter ihr, bis sie singt', wann: K => K.phase === 'kampf' && K.G.name === 'weide', da: K => K.G.kerben > 0 || K.G.zone('Nacken').zustand === 'an', dauer: 0 },
+  { alle: () => 'Sein Hals ist oben offen. Flieg über ihn, oder brich ihm beide Knie', wann: K => K.phase === 'kampf' && K.G.name === 'hoch', da: K => K.G.kerben > 0 || K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
   { alle: () => 'Ist der Nacken geschützt, brich ihm ein Knie', wann: K => K.phase === 'kampf' && K.G.knie && K.G.zone('Nacken').zustand !== 'an' && !K.G.kniet, da: K => K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
 ];
 

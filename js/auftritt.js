@@ -16,6 +16,9 @@ const ART = {
   omen: { tempo: 1.12, liegt: [0, 2.6, -16], sitzt: [0, 11.9, -6.4], steht: [0, 18.6, 3.3], schrei: [0, 19.6, 1], breit: 1 },
   schmal: { tempo: 1.2, liegt: [0, 1.9, -16], sitzt: [0, 11.1, -6.4], steht: [0, 18.2, 3.6], schrei: [0, 19.6, 1], breit: 0.92 },
   vier: { tempo: 0.95, liegt: [0, 4.9, -24.5], sitzt: [0, 19.1, -9.8], steht: [0, 15.5, 7.8], schrei: [0, 27.5, -4.5], breit: 1.5 },
+  // Der Küster: „Kopf“ ist die Laterne, rumpf der Oberkörper beim Aufsetzen. Die Kantorin steht als Baum da (erst: eigene erste Einstellung) und wird mehr von vorn gezeigt, durch den Spalt im Schleier (quer)
+  hoch: { tempo: 1.4, liegt: [0.5, 4.2, -7], sitzt: [-3.1, 5.6, 5], rumpf: [0, 9.4, -5], steht: [0, 31, 3], schrei: [0, 32.2, 4], breit: 1.25 },
+  weide: { tempo: 1.12, liegt: [0, 16, 7], sitzt: [0.5, 17.5, 5.6], steht: [0, 21.5, 3.3], schrei: [0, 22.6, 0.4], breit: 1.1, quer: 0.3, erst: [[17, 2.2, 31], [0, 12.5, 0], [13, 2.2, 24], [0, 13.5, 3]] },
 };
 const _a = new T.Vector3(), _b = new T.Vector3(), _n = new T.Vector3();
 
@@ -33,13 +36,13 @@ export function auftritt(K) {
   G.aufwachen(null, tp);
 
   // ---------- Kamera: je Einstellung [von, bis, Lage und Ziel am Anfang, am Ende, Sichtfeld]. Ist der Blick verstellt, wird gespiegelt oder näher gerückt ----------
-  const p = (o, x, y, h) => [o[0] + x * w, Math.max(1.1 / m, o[1] + y * w), o[2] + h * w], L = A.liegt, I = A.sitzt, H = A.steht, R = A.schrei, auf = dr + 0.95;
+  const p = (o, x, y, h) => [o[0] + x * w, Math.max(1.1 / m, o[1] + y * w), o[2] + h * w], L = A.liegt, I = A.sitzt, B = A.rumpf || I, Q = A.quer || 1, H = A.steht, R = A.schrei, auf = dr + 0.95;
   const T_ = [
-    [0, a0 - 0.12, p(L, 13.5, 8.4, 6.5), p(L, 0, 1, 2.8), p(L, 11.5, 7, 3.6), p(L, 0, 1, 1.6), 44, 40],                                          // Maske und gefaltete Hände
-    [a0 - 0.12, dr - 0.75, [18 * w, 3.2 * w, 11 * w], [0, I[1] * 0.68, I[2] - 1 * w], [16.6 * w, 3 * w, 10.4 * w], [0, I[1] * 0.74, I[2] - 0.6 * w], 54, 50],   // starr hoch, Kamera steht
-    [dr - 0.75, auf, p(I, 6.4, 0.2, 10.4), p(I, 0, 1.7, 0.6), p(I, 5.4, 0.5, 8.6), p(I, 0, 1.9, 0.6), 38, 34],                                     // der Kopf dreht sich zu uns
-    [auf, st + 0.75, [9 * w, 1.5, 17 * w], [0, I[1] * 0.8, I[2] + 2], [7 * w, 1.5, 19 * w], [0, H[1] * 0.9, H[2]], 54, 62],                                // Aufstehen von unten
-    [st + 0.75, be + 0.1, p(R, 3.4, -6.4, 14.5), p(R, 0, -0.4, 0), p(R, 1.8, -4.2, 11), p(R, 0, 0, 0), 54, 47],                                    // Schrei
+    [0, a0 - 0.12, ...(A.erst || [p(L, 13.5, 8.4, 6.5), p(L, 0, 1, 2.8), p(L, 11.5, 7, 3.6), p(L, 0, 1, 1.6)]), 44, 40],                                          // Maske und gefaltete Hände
+    [a0 - 0.12, dr - 0.75, [18 * w, 3.2 * w, 11 * w], [0, B[1] * 0.68, B[2] - 1 * w], [16.6 * w, 3 * w, 10.4 * w], [0, B[1] * 0.74, B[2] - 0.6 * w], 54, 50],   // starr hoch, Kamera steht
+    [dr - 0.75, auf, p(I, 6.4 * Q, 0.2, 10.4), p(I, 0, 1.7, 0.6), p(I, 5.4 * Q, 0.5, 8.6), p(I, 0, 1.9, 0.6), 38, 34],                                     // der Kopf dreht sich zu uns
+    [auf, st + 0.75, [9 * w, 1.5, 17 * w], [0, B[1] * 0.8, B[2] + 2], [7 * w, 1.5, 19 * w], [0, H[1] * 0.9, H[2]], 54, 62],                                // Aufstehen von unten
+    [st + 0.75, be + 0.1, p(R, 3.4 * Q, -6.4, 14.5), p(R, 0, -0.4, 0), p(R, 1.8 * Q, -4.2, 11), p(R, 0, 0, 0), 54, 47],                                    // Schrei
   ];
   const welt = K.haken?.welt, ohne = K.haken?.ohne, gier = G.gier, cg = Math.cos(gier), sg = Math.sin(gier), inWelt = (v, q) => v.set(G.p.x + (q[0] * cg + q[2] * sg) * m, q[1] * m, G.p.z + (-q[0] * sg + q[2] * cg) * m);
   const frei = (von, nach) => { if (!welt) return true; inWelt(_a, nach); inWelt(_b, von); _n.subVectors(_b, _a); const l = _n.length(); return freieStrecke(welt, _a, _n.divideScalar(l), l, ohne) > l - 0.4; };
