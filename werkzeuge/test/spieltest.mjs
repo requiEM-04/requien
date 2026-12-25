@@ -47,6 +47,7 @@ if (TEIL === 'menue') {
   }
   pruef(!falsch.length, 'Alle Importe mit ?v=' + VERSION + ', Pfade relativ, kein alter Name' + (falsch.length ? '\n     ' + falsch.join('\n     ') : ''));
   pruef(JSON.parse(readFileSync(join(W, 'version.json'), 'utf8')).version === VERSION && readFileSync(join(W, 'index.html'), 'utf8').includes('REQUIEN · ' + VERSION), 'version.json und Fußzeile passen');
+  { let m = {}; try { m = JSON.parse(readFileSync(join(W, 'manifest.webmanifest'), 'utf8')); } catch (e) { /* leer oder kaputt */ } pruef(m.display === 'fullscreen' && m.icons?.every(i => existsSync(join(W, i.src))), 'Home-Bildschirm: Manifest gültig, Zeichen da'); }
 }
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync'] });
