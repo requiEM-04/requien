@@ -3,7 +3,7 @@ import * as T from 'drei';
 import { Nachbild } from './nachbild.js?v=r0.1';
 import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.1';
 import { physikStart, Kapsel } from './physik.js?v=r0.1';
-import { NAMEN } from './namen.js?v=r0.1';
+import { NAMEN, STATIONEN } from './namen.js?v=r0.1';
 import * as WALD from './wald.js?v=r0.1';
 import { toon } from './stoffe.js?v=r0.1';
 import { Effekte } from './effekte.js?v=r0.1';
@@ -135,6 +135,8 @@ async function start() {
 
   // ---------- Pause-Tafel: Weiter, Einstellungen (Grafik, Töne, Blitze, Wackeln), Steuerung, Hauptmenü ----------
   const pause = $('#pause');
+  const auftrag = () => { const [a, b] = STATIONEN[kampf.etappe]; $('#pauseTitel').textContent = a; $('#pauseUnter').textContent = b; };
+  auftrag();
   $('#laden').hidden = true;
   pause.hidden = false;
   $('#technik').textContent = `Technik: ${grafik.backend} · three.js r${T.REVISION} · Rapier`;
@@ -155,9 +157,9 @@ async function start() {
   padPause();
   eingabe.beiFang = (an, abgelehnt) => {
     if (an) { regler.umschalten(false); } else einst.maus();
-    if (!an) { touch.alleLos(); pad.alleLos(); } else { pad.beginnt(); bewTon.vorbereiten(); $('#padWeg').hidden = true; }
+    if (!an) { touch.alleLos(); pad.alleLos(); } else { pad.beginnt(); bewTon.vorbereiten(); $('#padWeg').hidden = true; $('#pauseArt').textContent = 'Pause'; $('#los em').textContent = 'Weiter'; }
     wachHalten(an && art() !== 'maus');
-    pause.hidden = an || regler.offen;
+    pause.hidden = an || regler.offen; auftrag();
     if (!an && !regler.offen) { padPause(padReiter); padReiter = null; }
     if (abgelehnt) document.querySelector('#los em').textContent = 'Noch einmal klicken';
   };

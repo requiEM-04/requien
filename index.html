@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Vaultline</title>
+  <title>REQUIEN: Cut the Saints</title>
+  <meta name="description" content="Schwing dich an zwei Seilen durch einen Wald aus Riesenbäumen und erlöse die Requien.">
   <meta name="theme-color" content="#070B22">
   <!-- Vom Home-Bildschirm aus läuft das Spiel ohne Browserleisten -->
   <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +12,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Vaultline">
+  <meta name="apple-mobile-web-app-title" content="REQUIEN">
   <link rel="stylesheet" href="css/stil.css?v=r0.1">
   <link rel="stylesheet" href="css/menue.css?v=r0.1">
   <link rel="stylesheet" href="css/kampf.css?v=r0.1">
@@ -23,34 +24,43 @@
   </script>
 </head>
 <body>
-  <!-- Kulisse: gezeichnete Turm-Stadt bei Nacht hinter Hauptmenü und Ladebildschirm (kulisse.js) -->
+  <!-- Zeichen: Maske eines Requiem, von einem Schnitt geteilt -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="zeichen" viewBox="0 0 64 64">
+    <path class="maske" d="M12.4 38.6C11 33 11 26 13.4 19C16.6 9.600 24 4 32 4C39 4 45.600 8.200 49.200 15.600Z"/>
+    <path class="maske" d="M52.600 20.200C54.600 28 53 38 48.600 46C44.400 53.600 38.400 60 34 60C27.600 60 19.600 52.600 15.600 43.800Z"/>
+    <path class="zug" d="M18.500 25.500q4.800 3.800 9.600 .2M36.500 30.800q5.200 3.900 10.400 -.4M26 47.500q5.600 -3 11.400 .2M33.500 33.500l-1.600 7.500h3.600"/>
+    <path class="schnitt" d="M2 46.500L62 11.500L4.500 49.500Z"/>
+  </symbol></svg>
+  <!-- Kulisse: der Wald mit Omen hinter Hauptmenü und Ladebildschirm (kulisse.js) -->
   <canvas id="kulisse" aria-hidden="true"></canvas>
 
   <!-- Hauptmenü: liegt über allem, bis „Spielen“ das Spiel lädt -->
   <div id="hauptmenue" hidden>
-    <div class="marke"><svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path class="bahn" d="M6 30 Q32 64 58 30"/><path class="v" d="M10 12h11l11 30 11-30h11L38 56H26z"/><circle class="ring" cx="32" cy="9" r="5"/><path class="seil" d="M32 14v12"/></svg><h1>Vaultline</h1><p class="unter">Glockenhof und Windhafen</p></div>
+    <div class="marke"><svg class="zeichen" aria-hidden="true"><use href="#zeichen"/></svg><h1>Requien</h1><p class="zusatz">Cut the Saints</p></div>
     <nav class="menue" aria-label="Hauptmenü">
-      <button class="punkt haupt" data-spiel=""><span class="raute l"></span>Spielen<span class="raute r"></span></button>
+      <button class="punkt haupt" data-spiel="weiter"><span class="raute l"></span><em>Spielen</em><small></small><span class="raute r"></span></button>
       <div class="trenner"></div>
-      <button class="punkt" data-spiel="riese"><span class="raute l"></span>Requien<span class="raute r"></span></button>
-      <button class="punkt" data-spiel="hochhaus"><span class="raute l"></span>Hochhäuser<span class="raute r"></span></button>
-      <button class="punkt" data-spiel="test"><span class="raute l"></span>Testgelände<span class="raute r"></span></button>
-      <button class="punkt" data-einstellungen><span class="raute l"></span>Einstellungen<span class="raute r"></span></button>
+      <button class="punkt" data-spiel="neu" hidden><span class="raute l"></span>Neu beginnen<span class="raute r"></span></button>
+      <button class="punkt" data-tafel-auf="steuerung"><span class="raute l"></span>Steuerung<span class="raute r"></span></button>
+      <button class="punkt" data-tafel-auf="einstellungen"><span class="raute l"></span>Einstellungen<span class="raute r"></span></button>
     </nav>
     <div class="glas einstellungen" data-tafel="einstellungen" hidden>
       <h2>Einstellungen</h2>
       <div data-einstellungs-zeilen></div>
       <button class="zurueck">Zurück</button>
     </div>
-    <div class="fuss"><p class="vollbild-tipp">Ganzer Bildschirm: Teilen, dann „Zum Home-Bildschirm“</p>Vaultline · v0.17 · Prototyp</div>
+    <div class="glas einstellungen steuertafel" data-tafel="steuerung" hidden>
+      <h2>Steuerung</h2>
+      <div data-steuerung></div>
+      <button class="zurueck">Zurück</button>
+    </div>
+    <div class="fuss"><p class="vollbild-tipp">Ganzer Bildschirm: Teilen, dann „Zum Home-Bildschirm“</p>REQUIEN · r0.1</div>
   </div>
 
   <canvas id="welt" aria-label="Spielwelt"></canvas>
   <div id="blende" aria-hidden="true"></div>
   <div id="messwerte" aria-live="off"></div>
-  <div id="parkour" hidden></div>
-  <!-- Anzeige im Spiel (anzeige.js): Splitter-Zähler, Tempo mit Doppelsprung und Dash, Hinweise, Ortszeile, Bildmitte -->
-  <div id="sammel" hidden aria-live="off"><i></i><b>0</b><span>/ 0</span></div>
+  <!-- Anzeige im Spiel (anzeige.js): Tempo mit Doppelsprung und Dash, Hinweise, Ortszeile, Bildmitte -->
   <div id="fadenkreuz" aria-hidden="true"></div>
   <div id="ort" aria-hidden="true"><b></b><span></span></div>
   <div id="hinweis" role="status"></div>
@@ -63,8 +73,8 @@
   <!-- Laden: Schriftzug, Band, Tafel mit Balken und wechselnde Tipps unten, über der Kulisse -->
   <div id="laden" class="tafel">
     <div class="mitte">
-      <div class="marke"><svg class="zeichen" viewBox="0 0 64 64" aria-hidden="true"><path class="bahn" d="M6 30 Q32 64 58 30"/><path class="v" d="M10 12h11l11 30 11-30h11L38 56H26z"/><circle class="ring" cx="32" cy="9" r="5"/><path class="seil" d="M32 14v12"/></svg><h1>Vaultline</h1><p class="unter" id="ladeOrt">Glockenhof</p></div>
-      <div class="band"><span>Schwingen · Laufen · Erkunden</span></div>
+      <div class="marke"><svg class="zeichen" aria-hidden="true"><use href="#zeichen"/></svg><h1>Requien</h1><p class="zusatz">Cut the Saints</p><p class="unter" id="ladeOrt"></p></div>
+      <div class="band"><span>Schwing · Schneide · Erlöse</span></div>
       <div class="lade-tafel">
         <div class="lade-zeile"><span id="ladeText">Starte …</span><b id="ladeProzent">0 %</b></div>
         <div class="balken"><i id="ladeBalken"></i></div>
@@ -72,20 +82,19 @@
       </div>
     </div>
     <div class="tipp" id="ladeTipp" aria-live="off"></div>
-    <div class="fuss">Vaultline · v0.17 · Prototyp</div>
+    <div class="fuss">REQUIEN · r0.1</div>
   </div>
 
   <!-- Pause: gleiche Bausteine wie das Hauptmenü -->
   <div id="pause" hidden>
     <div class="pause-seite">
-      <div class="pause-kopf"><p>Pause</p><p id="padWeg" hidden>Controller getrennt</p><h1 id="pauseTitel">Glockenhof</h1><p class="unter" id="pauseUnter"></p></div>
+      <div class="pause-kopf"><p id="pauseArt">Bereit</p><p id="padWeg" hidden>Controller getrennt</p><h1 id="pauseTitel"></h1><p class="unter" id="pauseUnter"></p></div>
       <nav class="menue" aria-label="Pause">
-        <button id="los" class="punkt haupt"><span class="raute l"></span><em>Weiter</em><span class="raute r"></span></button>
+        <button id="los" class="punkt haupt"><span class="raute l"></span><em>Los</em><span class="raute r"></span></button>
         <div class="trenner"></div>
-        <button class="punkt" data-reiter="funde" hidden><span class="raute l"></span>Funde<span class="raute r"></span></button>
         <button class="punkt" data-reiter="einstellungen"><span class="raute l"></span>Einstellungen<span class="raute r"></span></button>
         <button class="punkt" data-reiter="steuerung"><span class="raute l"></span>Steuerung<span class="raute r"></span></button>
-        <button id="zumStart" class="punkt nicht-maus"><span class="raute l"></span>Zum Start<span class="raute r"></span></button>
+        <button id="zumStart" class="punkt nicht-maus"><span class="raute l"></span>Zum Haltepunkt<span class="raute r"></span></button>
         <button id="zumMenue" class="punkt"><span class="raute l"></span>Hauptmenü<span class="raute r"></span></button>
       </nav>
     </div>
@@ -95,41 +104,9 @@
         <div data-einstellungs-zeilen></div>
         <p class="klein" id="technik"></p>
       </section>
-      <section data-reiter-inhalt="funde" hidden>
-        <h2>Funde</h2>
-        <div id="funde"></div>
-      </section>
       <section data-reiter-inhalt="steuerung" hidden>
         <h2>Steuerung</h2>
-        <dl class="liste nur-maus">
-          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Laufen</dd>
-          <dt><kbd>Umschalt</kbd></dt><dd>Rennen (halten), in der Luft: Dash</dd>
-          <dt><kbd>Leertaste</kbd></dt><dd>Springen, in der Luft noch einmal, an jeder Wand abstoßen</dd>
-          <dt><kbd>C</kbd></dt><dd>Slide aus dem Lauf. Gehalten: Slide gleich beim Landen</dd>
-          <dt><kbd>E</kbd> <kbd>rechte Maus</kbd></dt><dd>Wurfhaken (halten), loslassen nimmt den Schwung mit, Leertaste springt ab</dd>
-          <dt><kbd>Maus</kbd> <kbd>Rad</kbd></dt><dd>Umschauen, Kamera näher oder weiter</dd>
-          <dt><kbd>T</kbd></dt><dd>Zurück zum Start</dd>
-          <dt><kbd>X</kbd></dt><dd>Gehen ein und aus</dd>
-          <dt><kbd>Tab</kbd></dt><dd>Regler: Tempo, Sprung, Kamera fein einstellen</dd>
-          <dt><kbd>F3</kbd> <kbd>B</kbd></dt><dd>Messwerte zeigen, Bestwert zurücksetzen</dd>
-        </dl>
-        <dl class="liste nur-touch">
-          <dt>Linker Daumen</dt><dd>Laufen, weit nach außen: rennen</dd>
-          <dt>Rechts wischen</dt><dd>Umschauen, auch während du einen Knopf hältst</dd>
-          <dt data-zeichen="sprung"></dt><dd>Springen, in der Luft noch einmal, an jeder Wand abstoßen</dd>
-          <dt data-zeichen="haken"></dt><dd>Wurfhaken (halten), loslassen nimmt den Schwung mit</dd>
-          <dt data-zeichen="slide,dash"></dt><dd>Am Boden Slide, in der Luft Dash. Gehalten: Slide gleich beim Landen</dd>
-        </dl>
-        <dl class="liste nur-pad">
-          <dt data-pad-text="{links}"></dt><dd>Laufen, ganz nach außen: rennen</dd>
-          <dt data-pad-text="{rechts}"></dt><dd>Umschauen. Hineindrücken: Kamera hinter dich</dd>
-          <dt data-pad-text="{L1}{A}"></dt><dd>Springen, in der Luft noch einmal, an jeder Wand abstoßen</dd>
-          <dt data-pad-text="{R2}{R1}"></dt><dd>Wurfhaken (halten), loslassen nimmt den Schwung mit</dd>
-          <dt data-pad-text="{L2}{X}{B}"></dt><dd>Am Boden Slide, in der Luft Dash. Gehalten: Slide gleich beim Landen</dd>
-          <dt data-pad-text="{HOCH}"></dt><dd>Hoch und runter: Kamera näher oder weiter</dd>
-          <dt data-pad-text="{MENUE}{ANSICHT}"></dt><dd>Pause, Funde</dd>
-        </dl>
-        <p class="klein farben"><i class="o"></i>Orange trägt dich: Anker, Schienen, Lauf-Wände <i class="g"></i>Gold zum Sammeln <i class="w"></i>Blauer Wind hebt dich</p>
+        <div data-steuerung></div>
       </section>
     </div>
   </div>
@@ -141,7 +118,7 @@
     <button type="button" id="fehlerNeu">Neu laden</button>
   </div>
 
-  <!-- Handy hochkant: die Türme brauchen Breite -->
+  <!-- Handy hochkant: der Wald braucht Breite -->
   <div id="drehen" class="tafel"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 10h20v44H22zM29 48h6"/></svg><b>Dreh dein Handy quer</b><p>Dreht sich nichts? Schalte im Kontrollzentrum die Ausrichtungssperre aus.</p></div>
 
   <script type="module" src="js/einstieg.js?v=r0.1"></script>

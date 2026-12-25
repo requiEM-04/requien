@@ -22,3 +22,11 @@ export const SAETZE = {
   vier: { beginn: ['Im Osten liegt noch einer. Er springt. Lass ihn ins Leere springen, dann liegt sein Nacken offen.'], sieg: ['Spürst du das? Der ganze Wald hält den Atem an.'] },
   omen: { beginn: ['Omen. Er liegt in der Mitte des Waldes. Der Erste von allen.'], sieg: ['Omen ist frei. Aber hör hin: Tief im Wald antwortet etwas.'] },
 };
+// Überschrift und Auftrag je Etappe: Hauptmenü, Ladebild, Pause (0 bis 3, 4 = Omen ist erlöst)
+export const STATIONEN = [
+  [NAMEN.siedlung, 'Schwing dich über die gerissene Brücke zum Ausguck und zerschlag unterwegs die Übungsmasken.'],
+  [NAMEN.schmal, 'Er wartet westlich vom Ausguck. Ein schneller Schnitt in den Nacken erlöst ihn.'],
+  [NAMEN.vier, 'Er liegt im Osten. Lass ihn ins Leere springen, dann ist sein Nacken offen.'],
+  [NAMEN.omen, 'Er schläft in der Mitte des Waldes. Drei Schnitte in den Nacken. Ein gebrochenes Knie öffnet ihn.'],
+  [NAMEN.omen, 'Omen ist erlöst. Tritt noch einmal gegen ihn an und schlag deine Zeit.'],
+];

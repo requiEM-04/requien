@@ -5,9 +5,10 @@ import { art } from './geraet.js?v=r0.1';
 import { ZEICHEN } from './touch.js?v=r0.1';
 import { padText } from './pad.js?v=r0.1';
 import { NAMEN } from './namen.js?v=r0.1';
+import { bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.1';
 import { RUHE } from './ruhe.js?v=r0.1';
 
-const k = t => `<kbd>${t}</kbd>`, z = n => `<i class="zeichen-knopf">${ZEICHEN[n]}</i>`, zeit = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const k = t => `<kbd>${t}</kbd>`, z = n => `<i class="zeichen-knopf">${ZEICHEN[n]}</i>`;
 // da(K, H): gelernt; wann: erst dann zeigen
 const HINWEISE = [
   { maus: () => `${k('linke Maus')} linkes Seil, ${k('rechte Maus')} rechtes Seil`, touch: () => `${z('seilL')}${z('seilR')} halten: Daumen dazwischen wirft beide Seile`, pad: () => '{L2} linkes Seil, {R2} rechtes Seil', da: (K, H) => H.seiten.every(q => q.dran), dauer: 0.7 },
@@ -59,7 +60,7 @@ export class Kampfanzeige {
   gefahr(a) { this.gefahrT = 1.1; this.gefahrArt = a.art; }
   szene(an) { this.el.classList.toggle('szene', an); this.t.skip.innerHTML = an ? this.text({ maus: () => 'Klicken: überspringen', touch: () => 'Tippen: überspringen', pad: () => '{A} überspringen' }) : ''; }
   text(h) { const a = art(); return a === 'pad' && h.pad ? padText(h.pad()) : (h[a] || h.alle)(); }
-  sieg(s, satz = '') { if (this.t.ende.classList.contains('da')) return; let best = 0; try { best = +localStorage.getItem('requien.omen') || 0; if (!best || s < best) localStorage.setItem('requien.omen', String(s)); } catch (e) { /* ohne Speicher */ } const e = this.t.ende; e.querySelector('b').textContent = `${NAMEN.omen} ist erlöst`; e.querySelector('span').textContent = `Zeit ${zeit(s)}${best && s >= best ? ' · Bestzeit ' + zeit(best) : best ? ' · neue Bestzeit' : ''}`; e.querySelector('p').textContent = satz; if (this.K.eingabe.gefangen && art() === 'maus') document.exitPointerLock?.(); e.classList.add('da'); document.body.classList.add('kampf-ende'); }
+  sieg(s, satz = '') { if (this.t.ende.classList.contains('da')) return; const best = bestLesen(); if (!best || s < best) bestMerken(s); const e = this.t.ende; e.querySelector('b').textContent = `${NAMEN.omen} ist erlöst`; e.querySelector('span').textContent = `Zeit ${zeit(s)}${best && s >= best ? ' · Bestzeit ' + zeit(best) : best ? ' · neue Bestzeit' : ''}`; e.querySelector('p').textContent = satz; if (this.K.eingabe.gefangen && art() === 'maus') document.exitPointerLock?.(); e.classList.add('da'); document.body.classList.add('kampf-ende'); }
   verloren() { this.el.classList.add('verloren'); this.zeile('Der Wald behält dich', 'Gleich noch einmal'); }
   nochmal() { this.t.ende.classList.remove('da'); document.body.classList.remove('kampf-ende'); this.K.szeneAus(); this.K.neu(); this.K.eingabe.fangen(); }
 

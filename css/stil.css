@@ -1,4 +1,4 @@
-/* Vaultline v0.10: Grundlagen, Anzeige im Spiel, Pause, Regler und Fehlertafel. Hauptmenü, Glastafel und Laden: css/menue.css.
+/* REQUIEN: Grundlagen, Anzeige im Spiel, Pause, Regler und Fehlertafel. Hauptmenü, Glastafel und Laden: css/menue.css.
    Regeln: keine abgerundeten Ecken (45°-Fasen, Kreise erlaubt), Text nie markierbar, Mauszeiger nur in Menüs und Tafeln. */
 @font-face { font-family: Figtree; font-weight: 400; font-display: swap; src: url(../schrift/figtree-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: Figtree; font-weight: 600; font-display: swap; src: url(../schrift/figtree-latin-600-normal.woff2) format('woff2'); }
@@ -33,25 +33,10 @@ kbd { --f: 4px; display: inline-block; min-width: 1.75em; margin: 0 .22em; paddi
   color: var(--ui-grund); background: linear-gradient(var(--ui-schrift) calc(100% - 3px), #A39DBD calc(100% - 3px)); clip-path: var(--fase); }
 
 /* ---------- Anzeige im Spiel ---------- */
-#sammel, #tempo, #hinweis, #ort, #fadenkreuz { position: fixed; z-index: 4; pointer-events: none; }
-body:has(#laden:not([hidden])) :is(#messwerte, #parkour, #tempo, #sammel, #hinweis, #ort, #fadenkreuz) { visibility: hidden; }
+#tempo, #hinweis, #ort, #fadenkreuz { position: fixed; z-index: 4; pointer-events: none; }
+body:has(#laden:not([hidden])) :is(#messwerte, #tempo, #hinweis, #ort, #fadenkreuz) { visibility: hidden; }
 #tempo, #fadenkreuz { visibility: hidden; }
 body.gefangen :is(#tempo, #fadenkreuz) { visibility: visible; }
-
-/* Splitter-Zähler oben links */
-#sammel { left: 26px; top: 22px; display: none; align-items: baseline; gap: .42em; padding: 0 0 9px 34px; color: var(--ui-schrift); text-shadow: 0 1px 6px rgba(7, 11, 34, .9), 0 0 2px rgba(7, 11, 34, .9); }
-body.gefangen #sammel:not([hidden]) { display: flex; }
-#sammel i { position: absolute; left: 4px; top: 0; width: 18px; height: 30px; clip-path: polygon(50% 0, 100% 36%, 50% 100%, 0 36%);
-  background: conic-gradient(from 0deg at 50% 42%, #FFC83A 0 24%, #B07A1E 24% 50%, #FFC83A 50% 76%, #FFF6D6 76%); }
-#sammel b { font: 600 28px/1 var(--schrift); font-variant-numeric: tabular-nums; }
-#sammel span { font: 600 14px/1 var(--schrift); color: var(--ui-leise); font-variant-numeric: tabular-nums; }
-#sammel::before, #sammel::after { content: ""; position: absolute; left: 34px; bottom: 0; height: 3px; width: 92px; background: rgba(7, 11, 34, .55); transform: skewX(-30deg); }
-#sammel::after { width: calc(92px * var(--anteil, 0%) / 100%); width: calc(var(--anteil, 0%) * .92); max-width: 92px; background: var(--gold); }
-#sammel.alle b { color: var(--gold); }
-#sammel.neu b { animation: sammelNeu .42s cubic-bezier(.2, 1.6, .4, 1) 1; }
-#sammel.neu i { animation: sammelStein .42s ease-out 1; }
-@keyframes sammelNeu { 0% { transform: scale(1.55); color: var(--gold-hell); } 100% { transform: none; } }
-@keyframes sammelStein { 0% { transform: scale(1.5) rotate(18deg); filter: brightness(1.7); } 100% { transform: none; } }
 
 /* Tempo unten in der Mitte, links und rechts die Rauten für Doppelsprung und Luft-Dash */
 #tempo { left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 18px; transition: opacity .5s; color: var(--ui-schrift); text-shadow: 0 1px 6px rgba(7, 11, 34, .9); }
@@ -99,10 +84,8 @@ body.gefangen #hinweis.da { opacity: 1; transform: translate(-50%, 0); }
 #zielring.naechster::before { transform: scale(.55); opacity: .75; }
 #zielring.naechster::after { opacity: 0; }
 
-/* Messwerte (F3) und Parkour-Uhr */
+/* Messwerte (F3) */
 #messwerte { position: fixed; left: 24px; top: 74px; z-index: 4; font: 12px/1.45 var(--mono); color: var(--ui-schrift); background: rgba(21, 19, 43, .72); padding: 6px 10px; pointer-events: none; white-space: pre; }
-#parkour { --f: 7px; position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 4; font: 600 15px/1.3 var(--mono); color: var(--ui-schrift); background: rgba(21, 19, 43, .78); padding: 7px 18px; pointer-events: none; text-align: center; white-space: pre; clip-path: var(--fase); }
-#parkour.ziel { color: var(--ui-grund); background: var(--signal-hell); }
 
 /* ---------- Tafeln ---------- */
 .klein { font-size: 12px; color: var(--ui-leise); }
@@ -132,7 +115,7 @@ body.gefangen #hinweis.da { opacity: 1; transform: translate(-50%, 0); }
 .farben { margin: 1.2rem 0 0; padding-top: .9rem; border-top: 1px solid var(--rand); }
 .farben i { display: inline-block; width: 9px; height: 9px; margin: 0 .5em 0 0; transform: rotate(45deg); }
 .farben i.o { background: var(--signal); }
-.farben i.g { background: var(--gold); margin-left: 1.2em; }
+.farben i.s { background: #B6FF9E; margin-left: 1.2em; }
 @media (max-width: 760px) {
   #pause { overflow-y: auto; }
   #pause .pause-seite, #pause .pause-tafel { position: relative; left: auto; top: auto; transform: none; width: auto; max-height: none; margin: 1.4rem 1rem; }
@@ -209,7 +192,6 @@ body.touch #tempo { bottom: max(12px, var(--ru)); }
 body.touch #tempo .mitte { width: 136px; }
 body.touch #tempo b { font-size: 24px; }
 body.touch #tempo .felder { height: 6px; margin-top: 4px; gap: 2px; }
-body.touch #sammel { left: max(18px, var(--rl) + 4px); top: max(14px, var(--ro)); }
 body.touch #messwerte { left: max(18px, var(--rl) + 4px); }
 body.touch #hinweis { bottom: auto; top: max(14px, var(--ro)); width: max-content; max-width: min(60vw, 34rem); padding: .5rem 1.6rem; font-size: 14px; text-align: center; white-space: normal; }
 
@@ -230,22 +212,8 @@ body.touch #hinweis { bottom: auto; top: max(14px, var(--ro)); width: max-conten
   #pause .pause-tafel { position: absolute; left: auto; right: max(14px, var(--rr)); top: 50%; transform: translateY(-50%); width: min(33rem, 52vw); max-height: 92dvh; margin: 0; padding: 1rem 1.2rem; touch-action: pan-y; }
 }
 
-/* ---------- Funde in der Pause (funde.js) ---------- */
 .farben i.w { background: #BFF1FF; margin-left: 1.2em; }
 #pause [hidden].punkt { display: none; }
-#funde .fund-zeile { position: relative; display: flex; justify-content: space-between; align-items: baseline; padding: .35rem 0 .8rem; font-size: 15px; }
-#funde .fund-zeile b { font-weight: 600; }
-#funde .fund-zeile span { color: var(--ui-leise); font-variant-numeric: tabular-nums; }
-#funde .fund-zeile i { position: absolute; left: 0; right: 0; bottom: .35rem; height: 4px; transform: skewX(-30deg); background: linear-gradient(90deg, var(--gold) var(--anteil), rgba(184, 200, 255, .16) var(--anteil)); }
-#funde .fund-zeile small { position: absolute; left: 0; bottom: -.8rem; font-size: 12px; color: var(--ui-leise); }
-#funde .fund-zeile { margin-bottom: 1.05rem; }
-#funde h3 { margin: 1rem 0 .5rem; font: 600 13px/1 var(--schrift); letter-spacing: .12em; text-transform: uppercase; color: var(--mondlicht); }
-#funde ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: 14px; line-height: 1.4; }
-#funde li { position: relative; padding-left: 1.7rem; color: var(--ui-leise); }
-#funde li.da { color: var(--ui-schrift); }
-#funde li::before { content: ""; position: absolute; left: .1rem; top: .12em; width: 15px; height: 15px; background: rgba(184, 200, 255, .28); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
-#funde li.da::before { background: var(--gold); }
-@media (orientation: landscape) and (max-height: 560px) { #funde ul { gap: .25rem; font-size: 13px; } #funde h3 { margin: .6rem 0 .4rem; } #funde .fund-zeile { padding-top: .1rem; } }
 
 /* ---------- Controller (geraet.js setzt body.pad, pad.js, padmenue.js) ---------- */
 body.pad, body.pad * { cursor: none !important; }

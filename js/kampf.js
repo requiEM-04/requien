@@ -12,6 +12,7 @@ import { Kampfton } from './kampfton.js?v=r0.1';
 import { Kampfanzeige } from './kampfanzeige.js?v=r0.1';
 import { fliegen, umlenken } from './zweiseil.js?v=r0.1';
 import { PALETTE } from './farben.js?v=r0.1';
+import { standLesen, standMerken } from './stand.js?v=r0.1';
 import { NAMEN, SAETZE, VORSPANN } from './namen.js?v=r0.1';
 import { RUHE } from './ruhe.js?v=r0.1';
 import { ruetteln } from './pad.js?v=r0.1';
@@ -36,9 +37,6 @@ const GEGNER = {
   vier: { ort: 'ost', blick: -0.9, mass: 9 / 26, kerben: 2, tempo: 1, pause: [0.8, 1.5], raum: 18, angriffe: ['Sprung', 'Wischen_L', 'Wischen_R'], lauert: true },
   omen: { ort: 'mitte', blick: 0, mass: 1, kerben: 3 },
 };
-const STAND = 'requien.stand';
-export const standLesen = () => { try { return Math.max(0, Math.min(ETAPPEN.length, +localStorage.getItem(STAND) || 0)); } catch (e) { return 0; } };
-const standMerken = n => { try { localStorage.setItem(STAND, String(Math.max(n, standLesen()))); } catch (e) { /* ohne Speicher */ } };
 
 export class Kampf {
   constructor(o) {
@@ -77,7 +75,7 @@ export class Kampf {
     for (const u of this.uebung) u.setzen('an'); this.G = this.riesen[E.gegner || ETAPPEN[this.etappe + 1].gegner]; this.anzeige.neu(); this.beginn();
   }
   // Neue Etappe: Satz und Ziel. Der Satz kommt je Besuch nur einmal
-  beginn() { const E = this.E; this.gesagt ||= {}; if (!this.gesagt[E.id]) { this.gesagt[E.id] = true; this.anzeige.sagen(NAMEN.alte, SAETZE[E.id].beginn, this.etappe ? 1.2 : 1.6); } }
+  beginn() { const E = this.E; this.gesagt ||= {}; if (!this.gesagt[E.id]) { this.gesagt[E.id] = true; this.anzeige.sagen(NAMEN.alte, SAETZE[E.id].beginn, this.etappe ? 1.2 : 3.8); } }
   weiter() { this.etappe++; standMerken(this.etappe); this.herzen = HERZEN; this.phase = 'weg'; this.G = this.riesen[this.E.gegner]; this.anzeige.neu(); this.beginn(); }
   // Wohin es geht (Marke in kampfanzeige.js)
   get wohin() { if (this.phase !== 'weg') return null; return this.E.gegner ? this._w1.copy(this.G.ort).setY(9 * this.G.mass + 4) : this._w1.copy(this.ort.ORTE.ausguck.p).setY(28); }
@@ -196,7 +194,7 @@ export class Kampf {
   szeneAn(bahn, { dauer, ende, skipAb = 0.7, bild = null, still = true, welt = false, m = 1 }) {
     const G = this.G; if (m !== 1) bahn = bahn.map(([t, a, z, f]) => [t, a.map(q => q * m), z.map(q => q * m), f]);
     this.regie = { t: 0, bahn, dauer, ende, skipAb, bild, p: welt ? new T.Vector3() : G.p.clone().setY(0), g: welt ? 0 : G.gier, v: this.tempo3.clone() }; this.tipp = false; this.haken.alleLoesen(); this.haken.an = false; document.body.classList.add('szene'); this.anzeige.szene(true);
-    if (still) { this.S.lenker = () => { this.S.v.set(0, 0, 0); this.S.vy = 0; const p = this.S.kapsel.koerper.translation(); this.S.kapsel.koerper.setNextKinematicTranslation(p); this.S.tempoEcht = 0; return 0; }; }
+    if (still) { const steht = this.S.amBoden || this.phase === 'weg'; this.S.lenker = () => { this.S.amBoden = steht; this.S.ereignis = null; this.S.v.set(0, 0, 0); this.S.vy = 0; const p = this.S.kapsel.koerper.translation(); this.S.kapsel.koerper.setNextKinematicTranslation(p); this.S.tempoEcht = 0; return 0; }; }
   }
   szeneAus() { const R = this.regie; if (!R) return; this.regie = null; this.S.lenker = null; this.haken.an = true; this.zeitlupe = null; document.body.classList.remove('szene'); this.anzeige.szene(false); R.ende?.(); }
   szeneBild(dt, k) {
@@ -209,7 +207,7 @@ export class Kampf {
   // Vorspann: die Siedlung, die Beisetzungen, der schlafende Omen, der Titel. Jederzeit überspringbar
   vorspann() {
     const a = this.ort.ORTE.siedlung.p; this.anzeige.neu(); let titel = false;
-    this.szeneAn([[0, [30, 47, 58], [0, 29, 112], 52], [5.1, [12, 35, 80], [-2, 28, 126], 46], [5.12, [27, 5.5, 9], [45, 6.5, 6.9], 46], [9.8, [32.5, 4.2, 7.6], [45, 6.6, 6.9], 38], [9.82, [15, 2.2, 27], [0, 5, -6], 46], [14.1, [7, 3.4, 18], [0, 7.5, -6], 40], [14.12, [a.x + 2.2, 27.4, a.z - 3.4], [a.x, 27.5, a.z], 44], [18.2, [a.x + 3.4, 29.4, a.z - 7.5], [a.x, 28.2, a.z + 2], 56]], { welt: true, dauer: 18.2, skipAb: 0.5,
+    this.szeneAn([[0, [30, 47, 58], [0, 29, 112], 52], [5.1, [12, 35, 80], [-2, 28, 126], 46], [5.12, [20, 2.4, 11], [40, 5.2, 6.9], 50], [9.8, [24, 2.2, 9.6], [40, 4.8, 6.9], 46], [9.82, [15, 2.2, 27], [0, 5, -6], 46], [14.1, [7, 3.4, 18], [0, 7.5, -6], 40], [14.12, [a.x + 3, 27, a.z - 6.2], [a.x, 29.3, a.z], 48], [18.2, [a.x + 4.2, 28.4, a.z - 9], [a.x, 29.6, a.z + 2], 54]], { welt: true, dauer: 18.2, skipAb: 0.5,
       bild: t => { const z = VORSPANN.find(v => t >= v[0] && t < v[1]); this.anzeige.untertitel(z?.[2] || ''); if (!titel && t > 14.3) { titel = true; this.anzeige.logo(); } },
       ende: () => { this.anzeige.untertitel(''); this.kam.gier = this.ort.ORTE.siedlung.blick; this.kam.nick = -0.05; this.anzeige.ort(NAMEN.siedlung, NAMEN.siedlungUnter); this.gesagt.weg = false; this.beginn(); } });
   }

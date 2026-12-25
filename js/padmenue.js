@@ -19,8 +19,8 @@ function ebene() {
   const hm = $('#hauptmenue');
   if (sichtbar(hm)) {
     if (document.body.classList.contains('aufbruch')) return null;
-    const t = hm.querySelector('.einstellungen');
-    return sichtbar(t) ? { feld: t, rollt: t, zurueck: () => t.querySelector('.zurueck').click() } : { feld: hm.querySelector('nav') };
+    const t = [...hm.querySelectorAll('.einstellungen')].find(sichtbar);
+    return t ? { feld: t, rollt: t, zurueck: () => t.querySelector('.zurueck').click() } : { feld: hm.querySelector('nav') };
   }
   if (sichtbar($('#laden'))) return { feld: $('#ladeHinweis') };
   if (sichtbar($('#pause'))) {
@@ -96,7 +96,7 @@ function zeigen(E) {
   leiste.classList.toggle('stellen', !!wahl?.classList.contains('zeile')); leiste.classList.toggle('blatt', !!E.pause); leiste.classList.toggle('zurueck', !!E.zurueck);
   leiste.classList.toggle('ohneton', klangGesperrt());
 }
-// Pause öffnet sich (start.js): Auswahl auf „Weiter“, mit der Ansicht-Taste gleich in den Funden
+// Pause öffnet sich (start.js): Auswahl auf „Weiter“, mit der Ansicht-Taste gleich in der Steuerung
 export function padPause(reiter) {
   inTafel = false; waehlen(null); if (!PAD.an) return;
   const k = reiter && $(`#pause [data-reiter=${reiter}]`);

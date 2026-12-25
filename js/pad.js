@@ -119,7 +119,7 @@ export class PadSpiel {
     // wechselt die Eingabe zu Finger oder Maus, bleibt der Stick nicht hängen
     if (!PAD.an) { if (this.lief) { this.lief = false; this.e.achse.x = this.e.achse.y = 0; } return; }
     for (const i of Z.neu) {
-      if (i === K.MENUE || i === K.ANSICHT) { pause(i === K.ANSICHT ? 'funde' : null); return; }
+      if (i === K.MENUE || i === K.ANSICHT) { pause(i === K.ANSICHT ? 'steuerung' : null); return; }
       if (this.sperre.has(i)) continue;
       const a = this.aktion[i];
       if (a) { (this.halt[a] ||= new Set()).add(i); this.d.druck(a, S); }

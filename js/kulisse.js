@@ -1,8 +1,8 @@
-// Kulisse hinter Hauptmenü und Ladebildschirm (v0.10): ein Bild der echten Stadt (bilder/stadt.webp, gemalt von werkzeuge/kulisse.mjs)
+// Kulisse hinter Hauptmenü und Ladebildschirm : ein Bild des echten Waldes (bilder/wald.webp, gemalt von werkzeuge/kulisse.mjs)
 // mit Tiefenkarte. Ein kleiner Shader verschiebt nahe und ferne Ebenen gegeneinander (Maus und ruhiges Schwanken), dazu ziehen
-// Nebelbänke zwischen den Türmen, Sterne funkeln, die Uhr und die Laternen atmen, Lichter steigen auf, selten fällt eine Sternschnuppe.
+// Nebelbänke zwischen den Stämmen, Kerzen und das Grün in der Maske atmen, Sporen steigen auf.
 // Ohne WebGL oder mit „Bewegung reduzieren“ steht das Bild still. Lädt kein drei.js.
-const BILD = new URL('../bilder/stadt.webp?v=r0.1', import.meta.url).href, TIEFE = new URL('../bilder/stadt_tiefe.webp?v=r0.1', import.meta.url).href;
+const BILD = new URL('../bilder/wald.webp?v=r0.1', import.meta.url).href, TIEFE = new URL('../bilder/wald_tiefe.webp?v=r0.1', import.meta.url).href;
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FS = `precision highp float;
@@ -11,38 +11,32 @@ float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return n(p)*.55+n(p*2.1+7.)*.3+n(p*4.3+3.)*.15;}
 void main(){
-  // Bild deckend einpassen (16:9), auf schmalen Schirmen rückt der Ausschnitt zu Mond und Uhr
+  // Bild deckend einpassen (16:9), auf schmalen Schirmen rückt der Ausschnitt zum Riesen
   float a=mass.x/mass.y,b=16./9.;vec2 g=a>b?vec2(1.,b/a):vec2(a/b,1.);
-  vec2 m=vec2(mix(.54,.5,clamp(g.x,0.,1.)*step(.999,g.x)),.5);
-  vec2 q=(v-.5)*g/1.07;vec2 ziel=vec2(.62,.52);
+  vec2 m=vec2(mix(.62,.5,clamp(g.x,0.,1.)*step(.999,g.x)),.5);
+  vec2 q=(v-.5)*g/1.07;vec2 ziel=vec2(.68,.66);
   vec2 u=m+q;float t=0.;
   // Tiefe in vier Schritten suchen: nahe Teile verschieben sich mehr, beim Aufbruch wachsen sie schneller
   for(int i=0;i<4;i++){t=texture2D(tiefe,vec2(u.x,1.-u.y)).r;vec2 z=(m+q-ziel)/(1.+zoom*(.8+t*.55))+ziel;u=z-schub*(t-.42);}
   vec3 c=texture2D(bild,vec2(u.x,1.-u.y)).rgb;
   float hell=max(c.r,max(c.g,c.b)),warm=smoothstep(.12,.4,c.r-c.b)*smoothstep(.6,.95,hell);
-  // Sterne funkeln (was am Himmel heller ist als seine Umgebung), Lichter atmen
-  float himmel=step(t,.015);vec2 o=vec2(.0032,0.),uu=vec2(u.x,1.-u.y);
-  vec3 um=(texture2D(bild,uu+o.xy).rgb+texture2D(bild,uu-o.xy).rgb+texture2D(bild,uu+o.yx*1.7).rgb+texture2D(bild,uu-o.yx*1.7).rgb)*.25;
-  float stern=himmel*smoothstep(.10,.3,c.b-um.b)*step(c.r,c.b+.02);vec2 zelle=floor(u*vec2(90.,50.));
-  c=mix(c,um,stern*.8*(.5+.5*sin(zeit*(1.+3.*h(zelle))+h(zelle+3.)*40.)));
+  // Schwache Stellen glimmen, Kerzen atmen
+  float gruen=smoothstep(.12,.4,c.g-max(c.r*.92,c.b))*smoothstep(.55,.9,hell);c+=c*gruen*.3*sin(zeit*1.6);
   c+=c*warm*(.09*sin(zeit*1.3+u.x*30.)+.05*sin(zeit*7.1+u.x*90.));
   // Nebelbänke: vor dem Fernen, hinter dem Nahen, nur unten
   vec2 w=u*vec2(16./9.,1.);
   for(int i=0;i<3;i++){float f=float(i),e=.1+f*.19;float s=fbm(vec2(w.x*(1.7+f*.6)-zeit*(.012+f*.011)+f*9.,w.y*(5.+f)+f*4.));
     float d=smoothstep(.46,.62,s)*smoothstep(.40-f*.07,.12-f*.02,u.y)*step(t,e);c=mix(c,vec3(.31,.31,.56)*(1.-f*.12),d*.34);}
-  // aufsteigende Lichter (Himmelslaternen und Funken über den Dächern)
-  for(int i=0;i<16;i++){float f=float(i),r=h(vec2(f,2.7)),y=fract(r+zeit*(.008+.012*h(vec2(f,5.1)))),x=h(vec2(f,9.3))+.012*sin(zeit*.4+f);float e=.05+.6*h(vec2(f,1.9));
-    float l=length((u-vec2(x,y))*vec2(16./9.,1.)),gr=.0009+.0022*e;c+=vec3(1.,.66,.3)*(smoothstep(gr,gr*.45,l)+.16*smoothstep(gr*5.,0.,l))*step(t,e+.02)*sin(y*3.1416);}
-  // Sternschnuppe etwa alle 11 s
-  {float k=floor(zeit/11.),z=fract(zeit/11.)*11.;vec2 s=vec2(.12+.75*h(vec2(k,3.)),.97-.12*h(vec2(k,8.))),r=normalize(vec2(-.9,-.42));vec2 d=(u-(s+r*z*.34))*vec2(16./9.,1.);float l=dot(d,-r),o=abs(dot(d,vec2(r.y,-r.x)));
-    c+=vec3(.9,.95,1.)*himmel*smoothstep(.0016,0.,o)*step(0.,l)*smoothstep(.16,0.,l)*step(z,.9)*smoothstep(.9,.4,z);}
+  // aufsteigende Lichter (Sporen)
+  for(int i=0;i<22;i++){float f=float(i),r=h(vec2(f,2.7)),y=fract(r+zeit*(.008+.012*h(vec2(f,5.1)))),x=h(vec2(f,9.3))+.012*sin(zeit*.4+f);float e=.05+.6*h(vec2(f,1.9));
+    float l=length((u-vec2(x,y))*vec2(16./9.,1.)),gr=.0009+.0022*e;c+=mix(vec3(.72,.86,1.),vec3(1.,.78,.5),step(.7,h(vec2(f,4.4))))*(smoothstep(gr,gr*.45,l)+.16*smoothstep(gr*5.,0.,l))*step(t,e+.02)*sin(y*3.1416);}
   vec2 r=(v-.5)*vec2(1.05,1.);c*=1.-.55*smoothstep(.35,.95,length(r)*1.35);
   c=mix(vec3(.027,.043,.133),c*(1.-dunkel),da);
   gl_FragColor=vec4(c,1.);
 }`;
 
 export function kulisseStarten(canvas, { ruhig = false } = {}) {
-  const notbild = () => { canvas.style.background = `#070B22 url("${BILD}") 54% 50% / cover no-repeat`; };
+  const notbild = () => { canvas.style.background = `#070B22 url("${BILD}") 66% 50% / cover no-repeat`; };
   let lauf = true, raf = 0, aufT = -1, daT = -1, t0 = performance.now(), mx = 0, my = 0, sx = 0, sy = 0, fertig = false;
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
   if (!gl) { notbild(); return { aufbruch() {}, stop() {} }; }
@@ -58,7 +52,7 @@ export function kulisseStarten(canvas, { ruhig = false } = {}) {
   const bild = jetzt => {
     const t = ruhig ? 0 : (jetzt - t0) / 1000; if (daT < 0) daT = jetzt;
     sx += (mx - sx) * 0.04; sy += (my - sy) * 0.04; groesse();
-    // Aufbruch: zwei Sekunden auf die Uhr zu, danach ruhig weiter treiben, während geladen wird
+    // Aufbruch: zwei Sekunden auf die Maske zu, danach ruhig weiter treiben, während geladen wird
     const a = aufT < 0 ? 0 : (jetzt - aufT) / 1000, zoom = aufT < 0 ? 0 : 0.13 * weich(a / 2.2) + 0.006 * Math.min(a, 30);
     gl.uniform1i(U.bild, 0); gl.uniform1i(U.tiefe, 1); gl.uniform2f(U.mass, canvas.width, canvas.height); gl.uniform1f(U.zeit, t + 3); gl.uniform1f(U.zoom, ruhig ? 0 : zoom);
     gl.uniform2f(U.schub, ruhig ? 0 : 0.011 * sx + 0.010 * Math.sin(t * 0.21), ruhig ? 0 : -0.006 * sy + 0.004 * Math.sin(t * 0.17 + 1));

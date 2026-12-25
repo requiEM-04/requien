@@ -1,6 +1,5 @@
-/* Vaultline v0.10: Hauptmenü, Glastafel und Ladebildschirm über der Kulisse (kulisse.js), Stil-Blatt „Turm-Stadt bei Nacht“.
-   Oberfläche: Grund #15132B, Schrift #F4EFE6, Akzent Signalorange. Keine runden Ecken, sondern 45°-Fasen (clip-path).
-   Ruhige Punkte leuchten im Mondlicht, „Spielen“ und alles Laufende in Signalorange. Gold bleibt den Sammelsachen. */
+/* REQUIEN: Hauptmenü, Glastafel und Ladebildschirm über der Kulisse (kulisse.js). Keine runden Ecken, sondern 45°-Fasen (clip-path).
+   Ruhige Punkte leuchten im Mondlicht, „Spielen“ und alles Laufende in Signalorange. */
 
 /* ---------- Kulisse ---------- */
 #kulisse { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 9; display: block; background: var(--tief); transition: opacity .7s ease; }
@@ -11,16 +10,16 @@ html:has(#kulisse:not(.weg)) { background: var(--tief); }
 .marke { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .marke .zeichen { width: clamp(40px, 4.4vw, 64px); height: auto; margin-bottom: .55rem; overflow: visible;
   filter: drop-shadow(0 4px 0 var(--figur-tief)) drop-shadow(0 0 16px rgba(184, 200, 255, .35)); }
-.zeichen .v { fill: var(--ui-schrift); }
-.zeichen .bahn { fill: none; stroke: var(--signal); stroke-width: 4; stroke-linecap: square; }
-.zeichen .ring { fill: none; stroke: var(--signal); stroke-width: 3; }
-.zeichen .seil { stroke: var(--signal-hell); stroke-width: 2; }
-.marke h1 { margin: 0; font: 600 clamp(34px, min(5.2vw, 9vh), 76px)/1 var(--schrift); letter-spacing: .12em; text-transform: uppercase; color: var(--ui-schrift);
-  transform: skewX(-8deg); padding-left: .12em;
-  text-shadow: 3px 0 0 var(--figur-tief), -3px 0 0 var(--figur-tief), 0 3px 0 var(--figur-tief), 0 -3px 0 var(--figur-tief),
-    3px 3px 0 var(--figur-tief), -3px 3px 0 var(--figur-tief), 3px -3px 0 var(--figur-tief), -3px -3px 0 var(--figur-tief),
-    0 8px 0 #2A2848, 5px 11px 0 var(--tief), 0 0 42px rgba(184, 200, 255, .35); }
-.marke h1::first-letter { color: var(--signal-hell); }
+/* ohne Vorsatz: <use> sieht die Umgebung des Zeichens nicht */
+.maske { fill: #EDE8F4; }
+.zug { fill: none; stroke: #2A2346; stroke-width: 2.4; }
+.schnitt { fill: var(--signal); }
+/* Schriftzug: von einem Schnitt geteilt, die untere Hälfte ist verrutscht */
+.marke h1 { position: relative; margin: 0; font: 700 clamp(40px, min(6vw, 13vh), 92px)/1 var(--schrift); letter-spacing: .1em; padding-left: .1em; text-transform: uppercase; color: transparent; }
+.marke h1::before, .marke h1::after { content: "Requien"; position: absolute; inset: 0; padding-left: .1em; color: var(--ui-schrift); text-shadow: 0 0 34px rgba(7, 11, 34, .55); }
+.marke h1::before { clip-path: polygon(-10% -30%, 110% -30%, 110% 38%, -10% 63%); }
+.marke h1::after { clip-path: polygon(-10% 65%, 110% 40%, 110% 140%, -10% 140%); transform: translate(.05em, .012em); color: #D9D2EA; }
+.marke .zusatz { position: relative; margin: .5rem 0 0; padding-left: .5em; font: 600 clamp(13px, min(1.5vw, 3.4vh), 22px)/1 var(--schrift); letter-spacing: .5em; text-transform: uppercase; color: var(--signal-hell); text-shadow: 0 1px 10px rgba(7, 11, 34, .9); }
 .marke .unter { margin: .9rem 0 0; font: 600 12px/1 var(--schrift); letter-spacing: .32em; text-transform: uppercase; color: var(--mondlicht); opacity: .85; text-shadow: 0 1px 8px rgba(7, 11, 34, .9); }
 
 /* ---------- Hauptmenü ---------- */
@@ -68,11 +67,15 @@ body.menue-da nav.menue .punkt, #pause .menue .punkt { opacity: 1; transform: no
 #pause .menue .punkt.an::before { opacity: .7; }
 #pause .menue .punkt.an .raute { opacity: 1; transform: rotate(45deg) scale(1); }
 nav.menue em { font-style: normal; }
+nav.menue .punkt small { display: block; margin-top: .5em; font: 600 11px/1 var(--schrift); letter-spacing: .22em; color: var(--mondlicht); }
+nav.menue .punkt small:empty { display: none; }
+nav.menue .punkt[hidden] { display: none; }
 body.menue-da nav.menue .trenner, #pause .menue .trenner { opacity: 1; }
 body.menue-da nav.menue > :nth-child(1) { transition-delay: .15s; }
 body.menue-da nav.menue > :nth-child(3) { transition-delay: .23s; }
 body.menue-da nav.menue > :nth-child(4) { transition-delay: .31s; }
 body.menue-da nav.menue > :nth-child(5) { transition-delay: .39s; }
+body.menue-da nav.menue > :nth-child(6) { transition-delay: .47s; }
 body.menue-da nav.menue .punkt:hover { transition-delay: 0s; }
 /* Aufbruch: „Spielen“ gedrückt, das Menü weicht, die Kulisse rückt näher (kulisse.js) */
 body.aufbruch #hauptmenue :is(.menue .punkt, .menue .trenner, .marke, .fuss) { opacity: 0 !important; transition: opacity .35s ease !important; transition-delay: 0s !important; }
@@ -80,6 +83,8 @@ body.aufbruch #hauptmenue :is(.menue .punkt, .menue .trenner, .marke, .fuss) { o
 #hauptmenue .fuss { position: fixed; left: 18px; bottom: 14px; font: 400 11px/1.3 var(--schrift); letter-spacing: .08em; color: var(--ui-leise); opacity: 0; transition: opacity 1.2s; }
 body.menue-da #hauptmenue .fuss { opacity: .85; }
 body.einstellungen-offen nav.menue { display: none; }
+body.einstellungen-offen #hauptmenue .marke { margin-bottom: 1.4rem; }
+body.einstellungen-offen #hauptmenue .marke .zeichen { display: none; }
 
 /* ---------- Glastafel (Einstellungen) ---------- */
 .glas { --f: 12px; position: relative; padding: 1.3rem 1.5rem 1.1rem; clip-path: var(--fase);
@@ -119,6 +124,7 @@ body.einstellungen-offen nav.menue { display: none; }
 @media (orientation: landscape) and (max-height: 560px) {
   #hauptmenue .marke { margin-bottom: 1rem; }
   #hauptmenue .marke .zeichen { display: none; }
+  nav.menue .trenner { margin-top: .1rem; margin-bottom: .1rem; }
   nav.menue { gap: .1rem; }
   nav.menue .punkt { padding-top: .55rem; padding-bottom: .55rem; }
   #hauptmenue .einstellungen { padding: .8rem 1.1rem .7rem; }
@@ -130,10 +136,9 @@ body.einstellungen-offen nav.menue { display: none; }
 #laden::before { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse 36% 30% at 50% 32%, rgba(7, 11, 34, .45), transparent 100%), radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(7, 11, 34, .6)); }
 #laden .mitte { position: absolute; left: 0; right: 0; top: 0; height: 60%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2vh, 18px); padding: 0 16px; }
-#laden .marke h1 { font-size: clamp(34px, min(8vw, 12vh), 104px); }
+#laden .marke h1 { font-size: clamp(40px, min(8.6vw, 17vh), 128px); }
 #laden .marke .unter { margin-top: .8rem; font-size: 13px; }
-#laden .marke .zeichen { width: clamp(44px, 5.4vw, 78px); animation: zeichenSchwung 3.2s ease-in-out infinite; transform-origin: 50% 14%; }
-@keyframes zeichenSchwung { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+#laden .marke .zeichen { width: clamp(44px, 5.4vw, 78px); }
 #laden .band span { --f: 6px; display: inline-block; clip-path: var(--fase); padding: 7px 18px 6px; background: var(--signal); color: var(--ui-grund);
   font: 600 clamp(10px, 1vw, 12px)/1 var(--schrift); letter-spacing: .3em; text-transform: uppercase; box-shadow: inset 0 -2px 0 var(--signal-tief); }
 #laden .lade-tafel { --f: 10px; margin-top: clamp(6px, 2vh, 18px); width: min(460px, 86vw); padding: 13px 16px 15px; clip-path: var(--fase);
@@ -167,7 +172,7 @@ body.einstellungen-offen nav.menue { display: none; }
 @media (orientation: landscape) and (max-height: 560px) { #laden .marke .zeichen { display: none; } #laden .mitte { height: 70%; } #laden .tipp { min-height: 0; padding-top: 9px; padding-bottom: 9px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  #laden .marke .zeichen, #laden .balken i::after, #laden .tipp::after { animation: none; }
+  #laden .balken i::after, #laden .tipp::after { animation: none; }
 }
 
 /* ---------- Finger ---------- */
@@ -180,6 +185,7 @@ body.touch .glas .wahl button { min-height: 38px; }
 body.touch .glas .tonregler { height: 38px; }
 body.touch input[type=range]::-webkit-slider-thumb { width: 18px; height: 18px; }
 body.touch nav.menue .punkt { min-height: 40px; }
+@media (max-height: 400px) { body.touch #hauptmenue nav.menue .punkt { min-height: 36px; padding-top: .3rem; padding-bottom: .3rem; } }
 @media (orientation: landscape) and (max-height: 560px) {
   body.touch #hauptmenue .marke { margin-bottom: .5rem; }
   body.touch.einstellungen-offen #hauptmenue .marke, body.touch.einstellungen-offen #hauptmenue .fuss { display: none; }

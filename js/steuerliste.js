@@ -1,0 +1,38 @@
+// Tafel „Steuerung“ in Hauptmenü und Pause: eine Liste je Eingabe (Maus und Tastatur, Finger, Controller).
+import './kampftouch.js?v=r0.1';   // ergänzt ZEICHEN um Seile, Klingen und Gas
+import { ZEICHEN } from './touch.js?v=r0.1';
+import { padTexte } from './pad.js?v=r0.1';
+
+const k = (...t) => t.map(x => `<kbd>${x}</kbd>`).join(' '), z = (...n) => n.map(x => `<i class="zeichen-knopf">${ZEICHEN[x]}</i>`).join('');
+const MAUS = [
+  [k('linke Maus'), 'Linkes Seil: halten zieht dich, loslassen nimmt den Schwung mit'],
+  [k('rechte Maus'), 'Rechtes Seil. Beide zusammen ziehen am stärksten'],
+  [k('E'), 'Klingen. Trifft, sobald eine schwache Stelle nah ist'],
+  [k('Leertaste'), 'Springen. In der Luft halten: Gas, tippen: Stoß nach vorn'],
+  [k('W') + k('A') + k('S') + k('D'), 'Laufen, am Seil lenken'],
+  [k('Umschalt'), 'Rennen, in der Luft: Dash'],
+  [k('C'), 'Slide aus dem Lauf'],
+  [k('T'), 'Zurück zum Haltepunkt'],
+];
+const FINGER = [
+  [z('seilL', 'seilR'), 'Seile: halten zieht dich, loslassen nimmt den Schwung mit. Der Daumen dazwischen wirft beide'],
+  [z('hieb'), 'Klingen. Vom Seil hinaufwischen löst und schlägt sofort'],
+  [z('gas'), 'Springen. In der Luft halten: Gas, tippen: Stoß nach vorn'],
+  ['Linker Daumen', 'Laufen und lenken. Am Seil ganz nach außen: Gas'],
+  ['Rechts wischen', 'Umschauen, auch während du ein Seil hältst'],
+];
+const PAD = [
+  ['{L2}{R2}', 'Linkes und rechtes Seil: halten zieht dich, loslassen nimmt den Schwung mit'],
+  ['{R1}{X}', 'Klingen. Trifft, sobald eine schwache Stelle nah ist'],
+  ['{L1}{A}', 'Springen. In der Luft halten: Gas, tippen: Stoß nach vorn'],
+  ['{B}', 'Am Boden Slide, in der Luft Dash'],
+  ['{links}', 'Laufen, am Seil lenken'],
+  ['{rechts}', 'Umschauen. Hineindrücken: Kamera hinter dich'],
+  ['{MENUE}', 'Pause'],
+];
+const liste = (klasse, zeilen, pad) => `<dl class="liste ${klasse}">${zeilen.map(([a, b]) => `<dt${pad ? ` data-pad-text="${a}"` : ''}>${pad ? '' : a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+export function steuerungBauen(ziel) {
+  ziel.innerHTML = liste('nur-maus', MAUS) + liste('nur-touch', FINGER) + liste('nur-pad', PAD, true)
+    + '<p class="klein farben"><i class="o"></i>Orange trägt dich: Seile und Gas <i class="s"></i>Hellgrün ist schwach: Nacken und Knie</p>';
+  padTexte(ziel);
+}

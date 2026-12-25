@@ -1,10 +1,10 @@
 // Pause wie das Hauptmenü: die Menüpunkte links schalten die Tafel rechts um (Einstellungen, Steuerung).
 // Merkt sich den Punkt für diesen Tab. Keine Klick-Töne.
+import { steuerungBauen } from './steuerliste.js?v=r0.1';
+for (const e of document.querySelectorAll('[data-steuerung]')) steuerungBauen(e);
 const pause = document.getElementById('pause');
 const knoepfe = [...pause.querySelectorAll('[data-reiter]')];
 const seiten = [...pause.querySelectorAll('[data-reiter-inhalt]')];
-import { ZEICHEN } from './touch.js?v=r0.1';
-for (const dt of pause.querySelectorAll('[data-zeichen]')) dt.innerHTML = dt.dataset.zeichen.split(',').map(z => `<i class="zeichen-knopf">${ZEICHEN[z]}</i>`).join('');
 document.getElementById('fehlerNeu').onclick = () => location.reload();
 const MERK = 'requien.pauseReiter';
 
