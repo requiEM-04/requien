@@ -22,6 +22,7 @@ function ebene() {
     const t = [...hm.querySelectorAll('.einstellungen')].find(sichtbar);
     return t ? { feld: t, rollt: t, zurueck: () => t.querySelector('.zurueck').click() } : { feld: hm.querySelector('nav') };
   }
+  if (document.body.classList.contains('kampf-ende')) return { feld: $('#kampf .ende') };
   if (sichtbar($('#laden'))) return { feld: $('#ladeHinweis') };
   if (sichtbar($('#pause'))) {
     const t = $('.pause-tafel'), nav = $('#pause nav');
@@ -30,7 +31,7 @@ function ebene() {
   }
   return null;
 }
-const punkte = feld => feld ? [...feld.querySelectorAll('.punkt, .zeile, .zurueck, #fehlerNeu, #ladeNeu')].filter(sichtbar) : [];
+const punkte = feld => feld ? [...feld.querySelectorAll('.punkt, .zeile, .zurueck, .ende button, #fehlerNeu, #ladeNeu')].filter(sichtbar) : [];
 
 let wahl = null, inTafel = false, halt = '', warte = 0, schnell = 0;
 function waehlen(e) {

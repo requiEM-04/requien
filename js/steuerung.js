@@ -144,7 +144,7 @@ export class Steuerung {
     this.slidePause = Math.max(0, (this.slidePause || 0) - dt);
     this.luftDashPause = Math.max(0, (this.luftDashPause || 0) - dt);
     const vS = Math.hypot(this.v.x, this.v.z);
-    // Slide-Kette (Vaultline): C gehalten beim Aufkommen startet den Slide sofort und nimmt das Landetempo mit
+    // Slide-Kette: C gehalten beim Aufkommen startet den Slide sofort und nimmt das Landetempo mit
     const slideJetzt = this.slideWunsch > 0 || (e.taste('KeyC') && this.landeZeit < 0.12);
     if (!this.slide && slideJetzt && this.amBoden && !this.rutscht && vS > 3.5 && this.slidePause <= 0) {
       this.slide = { t: 0, dauer: 0.85, x: this.v.x / vS, z: this.v.z / vS, v0: Math.min(W.hoechsttempo, Math.max(vS + W.slideSchub, W.rennen + 1.5)) };

@@ -122,8 +122,8 @@ export class Gegner {
       // Er springt dorthin, wo man beim Absprung war. Trifft er nicht, liegt er einen Moment da
       if (A.t >= A.von && !A.los) { A.los = true; A.a = this.p.clone(); const z = f.clone().setY(0).addScaledVector(this.k.tempo3, 0.25).setY(0), r = z.clone().sub(this.ort), l = r.length(), dd = z.clone().sub(this.p); if (l > this.raum) z.copy(this.ort).addScaledVector(r, this.raum / l); if (dd.length() > 27) z.copy(this.p).addScaledVector(dd.normalize(), 27); A.b = this.frei(z); A.h = Math.min(16, Math.max(5, f.y * 0.8)); this.k.ton.wucht(); this.k.beben(this.p.clone(), 1); }
       if (A.los && !A.da) { const u = klemm((A.t - A.von) / Math.max(0.1, A.bis - A.von)); this.p.lerpVectors(A.a, A.b, u); this.p.y = 4 * A.h * u * (1 - u);
-        if (!A.getroffen && this.naehe(f, _f) < 1.4) { A.getroffen = true; this.k.verletzen(_f.clone(), 22); }
-        if (u >= 1) { A.da = true; this.p.y = 0; this.k.schockwelle(this.p.clone(), 13, 1); if (!A.getroffen) { this.taumeln(4.6); return; } } }
+        if (!A.getroffen && this.naehe(f, _f) < 0.9) { A.getroffen = true; this.k.verletzen(_f.clone(), 22); }
+        if (u >= 1) { A.da = true; this.p.y = 0; this.k.schockwelle(this.p.clone(), 13, 1); if (!A.getroffen) { this.taumeln(6.4); return; } } }
     }
     if (A.t >= A.c.dauer) { this.p.y = 0; this.ende(); }
   }

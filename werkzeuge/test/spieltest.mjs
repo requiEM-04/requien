@@ -49,7 +49,7 @@ if (TEIL === 'menue') {
   pruef(JSON.parse(readFileSync(join(W, 'version.json'), 'utf8')).version === VERSION && readFileSync(join(W, 'index.html'), 'utf8').includes('REQUIEN · ' + VERSION), 'version.json und Fußzeile passen');
 }
 
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync'] });
 const ctx = await b.newContext(TEIL === 'touch' || TEIL === 'pad' ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
 await ctx.route('http://requien.test/**', r => {
   const u = new URL(r.request().url());
@@ -177,7 +177,7 @@ for (const [teil, nr, name] of [['novize', 1, 'Der Novize'], ['buesser', 2, 'Der
 if (TEIL === 'omen') {
   await laden(3); const q = await spieler(4200, 3), z = await zustand(); pruef(z.phase === 'ende', 'Omen erlöst: ' + bericht(q)); await bilder(30); await foto('ende');
   pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '4' && +localStorage.getItem('requien.omen') > 0), 'Schlusstafel, Stand und Bestzeit');
-  await p.evaluate(() => document.querySelector('#kampf .ende [data-e=noch]').click()); await bilder(5); const n = await zustand(); pruef(n.phase !== 'ende' && n.herzen === 4 && await p.isHidden('#kampf .ende'), '„Noch einmal“ beginnt den Kampf neu');
+  pruef(await p.isHidden('#pause') && await p.evaluate(() => !document.body.classList.contains('gefangen')), 'Maus frei, keine Pause darüber'); await p.click('#kampf .ende [data-e=noch]'); await bilder(5); const n = await zustand(); pruef(n.phase !== 'ende' && n.herzen === 4 && await p.isHidden('#kampf .ende'), '„Noch einmal“ beginnt den Kampf neu');
 }
 if (TEIL === 'niederlage') {
   await laden(3); await setze(0, 0.1, 24, 0); await bilder(30); pruef((await zustand()).phase === 'auftritt', 'Omen erwacht mit Auftritt'); await p.keyboard.press('Space'); await bilder(60); await p.keyboard.press('Space'); await bilder(5);
@@ -221,7 +221,7 @@ if (TEIL === 'touch') {
   await zieh(2, ...M.hieb); await bilder(2); pruef((await zustand()).seile === 0 && await p.evaluate(() => __tg.kampf.hiebKalt > 0), 'Auf die Klingen gewischt: Seile los, sofort geschlagen'); await hoch(2);
   await runter(2, ...M.seilL); await bilder(5); await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); finger.clear(); await bilder(5);
   pruef(await p.evaluate(() => !__tg.eingabe.unten.size && !__tg.eingabe.achse.y), 'Abgebrochene Berührung lässt alles los');
-  await setze(0, 26.2, 60, 0); await bilder(20); await p.tap('#touch .k-pause'); await p.waitForSelector('#pause:not([hidden])'); pruef(!(await raus('#pause .punkt')).length && await p.isVisible('#zumStart'), 'Pause passt aufs Handy');
+  await setze(0, 26.2, 60, 0); await bilder(20); await runter(3, ...(await mitte('pause'))); await bilder(2); await hoch(3); await p.waitForSelector('#pause:not([hidden])'); pruef(!(await raus('#pause .punkt')).length && await p.isVisible('#zumStart'), 'Pause passt aufs Handy');
 }
 
 // ---------- Controller (nachgestellt) ----------

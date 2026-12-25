@@ -61,9 +61,9 @@ export class Kampfanzeige {
   gefahr(a) { this.gefahrT = 1.1; this.gefahrArt = a.art; }
   szene(an) { this.el.classList.toggle('szene', an); this.t.skip.innerHTML = an ? this.text({ maus: () => 'Klicken: überspringen', touch: () => 'Tippen: überspringen', pad: () => '{A} überspringen' }) : ''; }
   text(h) { const a = art(); return a === 'pad' && h.pad ? padText(h.pad()) : (h[a] || h.alle)(); }
-  sieg(s, satz = '') { if (this.t.ende.classList.contains('da')) return; const best = bestLesen(); if (!best || s < best) bestMerken(s); const e = this.t.ende; e.querySelector('b').textContent = `${NAMEN.omen} ist erlöst`; e.querySelector('span').textContent = `Zeit ${zeit(s)}${best && s >= best ? ' · Bestzeit ' + zeit(best) : best ? ' · neue Bestzeit' : ''}`; e.querySelector('p').textContent = satz; if (this.K.eingabe.gefangen && art() === 'maus') document.exitPointerLock?.(); e.classList.add('da'); document.body.classList.add('kampf-ende'); }
+  sieg(s, satz = '') { if (this.t.ende.classList.contains('da')) return; const best = bestLesen(); if (!best || s < best) bestMerken(s); const e = this.t.ende; e.querySelector('b').textContent = `${NAMEN.omen} ist erlöst`; e.querySelector('span').textContent = `Zeit ${zeit(s)}${best && s >= best ? ' · Bestzeit ' + zeit(best) : best ? ' · neue Bestzeit' : ''}`; e.querySelector('p').textContent = satz; e.classList.add('da'); document.body.classList.add('kampf-ende'); this.K.immer = true; if (this.K.eingabe.gefangen) this.K.eingabe.loesen(); }   // Maus frei für die zwei Knöpfe, die Szene läuft weiter
   verloren() { this.el.classList.add('verloren'); this.zeile('Der Wald behält dich', 'Gleich noch einmal'); }
-  nochmal() { this.t.ende.classList.remove('da'); document.body.classList.remove('kampf-ende'); this.K.szeneAus(); this.K.neu(); this.K.eingabe.fangen(); }
+  nochmal() { this.t.ende.classList.remove('da'); document.body.classList.remove('kampf-ende'); this.K.immer = false; this.K.szeneAus(); this.K.neu(); this.K.eingabe.fangen(); }
 
   bild(dt) {
     const K = this.K, H = this.H, G = K.G, T0 = this.t, cam = K.kam.k; if (K.schonT <= 0) this.blinkt = false;

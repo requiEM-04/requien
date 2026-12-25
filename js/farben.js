@@ -1,6 +1,6 @@
-// Zentrales Farb-Blatt (Stil-Blatt Vaultline, final 15.12.: „Turm-Stadt bei Nacht“). Effekte und Oberfläche nehmen Farben nur
+// Zentrales Farb-Blatt (Wald bei Nacht). Effekte und Oberfläche nehmen Farben nur
 // von hier, nie feste Werte im Effekt-Code. Stufen je Rolle: [Licht, Mitte, Schatten] (Toon mit 3 harten Stufen).
-// Leitfarben fest vergeben: Signalorange = Bewegung nutzbar, Gold = Sammeln, Weiß/Eisblau = Wind und Tempo, Ultramarin = Figur.
+// Leitfarben fest vergeben: Signalorange = Seile, Gas, Bewegung, Hellgrün (schwach) = nur Schwachstellen, Weiß/Eisblau = Wind und Tempo, Ultramarin = Figur.
 export const PALETTE = {
   stein: ['#A39DBD', '#6E6A8E', '#2A2848'],
   dach: ['#C2674A', '#7E3B3A', '#2E1E36'],

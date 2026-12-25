@@ -135,6 +135,7 @@ async function start() {
 
   // ---------- Pause-Tafel: Weiter, Einstellungen (Grafik, Töne, Blitze, Wackeln), Steuerung, Hauptmenü ----------
   const pause = $('#pause');
+  const amEnde = () => document.body.classList.contains('kampf-ende');   // Schlusstafel (kampfanzeige.js) hat eigene Knöpfe
   const auftrag = () => { const [a, b] = STATIONEN[kampf.etappe]; $('#pauseTitel').textContent = a; $('#pauseUnter').textContent = b; };
   auftrag();
   $('#laden').hidden = true;
@@ -147,7 +148,7 @@ async function start() {
   $('#zumMenue').onclick = () => { verlassenErlauben(); const q = new URLSearchParams(location.search); for (const k of ['direkt', 'ohnefang']) q.delete(k); location.search = q.toString().replace(/=(&|$)/g, '$1'); };
   // Nur mit Fingern und Controller sichtbar: zurück zum Start (auf der Tastatur T)
   $('#zumStart').onclick = () => { zumStart(); eingabe.fangen(); };
-  canvas.addEventListener('click', () => { if (!eingabe.gefangen) eingabe.fangen(); });
+  canvas.addEventListener('click', () => { if (!eingabe.gefangen && !amEnde()) eingabe.fangen(); });
   pause.addEventListener('click', e => { if (e.target === pause) eingabe.fangen(); });
   let padReiter = null;
   const padHaelt = reiter => { padReiter = reiter; eingabe.loesen(); };
@@ -159,8 +160,8 @@ async function start() {
     if (an) { regler.umschalten(false); } else einst.maus();
     if (!an) { touch.alleLos(); pad.alleLos(); } else { pad.beginnt(); bewTon.vorbereiten(); $('#padWeg').hidden = true; $('#pauseArt').textContent = 'Pause'; $('#los em').textContent = 'Weiter'; }
     wachHalten(an && art() !== 'maus');
-    pause.hidden = an || regler.offen; auftrag();
-    if (!an && !regler.offen) { padPause(padReiter); padReiter = null; }
+    pause.hidden = an || regler.offen || amEnde(); auftrag();
+    if (!an && !regler.offen && !amEnde()) { padPause(padReiter); padReiter = null; }
     if (abgelehnt) document.querySelector('#los em').textContent = 'Noch einmal klicken';
   };
   // Mit Fingern oder Controller: App gewechselt, Bildschirm aus oder hochkant gedreht hält an

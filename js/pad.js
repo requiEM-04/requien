@@ -1,7 +1,7 @@
 // Controller. Ziel: beide Daumen bleiben auf den Sticks, darum liegt jede Bewegung auch oben an den Schultertasten:
-//   R2 oder R1 Haken (halten) · L1 oder A Springen · L2, X oder B Slide am Boden, Dash in der Luft
+//   L2 linkes Seil, R2 rechtes Seil (halten) · L1 oder A Springen und Gas · R1 oder X Klingen · B Slide am Boden, Dash in der Luft
 //   linker Stick läuft stufenlos bis Renntempo · rechter Stick schaut · R3 Kamera hinter die Figur · Steuerkreuz Kamera nah/fern
-//   Menü-Taste Pause · Ansicht-Taste Funde
+//   Menü-Taste Pause · Ansicht-Taste Steuerung
 // Knöpfe drücken dieselben Tasten wie Tastatur und Finger (druecker.js), der linke Stick geht als eingabe.achse hinein.
 // Rechter Stick: kleine Ausschläge zielen genau, große drehen schnell; am Anschlag gehalten legt die Kamera noch zu (Kehren).
 // Menüs: Stick oder Steuerkreuz wählt, A nimmt, B geht zurück, L1/R1 blättert in der Pause (padmenue.js).

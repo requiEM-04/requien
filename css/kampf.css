@@ -1,6 +1,8 @@
 /* Riesenkampf (kampfanzeige.js, zweiseil.js, kampftouch.js). Hellgrün gibt es nur für Schwachstellen, Orange für Seil und Gas. */
 #kampf, #visier { position: fixed; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; color: var(--ui-schrift); --schwach: #B6FF9E; }
 body.gefangen :is(#kampf, #visier.an) { visibility: visible; }
+body.kampf-ende:not(.gefangen) #kampf { visibility: hidden; }
+body.kampf-ende #kampf :is(.ende, .ende *, .balken-o, .balken-u) { visibility: visible; }
 body.kampf :is(#fadenkreuz, #zielring, #tempo .kann, #hinweis) { display: none; }
 body.gefangen.szene #visier { visibility: hidden; }
 body.szene :is(#visier, #tempo, #touch) { visibility: hidden !important; }
@@ -89,7 +91,13 @@ body.szene #kampf > :is(.stand, .gegner, .tipp, .marke, .ziel) { opacity: 0; }
 #kampf .ende b { font: 600 clamp(38px, 6vw, 80px)/1 var(--schrift); letter-spacing: .24em; padding-left: .24em; text-transform: uppercase; }
 #kampf .ende span { margin-top: .8rem; font: 600 15px/1 var(--schrift); letter-spacing: .1em; color: var(--mondlicht); }
 #kampf .ende p { margin: 0; }
-#kampf .ende button { pointer-events: auto; margin-top: 1.1rem; padding: .9rem 2.2rem; border: 0; cursor: pointer; font: 600 16px/1 var(--schrift); letter-spacing: .1em; color: var(--ui-grund); background: var(--signal-hell); --f: 8px; clip-path: var(--fase); }
+#kampf .ende p { margin-top: .7rem; }
+#kampf .ende nav { display: flex; gap: .9rem; margin-top: 1.2rem; }
+#kampf .ende button { pointer-events: auto; min-height: 44px; padding: .9rem 2rem; border: 0; cursor: pointer; font: 600 15px/1 var(--schrift); letter-spacing: .12em; color: var(--ui-schrift); background: rgba(21, 19, 43, .86); box-shadow: inset 0 0 0 1px rgba(184, 200, 255, .4); --f: 8px; clip-path: var(--fase); }
+#kampf .ende button.haupt { color: var(--ui-grund); background: var(--signal-hell); box-shadow: none; }
+#kampf .ende button:is(:hover, :focus-visible, .pf) { outline: none; color: #fff; box-shadow: inset 0 0 0 2px var(--mondlicht); }
+#kampf .ende button.haupt:is(:hover, :focus-visible, .pf) { color: var(--ui-grund); background: #FFD9A8; }
+body.kampf-ende :is(#tempo, #fadenkreuz) { visibility: hidden; }
 body.kampf-ende #kampf { z-index: 6; }
 
 /* Finger: zwei Seile nebeneinander, darüber Klingen und Gas */
@@ -133,3 +141,5 @@ body.szene #ort { visibility: hidden; }
 #kampf .logo span { margin-top: 1.4rem; font: 600 clamp(15px, 2vw, 28px)/1 var(--schrift); letter-spacing: .5em; padding-left: .5em; text-transform: uppercase; color: var(--signal-hell); }
 #kampf .logo.da { animation: ktitel 3.7s ease both; }
 #kampf .logo.da b { animation: ktitelb 3.7s cubic-bezier(.1, .8, .2, 1) both; }
+/* Untertitel im Vorspann: weicher dunkler Grund, damit Kerzen dahinter nicht stören */
+#kampf .satz.szene span { background: radial-gradient(ellipse 60% 75% at 50% 50%, rgba(5, 6, 15, .78), rgba(5, 6, 15, .45) 60%, transparent 100%); padding: .5rem 3rem; }
