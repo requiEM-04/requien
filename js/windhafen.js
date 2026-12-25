@@ -5,14 +5,14 @@
 // in der Mitte Pier → Schiff → Windturm → Hülle → Kran, im Osten Werftkai → Rippen → Kran → Fähre zum Leuchtturm.
 // Maße wie im Glockenhof aus den echten Tempo-Werten. Alles liegt nördlich von z = -128, der Glockenhof endet bei -118.
 import * as T from 'drei';
-import { festerQuader, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.16';
-import { Bau, rechteck, vieleck } from './baukasten.js?v=v0.16';
-import { Bauwerke } from './bauwerke.js?v=v0.16';
-import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.16';
-import { Sprungtuch } from './wind.js?v=v0.16';
-import { PALETTE } from './farben.js?v=v0.16';
-import { WELT, toon, glut, dunst } from './stoffe.js?v=v0.16';
-import { huelleBauen, huelleForm, huelleOben, rumpfBauen, segeltuch, takelBauen } from './luftschiff.js?v=v0.16';
+import { festerQuader, festeSaeule, festesNetz, Plattform } from './physik.js?v=v0.17';
+import { Bau, rechteck, vieleck } from './baukasten.js?v=v0.17';
+import { Bauwerke } from './bauwerke.js?v=v0.17';
+import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.17';
+import { Sprungtuch } from './wind.js?v=v0.17';
+import { PALETTE } from './farben.js?v=v0.17';
+import { WELT, toon, glut, dunst } from './stoffe.js?v=v0.17';
+import { huelleBauen, huelleForm, huelleOben, rumpfBauen, segeltuch, takelBauen } from './luftschiff.js?v=v0.17';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export const HAFEN = { name: 'Windhafen', unter: 'Der Wind trägt dich nach oben', ab: -128, start: { p: new T.Vector3(-46, 32.05, -142.5), blick: 0.15 } };

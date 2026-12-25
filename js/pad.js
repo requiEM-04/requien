@@ -6,9 +6,9 @@
 // Rechter Stick: kleine Ausschläge zielen genau, große drehen schnell; am Anschlag gehalten legt die Kamera noch zu (Kehren).
 // Menüs: Stick oder Steuerkreuz wählt, A nimmt, B geht zurück, L1/R1 blättert in der Pause (padmenue.js).
 // Nummern und Achsen nach dem „standard mapping“ der Gamepad-API. Safari meldet den Controller erst nach einem Knopfdruck.
-import { PAD, TOUCH, geraetSetzen } from './geraet.js?v=v0.16';
-import { RUHE } from './ruhe.js?v=v0.16';
-import { Druecker } from './druecker.js?v=v0.16';
+import { PAD, TOUCH, geraetSetzen } from './geraet.js?v=v0.17';
+import { RUHE } from './ruhe.js?v=v0.17';
+import { Druecker } from './druecker.js?v=v0.17';
 
 export const K = { A: 0, B: 1, X: 2, Y: 3, L1: 4, R1: 5, L2: 6, R2: 7, ANSICHT: 8, MENUE: 9, L3: 10, R3: 11, HOCH: 12, RUNTER: 13, LINKS: 14, RECHTS: 15 };
 const AKTION = { [K.A]: 'sprung', [K.L1]: 'sprung', [K.R2]: 'haken', [K.R1]: 'haken', [K.L2]: 'tempo', [K.X]: 'tempo', [K.B]: 'tempo' };

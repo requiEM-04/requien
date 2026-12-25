@@ -4,9 +4,9 @@
 // - Sprungtuch: gespanntes Segeltuch mit orangem Saum. Jede Landung federt hoch, mit gehaltenem Sprung höher.
 // Die Bewegung steckt in steuerung.js (windSchritt, tuchFedern), hier Form, Abfrage und Bild.
 import * as T from 'drei';
-import { FARBEN, PALETTE } from './farben.js?v=v0.16';
-import { WELT, dunst, toon, glut } from './stoffe.js?v=v0.16';
-import { festerQuader } from './physik.js?v=v0.16';
+import { FARBEN, PALETTE } from './farben.js?v=v0.17';
+import { WELT, dunst, toon, glut } from './stoffe.js?v=v0.17';
+import { festerQuader } from './physik.js?v=v0.17';
 
 const { Fn, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, color, cos, exp, float, fract, length, mix, normalize, positionGeometry, positionWorld, sin, smoothstep, step, uniform, varying, vec3, vec4 } = T.TSL;
 

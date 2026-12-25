@@ -1,7 +1,7 @@
 // Stadtlicht („Weck die Stadt“): Mit jedem Splitter gehen in der ganzen Stadt mehr Fenster an. Vom Fundort läuft eine Welle über die
 // Häuser: vor ihr gilt noch der alte Stand, hinter ihr der neue, und die Fenster an ihrer Front leuchten kurz auf.
 // Gerechnet wird im Fenster-Stoff (stoffe.js, wachHier), hier stehen nur die drei Werte dafür.
-import { WELT } from './stoffe.js?v=v0.16';
+import { WELT } from './stoffe.js?v=v0.17';
 
 const TEMPO = 46, WEIT = 420, ABSTAND = 26;   // m/s, Ende der Welle, frühestens dann beginnt eine neue (höchstens zwei je Sekunde)
 

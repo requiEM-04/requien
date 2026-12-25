@@ -1,7 +1,7 @@
 // Töne des Riesenkampfs, alle selbst erzeugt: Seil und Klinge hell und kurz, der Riese tief, hölzern und langsam.
 // Gleicher Ausgang wie alle Effekt-Töne (klang.js). Entfernte Schritte sind leiser und dumpfer.
-import { ausgang } from './klang.js?v=v0.16';
-import { stoss, ton } from './bewegungston.js?v=v0.16';
+import { ausgang } from './klang.js?v=v0.17';
+import { stoss, ton } from './bewegungston.js?v=v0.17';
 
 const zuf = (a, b) => a + Math.random() * (b - a);
 export class Kampfton {

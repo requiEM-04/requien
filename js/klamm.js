@@ -4,15 +4,15 @@
 // Darüber eine zweite Ebene aus Dächern, Stegen und Ankern; aus dem Strom kommt man mit jedem Haken dort hinauf.
 // Maße: Schlucht 10,4 m breit, Kurven mit 22 m Radius, Boden von 40 m am Tor auf 26 m vor der Rampe. Dachfarbe Schiefer.
 import * as T from 'drei';
-import { festesNetz, festeSaeule } from './physik.js?v=v0.16';
-import { vieleck } from './baukasten.js?v=v0.16';
-import { Bauwerke } from './bauwerke.js?v=v0.16';
-import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.16';
-import { rauchBauen } from './dampf.js?v=v0.16';
-import { Strom } from './strom.js?v=v0.16';
-import { windradBauen } from './windrad.js?v=v0.16';
-import { FARBEN, PALETTE } from './farben.js?v=v0.16';
-import { glut, toon } from './stoffe.js?v=v0.16';
+import { festesNetz, festeSaeule } from './physik.js?v=v0.17';
+import { vieleck } from './baukasten.js?v=v0.17';
+import { Bauwerke } from './bauwerke.js?v=v0.17';
+import { bauplatz, SOCKEL } from './bauplatz.js?v=v0.17';
+import { rauchBauen } from './dampf.js?v=v0.17';
+import { Strom } from './strom.js?v=v0.17';
+import { windradBauen } from './windrad.js?v=v0.17';
+import { FARBEN, PALETTE } from './farben.js?v=v0.17';
+import { glut, toon } from './stoffe.js?v=v0.17';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export const KLAMM = {

@@ -3,8 +3,8 @@
 // - Darüber Klingen und Gas. Vom Seil hinauf auf die Klingen wischen löst die Seile und schlägt sofort zu, ohne umzugreifen.
 // - Der Daumen auf einem Seil-Knopf lenkt beim Ziehen weiter die Kamera.
 // - Gas am Seil: Stick bis zum Anschlag (zweiseil.js), damit der rechte Daumen auf den Seilen bleiben kann.
-import { Touch, ZEICHEN } from './touch.js?v=v0.16';
-import { TOUCH } from './geraet.js?v=v0.16';
+import { Touch, ZEICHEN } from './touch.js?v=v0.17';
+import { TOUCH } from './geraet.js?v=v0.17';
 
 const svg = d => `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}"/></svg>`;
 Object.assign(ZEICHEN, { seilL: svg('M27 28L9 10M9 10l1 7M9 10l7 1M5 5l4 5'), seilR: svg('M5 28L23 10M23 10l-1 7M23 10l-7 1M27 5l-4 5'), hieb: svg('M5 27C15 25 24 17 27 5C19 10 9 16 5 27M8 8l4 4M4 14l4 2'), gas: svg('M16 4c5 6 8 9 8 14a8 8 0 0 1-16 0c0-3 2-5 4-7c0 3 1 4 2 5c2-4 2-8 2-12') });

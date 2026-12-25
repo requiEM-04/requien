@@ -1,9 +1,9 @@
 // Die große Glocke im Glockenturm: Wahrzeichen des Glockenhofs. Sie hängt still, bis das Viertel geweckt ist (halbe Splitter,
 // funde.js). Dann schwingt sie, und mit jedem Schlag laufen zwei helle Ringe über die Dächer. Später läutet sie ab und zu von selbst.
 import * as T from 'drei';
-import { Bau, vieleck } from './baukasten.js?v=v0.16';
-import { hoefeBauen } from './lichter.js?v=v0.16';
-import { PALETTE } from './farben.js?v=v0.16';
+import { Bau, vieleck } from './baukasten.js?v=v0.17';
+import { hoefeBauen } from './lichter.js?v=v0.17';
+import { PALETTE } from './farben.js?v=v0.17';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), DAUER = 3.4, ZEIT = 2.6, WEIT = 95;   // s je Hin und Her, Lebensdauer und Reichweite der Ringe
 export function glockeBauen(gruppe, M, { x, z, y = 70.6 }) {

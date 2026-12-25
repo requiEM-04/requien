@@ -6,17 +6,17 @@
 //   Tempo beim Druck auf die Taste. Zu langsam prallt am stehenden Riesen ab.
 // - Treffer: Bild steht kurz, dann Zeitlupe, Splitter, die Figur springt vom Körper weg und hat gleich wieder Raum zum Schwingen.
 import * as T from 'drei';
-import { Gegner } from './gegner.js?v=v0.16';
-import { Riese } from './riese.js?v=v0.16';
-import { Kampfton } from './kampfton.js?v=v0.16';
-import { Kampfanzeige } from './kampfanzeige.js?v=v0.16';
-import { fliegen, umlenken } from './zweiseil.js?v=v0.16';
-import { PALETTE } from './farben.js?v=v0.16';
-import { NAMEN } from './namen.js?v=v0.16';
-import { RUHE } from './ruhe.js?v=v0.16';
-import { ruetteln } from './pad.js?v=v0.16';
-import { art, TOUCH } from './geraet.js?v=v0.16';
-import { Klingen } from './klingen.js?v=v0.16';
+import { Gegner } from './gegner.js?v=v0.17';
+import { Riese } from './riese.js?v=v0.17';
+import { Kampfton } from './kampfton.js?v=v0.17';
+import { Kampfanzeige } from './kampfanzeige.js?v=v0.17';
+import { fliegen, umlenken } from './zweiseil.js?v=v0.17';
+import { PALETTE } from './farben.js?v=v0.17';
+import { NAMEN } from './namen.js?v=v0.17';
+import { RUHE } from './ruhe.js?v=v0.17';
+import { ruetteln } from './pad.js?v=v0.17';
+import { art, TOUCH } from './geraet.js?v=v0.17';
+import { Klingen } from './klingen.js?v=v0.17';
 
 const RAND = 122, HERZEN = 4, SCHON = 1.3;
 const HIEB = ['Hieb', 'KeyE', 'KeyF'], farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };

@@ -2,10 +2,10 @@
 // Patina-Blech, außen ein Kranz, innen ein fester Ring mit Lampen, gehalten von zwei Pfeilern. Es dreht sich träge; ist das Viertel
 // geweckt (halbe Splitter, funde.js), läuft es an und seine Lichter brennen.
 import * as T from 'drei';
-import { Bau } from './baukasten.js?v=v0.16';
-import { toon, glut } from './stoffe.js?v=v0.16';
-import { hoefeBauen } from './lichter.js?v=v0.16';
-import { PALETTE } from './farben.js?v=v0.16';
+import { Bau } from './baukasten.js?v=v0.17';
+import { toon, glut } from './stoffe.js?v=v0.17';
+import { hoefeBauen } from './lichter.js?v=v0.17';
+import { PALETTE } from './farben.js?v=v0.17';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 export function windradBauen(gruppe, M, { p, gier, r = 24, auge = 6.6 }) {

@@ -6,10 +6,10 @@
 //   bleibt die Taste unten, greift es den nächsten. So trägt ein gehaltener Daumen durch den ganzen Wald.
 // - Gas: Springen in der Luft tippen = Stoß (kurz unverwundbar), halten = Schub. Am Seil schiebt auch der Stick am Anschlag.
 import * as T from 'drei';
-import { W } from './werte.js?v=v0.16';
-import { GRIFF } from './steuerung.js?v=v0.16';
-import { freieStrecke } from './physik.js?v=v0.16';
-import { Seil } from './seil.js?v=v0.16';
+import { W } from './werte.js?v=v0.17';
+import { GRIFF } from './steuerung.js?v=v0.17';
+import { freieStrecke } from './physik.js?v=v0.17';
+import { Seil } from './seil.js?v=v0.17';
 
 export const REICHWEITE = 64, HOECHST = 44;   // m, m/s
 const EINZUG = 19, GEWICHT = 0.5, SCHUB = 27, SCHUB_LUFT = 25;   // m/s² Zug des Seils, Anteil der Schwerkraft am Seil, Gas am Seil und frei

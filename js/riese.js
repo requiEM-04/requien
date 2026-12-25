@@ -1,48 +1,155 @@
-// PLATZHALTER für das Modell des Riesen, gleiche Schnittstelle wie das fertige js/riese.js aus /mnt/project-files/riese/paket/. Wird ersetzt.
+// Requiem: Riese aus einem hohlen Baum. Lädt Modell und Bewegungen, mischt Clips, führt Arm und Blick nach, gibt Zonen und
+// Anker als Weltpunkte heraus. Kennt weder Physik noch Kampf. Einheit Meter, Ursprung am Boden zwischen den Füßen, Blick +Z.
 import * as T from 'drei';
-import { toon, glut } from './stoffe.js?v=v0.16';
-import { PALETTE } from './farben.js?v=v0.16';
-const KN = { Wurzel: [null, 0, 0, 0], Becken: ['Wurzel', 0, 13, 0], Bauch: ['Becken', 0, 2.4, 0], Brust: ['Bauch', 0, 2.8, 0], Hals: ['Brust', 0, 3.6, 0], Kopf: ['Hals', 0, 1.2, 0.4], Maske: ['Kopf', 0, 1.6, 1.4] };
-for (const [s, x] of [['L', 1], ['R', -1]]) Object.assign(KN, { ['Schulter_' + s]: ['Brust', x * 2.6, 2.6, 0], ['Oberarm_' + s]: ['Schulter_' + s, x * 2.2, 0, 0], ['Unterarm_' + s]: ['Oberarm_' + s, 0, -5.2, 0], ['Hand_' + s]: ['Unterarm_' + s, 0, -4.8, 0], ['Finger_' + s]: ['Hand_' + s, 0, -1.6, 0], ['Oberschenkel_' + s]: ['Becken', x * 2.2, -0.6, 0], ['Unterschenkel_' + s]: ['Oberschenkel_' + s, 0, -5.8, 0], ['Fuss_' + s]: ['Unterschenkel_' + s, 0, -5.6, 0], ['Zehen_' + s]: ['Fuss_' + s, 0, -0.6, 2.2] });
-const TEILE = [['Becken', 'Bauch', 3, 3.4], ['Bauch', 'Brust', 3.2, 3.8], ['Brust', 'Hals', 4.2, 2.4], ['Hals', 'Maske', 1.4, 2.4]];
-for (const s of 'LR') TEILE.push(['Oberarm_' + s, 'Unterarm_' + s, 1.5, 1.1], ['Unterarm_' + s, 'Hand_' + s, 1.2, 1.5], ['Hand_' + s, 'Finger_' + s, 1.5, 1.1], ['Oberschenkel_' + s, 'Unterschenkel_' + s, 2.1, 1.5], ['Unterschenkel_' + s, 'Fuss_' + s, 1.5, 1.4], ['Fuss_' + s, 'Zehen_' + s, 1.3, 1.1]);
-const steh = { Oberarm_L: [0, 0, 0.2], Oberarm_R: [0, 0, -0.2], Unterarm_L: [-0.3, 0, 0], Unterarm_R: [-0.3, 0, 0] }, knie = { Becken: [0.15, 0, 0, 0, -5.6, 0], Oberschenkel_L: [-1.1, 0, 0], Oberschenkel_R: [-0.2, 0, 0], Unterschenkel_L: [1.9, 0, 0], Unterschenkel_R: [1.6, 0, 0], Oberarm_L: [-0.7, 0, 0.3], Oberarm_R: [-0.7, 0, -0.3], Bauch: [0.35, 0, 0] };
-const hock = { Becken: [0.5, 0, 0, 0, -9.5, 0], Oberschenkel_L: [-2, 0, 0.3], Oberschenkel_R: [-2, 0, -0.3], Unterschenkel_L: [2.3, 0, 0], Unterschenkel_R: [2.3, 0, 0], Bauch: [0.4, 0, 0], Brust: [0.4, 0, 0], Hals: [0.4, 0, 0], Oberarm_L: [-0.9, 0, 0.2], Oberarm_R: [-0.9, 0, -0.2] };
-const arm = (s, a, b) => ({ ['Oberarm_' + s]: a, ['Unterarm_' + s]: b }), sp = s => s === 'L' ? 1 : -1;
-const wisch = s => ({ dauer: 2.2, treffer: [0.95, 1.35], keys: [[0, {}], [0.85, { ...arm(s, [-0.9, 0, sp(s) * 1.5], [-0.4, 0, 0]), Bauch: [0, sp(s) * 0.7, 0] }], [1.3, { ...arm(s, [-1.4, 0, sp(s) * -0.6], [-0.2, 0, 0]), Bauch: [0.1, sp(s) * -0.6, 0] }], [2.2, {}]] });
-const CLIPS = { Stehen: { dauer: 4, schleife: true, keys: [[0, {}], [2, { Brust: [0.05, 0, 0] }], [4, {}]] }, Schlafen: { dauer: 4, schleife: true, keys: [[0, hock], [4, hock]] },
-  Gehen: { dauer: 3.6, schleife: true, tempo: 4, tritte: [0.9, 2.7], keys: [[0, { Oberschenkel_L: [-0.5, 0, 0], Oberschenkel_R: [0.4, 0, 0] }], [0.9, { Unterschenkel_R: [0.8, 0, 0] }], [1.8, { Oberschenkel_L: [0.4, 0, 0], Oberschenkel_R: [-0.5, 0, 0] }], [2.7, { Unterschenkel_L: [0.8, 0, 0] }], [3.6, { Oberschenkel_L: [-0.5, 0, 0], Oberschenkel_R: [0.4, 0, 0] }]] },
-  Drehen_L: { dauer: 1.8, tritte: [0.8, 1.6], keys: [[0, {}], [0.8, { Unterschenkel_L: [0.6, 0, 0] }], [1.8, {}]] }, Drehen_R: { dauer: 1.8, tritte: [0.8, 1.6], keys: [[0, {}], [0.8, { Unterschenkel_R: [0.6, 0, 0] }], [1.8, {}]] },
-  Wischen_L: wisch('L'), Wischen_R: wisch('R'), Greifen_R: { dauer: 1.9, treffer: [0.95, 1.45], keys: [[0, {}], [0.8, arm('R', [0.5, 0, -0.9], [-0.9, 0, 0])], [1.3, arm('R', [-1.7, 0, 0], [0, 0, 0])], [1.9, arm('R', [-1.5, 0, 0.2], [-0.5, 0, 0])]] },
-  Halten_R: { dauer: 2.5, schleife: true, keys: [[0, arm('R', [-1.7, 0, 0.5], [-1, 0, 0])], [2.5, arm('R', [-1.7, 0, 0.5], [-1, 0, 0])]] }, Zerdruecken_R: { dauer: 1.2, treffer: [0.4, 0.5], keys: [[0, arm('R', [-1.7, 0, 0.5], [-1, 0, 0])], [1.2, {}]] }, Loslassen_R: { dauer: 1.4, keys: [[0, arm('R', [-1.7, 0, 0.5], [-1, 0, 0])], [0.3, arm('R', [-1.2, 0, -1], [0, 0, 0])], [1.4, {}]] },
-  Schlag_Boden: { dauer: 2.6, treffer: [1.15, 1.35], tritte: [1.2], keys: [[0, {}], [0.95, { ...arm('L', [-2.8, 0, 0], [-0.3, 0, 0]), ...arm('R', [-2.8, 0, 0], [-0.3, 0, 0]), Bauch: [-0.3, 0, 0] }], [1.2, { ...arm('L', [-0.9, 0, 0], [0, 0, 0]), ...arm('R', [-0.9, 0, 0], [0, 0, 0]), Bauch: [0.9, 0, 0], Becken: [0, 0, 0, 0, -3, 0], Oberschenkel_L: [-0.8, 0, 0], Oberschenkel_R: [-0.8, 0, 0], Unterschenkel_L: [1.2, 0, 0], Unterschenkel_R: [1.2, 0, 0] }], [2.6, {}]] },
-  Stampfen: { dauer: 1.8, treffer: [0.9, 1.05], tritte: [0.95], keys: [[0, {}], [0.75, { Oberschenkel_R: [-1.4, 0, 0], Unterschenkel_R: [1.3, 0, 0] }], [0.95, {}], [1.8, {}]] },
-  Nacken_Schutz: { dauer: 2.6, keys: [[0, {}], [0.5, arm('R', [-3, 0, 0.7], [-1.9, 0, 0])], [2.1, arm('R', [-3, 0, 0.7], [-1.9, 0, 0])], [2.6, {}]] }, Treffer: { dauer: 1.1, keys: [[0, {}], [0.2, { Brust: [0.4, 0.2, 0], Hals: [0.4, 0, 0] }], [1.1, {}]] },
-  Taumeln_Start: { dauer: 1.3, tritte: [1.0], keys: [[0, {}], [1.0, knie], [1.3, knie]] }, Taumeln: { dauer: 2, schleife: true, keys: [[0, knie], [2, knie]] }, Taumeln_Ende: { dauer: 1.6, keys: [[0, knie], [1.6, {}]] },
-  Droehnen: { dauer: 2.6, keys: [[0, {}], [0.8, { Bauch: [-0.4, 0, 0], Hals: [-0.4, 0, 0], ...arm('L', [0.4, 0, 0.9], [0, 0, 0]), ...arm('R', [0.4, 0, -0.9], [0, 0, 0]) }], [2.1, { Bauch: [-0.4, 0, 0] }], [2.6, {}]] }, Auftritt: { dauer: 5, tritte: [2.4, 3.6], keys: [[0, hock], [1.2, hock], [3.4, {}], [5, {}]] },
-  Tod: { dauer: 4.6, tritte: [1.2, 3.1], keys: [[0, {}], [1.2, knie], [2, knie], [3.1, { Becken: [1.5, 0, 0, 0, -11.5, 4], Oberschenkel_L: [0, 0, 0], Unterschenkel_L: [0.2, 0, 0] }], [4.6, { Becken: [1.5, 0, 0, 0, -11.5, 4] }]] } };
+import { PALETTE } from './farben.js?v=v0.17';
+import { Stoff, WELT, dunst } from './stoffe.js?v=v0.17';
+import { rindenDaten } from './rindenbild.js?v=v0.17';
+
+const { Fn, abs, attribute, cameraPosition, clamp, color, dot, float, floor, fract, fwidth, max, min, mix, mod, normalGeometry, normalWorld, normalize, positionGeometry, positionWorld, select, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } = T.TSL;
+const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// ---------- Stoffe ----------
+let karte = null;
+function rindenKarte() {
+  if (karte) return karte;
+  karte = new T.DataTexture(rindenDaten(), 256, 256); karte.wrapS = karte.wrapT = T.RepeatWrapping; karte.magFilter = T.LinearFilter; karte.minFilter = T.LinearMipmapLinearFilter; karte.generateMipmaps = true; karte.anisotropy = 4; karte.needsUpdate = true;
+  return karte;
+}
+// Feine Zeichnung aus der Nähe: Furchen, helle Kanten und Fasern, fest am Körper (Lage in Ruhehaltung). kraft 1 Rinde, klein Maske
+const zeichnung = Fn(([kraft]) => {
+  const p = varying(positionGeometry), n = varying(normalGeometry), g = abs(normalize(n)), art = varying(attribute('zone', 'float'));
+  const seite = select(g.x.greaterThan(g.z), p.zy, p.xy), uv = select(g.y.greaterThan(0.72), p.xz.div(3.4), seite.div(vec2(3.2, 4.6)));
+  const r = texture(rindenKarte(), uv), rinde = step(art, 0.5).mul(kraft);
+  // Mauerfugen für den Kapellenrest (Art 2)
+  const q0 = seite.div(vec2(0.95, 0.46)), q = vec2(q0.x.add(mod(floor(q0.y), 2).mul(0.5)), q0.y), f = fract(q), a = fwidth(q0).mul(1.2);
+  const fuge = max(float(1).sub(smoothstep(0.03, a.x.add(0.03), min(f.x, f.x.oneMinus()))), float(1).sub(smoothstep(0.06, a.y.add(0.06), min(f.y, f.y.oneMinus())))).mul(step(1.5, art)).mul(step(g.y, 0.7)).mul(clamp(float(0.35).div(a.y), 0, 1));
+  const t = r.b.sub(0.5).mul(mix(0.12, 0.42, rinde)).add(1);
+  return t.mul(mix(1, 0.52, max(r.r.mul(rinde).mul(0.85), fuge.mul(0.8)))).mul(r.g.mul(rinde).mul(0.24).add(1));
+});
+class RiesenStoff extends Stoff {
+  constructor(rolle, kraft) { super({ rolle, ton: true, muster: null, dunst: false, beidseitig: true, riese: kraft }); }
+  setupLightingModel() {
+    const m = super.setupLightingModel(), fertig = m.finish.bind(m), kraft = this.o.riese;
+    m.finish = b => { fertig(b); const aus = b.context.outgoingLight, c = aus.mul(zeichnung(float(kraft))).toVar();
+      // Kantenlicht zum Mond hin, nur auf Rinde, Mauer und Maske (Moos und Blüten sind zu dünn dafür)
+      const V = normalize(cameraPosition.sub(positionWorld)), r = float(1).sub(max(dot(normalWorld, V), 0)), art = varying(attribute('zone', 'float'));
+      const rand = smoothstep(0.66, 0.70, r).mul(smoothstep(0.38, 0.5, dot(normalWorld, WELT.mond).mul(0.5).add(0.5))).mul(step(abs(art.sub(1)), 0.5).oneMinus()).mul(varying(attribute('ton', 'vec4')).g.mul(1.7).min(1));
+      c.assign(mix(c, color(PALETTE.mond), rand.mul(0.55)));
+      aus.assign(dunst(c, positionWorld)); };
+    return m;
+  }
+}
+// Glimmende Stellen: drei harte Stufen, je Zone eigene Kraft (Nacken, Knie_L, Knie_R, Licht im Kopf)
+function glutStoff(kraft) {
+  const m = new T.NodeMaterial(); m.lights = false; m.fog = false; m.side = T.DoubleSide;
+  m.colorNode = Fn(() => {
+    const t = varying(attribute('ton', 'vec4')).x, z = varying(attribute('zone', 'float')), k = kraft.element(floor(z.add(0.5)).toInt());
+    const kopf = step(2.5, z), a = mix(step(0.08, t).mul(0.55).add(step(0.38, t).mul(0.35)).add(step(0.72, t).mul(0.5)), step(0.12, t).mul(0.4).add(step(0.5, t).mul(0.7)), kopf);
+    const puls = sin(WELT.zeit.mul(2.1).add(z.mul(2))).mul(0.14).add(0.86);
+    const hell = color(PALETTE.schwach[0]).mul(a).mul(1.35).add(vec3(step(0.72, t).mul(0.35)));
+    return vec4(dunst(mix(color(PALETTE.schwach[2]), hell, clamp(k, 0, 1)).mul(mix(1, puls.mul(max(k, 1)), clamp(k, 0, 1))), positionWorld), 1);
+  })();
+  m.opacityNode = null; m.maskNode = Fn(() => { const t = varying(attribute('ton', 'vec4')).x, z = varying(attribute('zone', 'float')); return z.lessThan(2.5).or(t.greaterThan(0.1)); })();
+  return m;
+}
+const stoffe = {};
+const stoffFuer = n => stoffe[n] || (stoffe[n] = n === 'maske' ? new RiesenStoff('maske', 0.12) : new RiesenStoff('rinde', 1));
+
+const v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion();
+const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Kopflicht: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
+
 export class Riese {
-  async laden() {
-    this.gruppe = new T.Group(); this.kn = {}; const st = toon('rinde', { muster: null }), ma = toon('hell', { muster: null });
-    for (const [n, [v, x, y, z]] of Object.entries(KN)) { const o = this.kn[n] = new T.Object3D(); o.name = n; o.position.set(x, y, z); o.userData.p = o.position.clone(); (v ? this.kn[v] : this.gruppe).add(o); }
-    for (const [a, b, r, q] of TEILE) { const e = this.kn[b].position, l = e.length(), g = new T.CylinderGeometry(q, r, l + r * 0.6, 9, 1); g.translate(0, l / 2, 0); const m = new T.Mesh(g, st); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), e.clone().normalize()); m.receiveShadow = true; this.kn[a].add(m); }
-    { const m = new T.Mesh(new T.SphereGeometry(1.7, 16, 12), ma); m.scale.set(1, 1.35, 0.5); this.kn.Maske.add(m); }
-    const punkt = (n, v, x, y, z) => { const o = this.kn[n] = new T.Object3D(); o.name = n; o.position.set(x, y, z); this.kn[v].add(o); return o; };
-    punkt('Faust_R', 'Hand_R', 0, -1.6, 1); this.zonen = [];
-    for (const [n, v, x, y, z, r] of [['Nacken', 'Hals', 0, 0.2, -2.3, 1.5], ['Knie_L', 'Unterschenkel_L', 0, 0, 1.4, 1.5], ['Knie_R', 'Unterschenkel_R', 0, 0, 1.4, 1.5]]) { const o = punkt('Zone_' + n, v, x, y, z), m = new T.Mesh(new T.BoxGeometry(r * 1.5, r * 0.5, r * 0.8), glut(PALETTE.schwach, 1.4)); o.add(m); const Z = { name: n, p: new T.Vector3(), r, zustand: 'aus', setzen: s => { Z.zustand = s; m.visible = s === 'an'; } }; Z.setzen('aus'); this.zonen.push(Z); }
-    this._e = new T.Euler(); this._q = new T.Quaternion(); this.clip = null; this.spiele('Stehen'); this.bild(0); return this;
+  constructor() {
+    this.gruppe = new T.Group(); this.name = null; this.zeit = 0; this.drehDelta = 0; this.beiTritt = null; this.beiStoss = null;
+    this.arme = { L: { ziel: new T.Vector3(), soll: 0, ist: 0 }, R: { ziel: new T.Vector3(), soll: 0, ist: 0 } };
+    this.blick = { ziel: new T.Vector3(), soll: 0, ist: 0, gier: 0, nick: 0 };
   }
-  daten(n) { return CLIPS[n]; }
-  k(n) { return this.kn[n]; }
-  punkt(n, z = new T.Vector3()) { return z.setFromMatrixPosition(this.kn[n].matrixWorld); }
-  zone(n) { return this.zonen.find(z => z.name === n); }
-  spiele(name, { tempo = 1, blende = 0.25, beiEnde = null } = {}) { this.name = name; this.clip = CLIPS[name]; this.t = 0; this.rate = tempo; this.beiEnde = beiEnde; this.misch = blende; }
-  zielArm(s, p, w) { this.arm = { s, p, w }; } zielBlick(p) { this.blick = p; }
+  // lader: GLTFLoader. pfad: Adresse der GLB (Art des Riesen)
+  async laden(lader, { pfad = new URL('../modelle/riese/omen.glb', import.meta.url).href, groesse = 1 } = {}) {
+    const glb = await lader.loadAsync(pfad), w = glb.scene;
+    this.kraft = uniformArray([1, 1, 1, 0.6], 'float'); this.netze = [];
+    w.traverse(o => {
+      if (!o.isMesh) return;
+      const g = o.geometry; for (const n of ['ton', 'zone']) if (g.attributes['_' + n]) { g.setAttribute(n, g.attributes['_' + n]); g.deleteAttribute('_' + n); }
+      const n = o.material.name; o.material = n === 'glut' ? glutStoff(this.kraft) : stoffFuer(n); o.frustumCulled = false; o.castShadow = n !== 'glut'; o.receiveShadow = true; this.netze.push(o);
+    });
+    w.scale.setScalar(groesse); this.groesse = groesse; this.gruppe.add(w); this.knoten = {}; w.traverse(o => { if (o.name) this.knoten[o.name] = o; });
+    this.mischer = new T.AnimationMixer(w); this.clips = {}; for (const c of glb.animations) this.clips[c.name] = c;
+    this.zonen = {}; this.anker = [];
+    for (const [n, k] of Object.entries(this.knoten)) {
+      if (n.startsWith('Zone_')) this.zonen[n.slice(5)] = this.#zoneBauen(n.slice(5), k);
+      else if (n.startsWith('Anker_')) this.anker.push({ name: n.slice(6), knoten: k, p: new T.Vector3() });
+    }
+    this.spiele('Stehen', { blende: 0 }); this.bild(0); return this;
+  }
+  #zoneBauen(name, k) {
+    const riese = this, e = k.userData, bis = new T.Vector3(...e.bis), nr = GLUTNR[name], a = new T.Vector3(), b = new T.Vector3(), m = new T.Vector3();
+    return { name, knoten: k, r: e.radius * this.groesse, schwach: !!e.schwach, zustand: nr === undefined ? 'aus' : 'an',
+      get a() { return a.setFromMatrixPosition(k.matrixWorld); }, get b() { return b.copy(bis).applyMatrix4(k.matrixWorld); }, get p() { return m.copy(this.a).add(this.b).multiplyScalar(0.5); },   // Kapsel von a nach b, p = Mitte
+      setzen(z) { this.zustand = z; if (nr !== undefined) riese.kraft.array[nr] = STAERKE[z] ?? 1; } };
+  }
+  zone(n) { return this.zonen[n]; }
+  k(n) { return this.knoten[n]; }
+  punkt(n, ziel = new T.Vector3()) { return ziel.setFromMatrixPosition(this.knoten[n].matrixWorld); }
+  daten(n) { const c = this.clips[n]; return c ? c.userData : null; }
+  hat(n) { return !!this.clips[n]; }
+  // Licht im leeren Kopf, 0 … 2
+  kopflicht(k) { this.kraft.array[3] = k; }
+
+  spiele(name, { tempo = 1, blende = 0.35, beiEnde = null, neu = false } = {}) {
+    const c = this.clips[name]; if (!c) return null;
+    const a = this.mischer.clipAction(c), alt = this.aktion, d = c.userData;
+    if (alt === a && d.schleife && !neu) { a.timeScale = tempo; return a; }
+    a.reset(); a.setLoop(d.schleife ? T.LoopRepeat : T.LoopOnce, Infinity); a.clampWhenFinished = true; a.timeScale = tempo; a.enabled = true;
+    if (alt && alt !== a && blende > 0) { a.play(); alt.crossFadeTo(a, blende, false); } else { if (alt && alt !== a) alt.stop(); a.setEffectiveWeight(1).play(); }
+    this.aktion = a; this.name = name; this.ende = d.schleife ? null : beiEnde; this.vorher = 0; this.dreh = 0; return a;
+  }
+  // Handfläche der Seite zu einem Weltpunkt ziehen, gewicht 0 … 1 (0 lässt los). Wird weich nachgeführt
+  zielArm(seite, p, gewicht = 1) { const a = this.arme[seite]; if (p) a.ziel.copy(p); a.soll = p ? gewicht : 0; }
+  zielBlick(p, gewicht = 1) { if (p) this.blick.ziel.copy(p); this.blick.soll = p ? gewicht : 0; }
+
   bild(dt) {
-    this.t += dt * this.rate; const c = this.clip; let t = this.t; if (c.schleife) t %= c.dauer; else if (t >= c.dauer) { t = c.dauer; const f = this.beiEnde; this.beiEnde = null; f?.(); }
-    const k = this.clip.keys; let i = 0; while (i < k.length - 2 && t > k[i + 1][0]) i++; let u = Math.max(0, Math.min(1, (t - k[i][0]) / (k[i + 1][0] - k[i][0]))); u = u * u * (3 - 2 * u); const f = 1 - Math.exp(-dt * 14);
-    for (const [n, o] of Object.entries(this.kn)) { if (!KN[n]) continue; const a = k[i][1][n] || steh[n] || [0, 0, 0], b = k[i + 1][1][n] || steh[n] || [0, 0, 0], g = j => (a[j] || 0) + ((b[j] || 0) - (a[j] || 0)) * u; this._q.setFromEuler(this._e.set(g(0), g(1), g(2))); o.quaternion.slerp(this._q, dt ? f : 1); const p = o.userData.p; if (n === 'Becken') { o.position.x += (p.x + g(3) - o.position.x) * (dt ? f : 1); o.position.y += (p.y + g(4) - o.position.y) * (dt ? f : 1); o.position.z += (p.z + g(5) - o.position.z) * (dt ? f : 1); } }
-    this.gruppe.updateMatrixWorld(true); for (const z of this.zonen) z.p.setFromMatrixPosition(this.kn['Zone_' + z.name].matrixWorld);
-    if (this.arm?.w > 0.01) { const o = this.kn['Oberarm_' + this.arm.s], h = this.kn['Hand_' + this.arm.s], a = this.punkt(o.name), v = this.punkt(h.name).sub(a).normalize(), z = this.arm.p.clone().sub(a).normalize(), q = new T.Quaternion().setFromUnitVectors(v, z); q.slerp(new T.Quaternion(), 1 - this.arm.w); const w = o.getWorldQuaternion(new T.Quaternion()).premultiply(q); o.quaternion.copy(o.parent.getWorldQuaternion(new T.Quaternion()).invert()).multiply(w); this.gruppe.updateMatrixWorld(true); }
+    const a = this.aktion, d = a ? a.getClip().userData : null; this.drehDelta = 0;
+    this.mischer.update(dt); this.gruppe.updateMatrixWorld(true);
+    if (a) {
+      const t = a.time; this.zeit = t;
+      const traf = m => this.vorher <= t ? m > this.vorher && m <= t : m > this.vorher || m <= t;
+      if (dt > 0 && d.tritte && this.beiTritt) for (const m of d.tritte) if (traf(m)) this.beiTritt(m, this.name);
+      if (dt > 0 && d.stoss && this.beiStoss && traf(d.stoss[0])) this.beiStoss(this.name);
+      if (d.drehkurve) { const x = klemm(t * 10, 0, d.drehkurve.length - 1), i = Math.min(Math.floor(x), d.drehkurve.length - 2), k = (d.drehkurve[i] + (d.drehkurve[i + 1] - d.drehkurve[i]) * (x - i)) * d.drehung * Math.PI / 180; this.drehDelta = k - this.dreh; this.dreh = k; }   // so viel dreht sich gruppe.rotation.y in diesem Bild
+      this.vorher = t;
+      if (!d.schleife && t >= d.dauer - 0.001 && this.ende) { const f = this.ende; this.ende = null; f(); }
+    }
+    this.#blicken(dt); for (const s of ['L', 'R']) this.#greifen(s, dt);
   }
+  // Knochen k so drehen, dass die Welt-Drehung q davor kommt
+  #weltDrehen(k, q) { k.parent.getWorldQuaternion(q2); q3.copy(q2).invert().multiply(q).multiply(q2); k.quaternion.premultiply(q3); k.updateMatrixWorld(true); }
+  #blicken(dt) {
+    const b = this.blick; b.ist += (b.soll - b.ist) * (1 - Math.exp(-dt * 2.5));
+    if (b.ist < 0.005) return;
+    const kopf = this.knoten.Kopf, hals = this.knoten.Hals;
+    v1.setFromMatrixPosition(kopf.matrixWorld); v2.copy(b.ziel).sub(v1); kopf.getWorldQuaternion(q1); v3.set(0, 0, 1).applyQuaternion(q1);
+    let g = Math.atan2(v2.x, v2.z) - Math.atan2(v3.x, v3.z); g = Math.atan2(Math.sin(g), Math.cos(g));
+    const n = Math.atan2(-v2.y, Math.hypot(v2.x, v2.z)) - Math.atan2(-v3.y, Math.hypot(v3.x, v3.z)), hinten = Math.abs(g) > 2.2, f = 1 - Math.exp(-dt * 3.2);
+    b.gier += ((hinten ? 0 : klemm(g, -1.05, 1.05)) - b.gier) * f; b.nick += ((hinten ? 0 : klemm(n, -0.55, 0.6)) - b.nick) * f;
+    for (const [k, w] of [[hals, 0.4], [kopf, 0.6]]) {
+      q1.setFromAxisAngle(v4.set(0, 1, 0), b.gier * w * b.ist); this.#weltDrehen(k, q1);
+      k.getWorldQuaternion(q2); v5.set(1, 0, 0).applyQuaternion(q2); v5.y = 0; v5.normalize(); q1.setFromAxisAngle(v5, b.nick * w * b.ist); this.#weltDrehen(k, q1);
+    }
+  }
+  #greifen(s, dt) {
+    const a = this.arme[s]; a.ist += klemm(a.soll - a.ist, -dt * 3.5, dt * 3.5);
+    if (a.ist < 0.005) return;
+    const o = this.knoten['Oberarm' + s], u = this.knoten['Unterarm' + s], h = this.knoten['Handflaeche_' + s], w = a.ist * a.ist * (3 - 2 * a.ist);
+    v1.setFromMatrixPosition(o.matrixWorld); v2.setFromMatrixPosition(u.matrixWorld); v3.setFromMatrixPosition(h.matrixWorld);
+    const l1 = v1.distanceTo(v2), l2 = v2.distanceTo(v3); v4.copy(v3).lerp(a.ziel, w);
+    const l = klemm(v4.distanceTo(v1), Math.abs(l1 - l2) + 0.5, (l1 + l2) * 0.995), alt = v1.distanceTo(v3);
+    // Ellbogen: Winkel für die neue Entfernung, gedreht um die Achse der jetzigen Beuge
+    const W = x => Math.acos(klemm((l1 * l1 + l2 * l2 - x * x) / (2 * l1 * l2), -1, 1));
+    v5.copy(v1).sub(v2).cross(v3.sub(v2)); if (v5.lengthSq() < 1e-6) u.getWorldQuaternion(q1), v5.set(1, 0, 0).applyQuaternion(q1); v5.normalize();
+    q1.setFromAxisAngle(v5, W(l) - W(alt)); this.#weltDrehen(u, q1);
+    v3.setFromMatrixPosition(h.matrixWorld).sub(v1).normalize(); v2.copy(v4).sub(v1).normalize(); q1.setFromUnitVectors(v3, v2); this.#weltDrehen(o, q1);
+  }
+  ankerPunkte() { for (const a of this.anker) a.p.setFromMatrixPosition(a.knoten.matrixWorld); return this.anker; }
+  entfernen() { this.mischer.stopAllAction(); this.gruppe.removeFromParent(); }
 }

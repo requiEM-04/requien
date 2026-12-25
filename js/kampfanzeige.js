@@ -1,10 +1,10 @@
 // Anzeige im Riesenkampf: Herzen und Gas unten in der Mitte, oben Name mit Kerben und Knien, Marke auf der Schwachstelle, Pfeil
 // für Angriffe von außerhalb des Bildes, Zeilen und Szenen-Balken. Hinweise führen in der Reihenfolge, in der man sie braucht.
 import * as T from 'drei';
-import { art } from './geraet.js?v=v0.16';
-import { ZEICHEN } from './touch.js?v=v0.16';
-import { padText } from './pad.js?v=v0.16';
-import { RUHE } from './ruhe.js?v=v0.16';
+import { art } from './geraet.js?v=v0.17';
+import { ZEICHEN } from './touch.js?v=v0.17';
+import { padText } from './pad.js?v=v0.17';
+import { RUHE } from './ruhe.js?v=v0.17';
 
 const k = t => `<kbd>${t}</kbd>`, z = n => `<i class="zeichen-knopf">${ZEICHEN[n]}</i>`, zeit = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 // da(K, H): gelernt; wann: erst dann zeigen
