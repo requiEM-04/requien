@@ -1,11 +1,11 @@
 // Einstellungen (v0.10): eine Tafel für Hauptmenü und Pause, aus einer Stelle gebaut: Grafik, Töne, Musik, Blitze, Wackeln, Maus oder Controller.
 // Alles wirkt sofort und bleibt im Browser gespeichert. Keine Klick-Töne.
-import { tonZeile, tonAnwenden, tonLesen, musikZeile } from './ton_einstellung.js?v=v0.17';
-import { RUHE, ruheSetzen } from './ruhe.js?v=v0.17';
-import { TOUCH, PAD, HILFE, folgtSetzen, kanteSetzen, padMerken } from './geraet.js?v=v0.17';
-import { W, speichern } from './werte.js?v=v0.17';
+import { tonZeile, tonAnwenden, tonLesen, musikZeile } from './ton_einstellung.js?v=r0.1';
+import { RUHE, ruheSetzen } from './ruhe.js?v=r0.1';
+import { TOUCH, PAD, HILFE, folgtSetzen, kanteSetzen, padMerken } from './geraet.js?v=r0.1';
+import { W, speichern } from './werte.js?v=r0.1';
 
-const GRAFIK = 'vaultline.grafik';   // gleicher Schlüssel wie grafik.js (ohne drei.js zu laden)
+const GRAFIK = 'requien.grafik';   // gleicher Schlüssel wie grafik.js (ohne drei.js zu laden)
 const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const wahl = (name, art, werte) => `<div class="zeile"><span>${name}</span><div class="wahl" data-wahl="${art}">${werte.map(([w, t]) => `<button type="button" data-wert="${w}">${t}</button>`).join('')}</div></div>`;
 const laut = (name, art) => `<div class="zeile"><span>${name}</span><div class="wahl laut" data-${art}><button type="button" data-${art}-aus>Aus</button><input class="tonregler" type="range" min="0" max="100" step="1" data-${art}-regler aria-label="${name}: Lautstärke"><span class="laut-zahl" data-${art}-zahl></span></div></div>`;

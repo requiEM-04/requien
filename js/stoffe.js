@@ -7,8 +7,8 @@
 // - Laternen: die nächsten acht werfen warmes Licht in harten Ringen.
 // - Dunst: nach unten tief blauviolett (Höhe = Klarheit), in die Ferne die Himmelsfarbe der Blickrichtung.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.17';
-import { rauschKarte } from './rauschbild.js?v=v0.17';
+import { PALETTE } from './farben.js?v=r0.1';
+import { rauschKarte } from './rauschbild.js?v=r0.1';
 
 const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
 
@@ -25,7 +25,6 @@ export const WELT = {
   lampen: uniformArray(Array.from({ length: LAMPEN_MAX }, () => new T.Vector4(0, -9999, 0, 1)), 'vec4'),
   lampenZahl: uniform(LAMPEN_MAX, 'int'),
   nass: uniform(1),
-  wach: uniform(0), wachAlt: uniform(0), welle: uniform(new T.Vector4(0, 0, 0, 9999)),   // Stadtlicht (stadtlicht.js)
 };
 export const MOND = mondRichtung;
 
@@ -234,7 +233,6 @@ function faerben(o, k0) {
     c.assign(mix(c, L, smoothstep(0.62, 0.66, r).mul(0.55)));
     c.assign(mix(c, C(PALETTE.mond), smoothstep(0.7, 0.74, r).mul(smoothstep(0.42, 0.5, zumMond)).mul(0.75)));
   }
-  if (o.fassade) fassade(c, n, pix, mitte, L, M);
   if (o.leucht) c.assign(max(c, M.mul(o.leucht)));
   return o.dunst === false ? c : dunst(c, p);
 }
@@ -264,97 +262,5 @@ export function glut(farbe, kraft = 1.5, { dunstAn = true } = {}) {
   const m = new T.NodeMaterial(); m.lights = false; m.fog = false;
   const c = C(farbe).mul(kraft);
   m.colorNode = vec4(dunstAn ? dunst(c, positionWorld) : c, 1);
-  return m;
-}
-
-// ---------- Fenster: Blick in ein Zimmer ohne Geometrie dahinter ----------
-// q Lage auf der Scheibe (m), w/h Breite und Höhe, z Zufall 0 … 1, an 0/1, n Wandnormale; gibt die Farbe ohne Dunst
-function zimmer(q, w, h0, z, an, n) {
-  const t = vec3(n.z, 0, n.x.negate()), V = normalize(positionWorld.sub(cameraPosition));
-  const d = vec3(dot(V, t), V.y, max(dot(V, n).negate(), 0.02));   // Blick ins Zimmer, z = Tiefe
-  const hb = w.mul(0.5).add(0.55), hh = h0.mul(0.5).add(0.35), tiefe = float(2.4);
-  // Strahl gegen Rückwand, Seitenwände, Decke und Boden
-  const tz = tiefe.div(d.z), tx = sign(d.x).mul(hb).sub(q.x).div(select(abs(d.x).lessThan(0.0001), float(0.0001), d.x)), ty = sign(d.y).mul(hh).sub(q.y).div(select(abs(d.y).lessThan(0.0001), float(0.0001), d.y));
-  const tt = min(tz, min(tx, ty)), h = vec3(q, 0).add(d.mul(tt));
-  const warm = mix(C(PALETTE.fensterAn[0]), C('#F6B877'), step(0.45, fract(z.mul(7.7)))).toVar();
-  warm.assign(mix(warm, C('#C9B8E8'), step(0.9, fract(z.mul(13.3)))));
-  const rueck = tz.lessThan(tx).and(tz.lessThan(ty));
-  const c = select(rueck, warm, select(ty.lessThan(tx), select(d.y.greaterThan(0), warm.mul(1.08), warm.mul(C('#A8705A'))), warm.mul(C('#D9A884')))).toVar();
-  // Rückwand: Tür, Regal oder Bild als dunklere Fläche
-  const w1 = fract(z.mul(31.7)).sub(0.5).mul(1.1), moebel = step(abs(h.x.sub(w1)), fract(z.mul(5.1)).mul(0.3).add(0.22)).mul(step(h.y, fract(z.mul(3.3)).mul(0.9).sub(0.25)));
-  c.assign(select(rueck, mix(c, warm.mul(C('#9A6A66')), moebel), c));
-  // Hängelampe auf halber Tiefe
-  const tl = float(1.1).div(d.z), hl = vec2(q.x.add(d.x.mul(tl)), q.y.add(d.y.mul(tl)));
-  const lampe = length(hl.sub(vec2(w1.mul(-0.5), hh.sub(0.62))).mul(vec2(1, 1.5)));
-  c.assign(mix(c, vec3(1.25, 1.12, 0.86), step(lampe, 0.17).mul(step(tl, tt))));
-  c.addAssign(warm.mul(smoothstep(0.75, 0.15, lampe).mul(0.22)));
-  // Jemand steht am Fenster (jedes neunte)
-  const ti = float(0.7).div(d.z), hm = vec2(q.x.add(d.x.mul(ti)).add(w1.mul(0.6)), q.y.add(d.y.mul(ti)).add(hh));
-  const person = max(step(length(hm.sub(vec2(0, 1.5)).mul(vec2(1.15, 1))), 0.15), step(length(hm.sub(vec2(0, 0.72)).mul(vec2(2.3, 1))), 0.66));
-  c.assign(mix(c, C('#4A2E46'), person.mul(step(0.89, fract(z.mul(17.9)))).mul(step(ti, tt))));
-  const pix = max(length(dFdx(positionWorld)), length(dFdy(positionWorld)));
-  // Vorhänge an der Scheibe (Falten nur aus der Nähe, sonst flimmern sie)
-  const vor = step(w.mul(0.5).sub(fract(z.mul(23.1)).mul(0.34).mul(w)), abs(q.x)).mul(step(0.35, fract(z.mul(11.9))));
-  c.assign(mix(c, warm.mul(mix(vec3(0.78, 0.5, 0.42), vec3(0.62, 0.38, 0.36), mix(float(0.5), step(0.5, fract(q.x.mul(7))), smoothstep(0.07, 0.03, pix)))), vor.mul(0.8)));
-  c.mulAssign(fract(z.mul(41.3)).mul(0.45).add(0.8));
-  // dunkle Scheibe: Himmel in schrägen harten Streifen
-  const R = reflect(V, n), glas = mix(C(PALETTE.fensterAus), himmelGrund(vec3(R.x, abs(R.y).mul(0.7).add(0.06), R.z)), 0.42).toVar();
-  const streif = fract(q.x.mul(0.55).add(q.y.mul(0.4)).add(z.mul(9)).add(dot(V, t).mul(0.6)));
-  glas.assign(mix(glas, C(PALETTE.himmel[2]), step(0.62, streif).mul(step(streif, 0.8)).mul(0.38)));
-  // Sprossen
-  const sp = min(abs(q.x), abs(q.y.sub(h0.mul(0.16)))), innen = mix(glas, c, an);
-  innen.assign(mix(innen, mix(C(PALETTE.fensterAus), C(PALETTE.holz[2]), 0.5), float(1).sub(smoothstep(0.03, float(0.03).add(pix), sp))));
-  return innen;
-}
-// Stadtlicht: Anteil der geweckten Fenster an dieser Stelle (hinter der Welle der neue, davor der alte) und Glanz an der Wellenfront
-const wachHier = p => mix(WELT.wachAlt, WELT.wach, step(length(p.sub(WELT.welle.xyz)), WELT.welle.w));
-const wellenGlanz = p => smoothstep(9, 0, abs(length(p.sub(WELT.welle.xyz)).sub(WELT.welle.w))).mul(exp(WELT.welle.w.div(-120))).mul(0.8).add(1);
-// Instanz-Attribut fd = (Zufall, an, Breite, Höhe). Lokale Fläche: Ebene 1 × 1, nach +z schauend.
-export function fensterStoff() {
-  const m = new T.NodeMaterial(); m.lights = false; m.fog = false;
-  m.colorNode = Fn(() => { const fd = varying(attribute('fd', 'vec4')); const an = max(fd.y, step(fract(fd.x.mul(57.31)).add(0.004), wachHier(positionWorld).pow(0.8).mul(0.85)));
-    return vec4(dunst(zimmer(varying(positionGeometry.xy).mul(fd.zw), fd.z, fd.w, fd.x, an, normalWorldGeometry).mul(mix(float(1), wellenGlanz(positionWorld), an)), positionWorld), 1); })();
-  return m;
-}
-// Hochhaus-Fassade (o.fassade): Fensterraster auf der Wand, aus der Nähe Zimmer, aus der Ferne Lichtpunkte.
-// Attribut „wand“ = (Abstand von der Wandmitte, Höhe, halbe Wandbreite, Kennzahl des Hauses 0 … 999), alles in Metern
-const RASTER_B = 2.9, RASTER_H = 3.7, BAND = 7;
-function fassade(c, n, pix, mitte, L, M) {
-  const w = varying(attribute('wand', 'vec4')), id = floor(w.w.add(0.5)), zahl = floor(w.z.mul(2).sub(1.8).div(RASTER_B)), cu = w.x.div(RASTER_B).add(zahl.mul(0.5)), fv = w.y.div(RASTER_H);
-  const z = vec2(floor(cu), floor(fv)), q = vec2(fract(cu).sub(0.5).mul(RASTER_B), fract(fv).sub(0.5).mul(RASTER_H));
-  const band = step(mod(z.y.add(0.5), BAND), 1), wandF = step(abs(n.y), 0.3), da = step(0, cu).mul(step(cu, zahl)).mul(float(1).sub(band)).mul(wandF).toVar();
-  const h = zufall2(z.add(id.mul(7.13).add(3.1))), an = step(0.66, h).mul(step(0.22, zufall2(vec2(z.y, id.mul(3.37).add(1.7)))));
-  const BW = float(1.75), BH = float(2.45), kante = max(abs(q.x).sub(BW.mul(0.5)), abs(q.y).sub(BH.mul(0.5))), scheibe = step(kante, 0).mul(da);
-  const nah = smoothstep(1.4, 0.7, pix);   // darüber verschwimmt das Raster zu Lichtpunkten
-  // Pfeiler zwischen den Fenstern stehen vor, Rahmen und Brüstung setzen sich ab
-  c.mulAssign(mix(1, mix(float(0.86), float(1.07), step(BW.mul(0.5).add(0.22), abs(q.x))), da.mul(nah)));
-  c.assign(mix(c, mix(M, L, mitte.mul(0.8).add(0.1)), step(kante, 0.13).mul(step(0, kante)).mul(da).mul(nah).mul(0.6)));
-  c.assign(mix(c, mix(M, L, mitte.mul(0.6)), band.mul(wandF).mul(0.35)));
-  const licht = mix(C(PALETTE.fensterAn[0]), C(PALETTE.fensterAn[1]), fract(h.mul(77))).toVar();
-  const fern = mix(mix(c, C(PALETTE.fensterAus), da.mul(0.34)), licht, an.mul(da).mul(0.36)).toVar(), glas = mix(C(PALETTE.fensterAus), licht, an).toVar();
-  If(scheibe.greaterThan(0.5).and(pix.lessThan(0.45)), () => { glas.assign(mix(glas, zimmer(q, BW, BH, h, an, n), smoothstep(0.45, 0.25, pix))); });
-  fern.assign(mix(fern, mix(c, glas, scheibe), nah));
-  c.assign(fern);
-}
-
-// ---------- Ferne Türme: Fenster als Farbfeld, ohne Geometrie ----------
-export function ferneStoff(rolle = 'stein') {
-  const m = new T.NodeMaterial(); m.lights = false; m.fog = false;
-  const [l, mi, s] = PALETTE[rolle];
-  m.colorNode = Fn(() => {
-    const p = positionWorld, n = normalWorldGeometry, t = varying(attribute('ton', 'vec4'));
-    const k = dot(n, WELT.mond);
-    const c = mix(mix(C(s), C(mi), 0.12), mix(C(mi), C(l), 0.25), smoothstep(0.2, 0.25, k)).mul(t.rgb.mul(2)).toVar();
-    const u = p.x.mul(n.z.negate()).add(p.z.mul(n.x)).div(2.9), v = p.y.div(3.7);
-    const pix = max(length(dFdx(p)), length(dFdy(p)));
-    const z = floor(vec2(u, v)), f = fract(vec2(u, v)), haus = floor(t.a.mul(255).add(0.5)), h = zufall2(z.add(haus.mul(3.83)));
-    const auf = step(abs(n.y), 0.3), da = step(0.28, f.x).mul(step(f.x, 0.72)).mul(step(0.24, f.y)).mul(step(f.y, 0.78));
-    const an = step(float(0.7).sub(wachHier(p).mul(0.26)), h).mul(step(0.25, zufall2(vec2(z.y, haus.mul(1.22)))));
-    const nah = smoothstep(2.0, 0.7, pix);
-    c.assign(mix(c, C(PALETTE.fensterAus), da.mul(auf).mul(nah).mul(0.55)));
-    // weit weg wird aus dem Fenster ein weicher Lichtpunkt
-    c.assign(mix(c, mix(C(PALETTE.fensterAn[0]), C(PALETTE.fensterAn[1]), fract(h.mul(77))).mul(1.15), mix(an.mul(0.3), da.mul(an), nah).mul(auf)));
-    return vec4(dunst(c, p), 1);
-  })();
   return m;
 }

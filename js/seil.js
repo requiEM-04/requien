@@ -2,8 +2,8 @@
 // schnellt beim Loslassen zur Hand zurück. Geflochtene Linie mit glühendem Kern, vorn ein kleiner Haken.
 // Nur Bild: die Kraft des Seils rechnet steuerung.js.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.17';
-import { dunst, glut } from './stoffe.js?v=v0.17';
+import { PALETTE } from './farben.js?v=r0.1';
+import { dunst, glut } from './stoffe.js?v=r0.1';
 
 const { Fn, color, fract, mix, positionWorld, step, uv, vec4 } = T.TSL;
 const N = 30, S = 5;            // Stücke entlang, Seiten

@@ -1,9 +1,9 @@
 // Requiem: Riese aus einem hohlen Baum. Lädt Modell und Bewegungen, mischt Clips, führt Arm und Blick nach, gibt Zonen und
 // Anker als Weltpunkte heraus. Kennt weder Physik noch Kampf. Einheit Meter, Ursprung am Boden zwischen den Füßen, Blick +Z.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.17';
-import { Stoff, WELT, dunst } from './stoffe.js?v=v0.17';
-import { rindenDaten } from './rindenbild.js?v=v0.17';
+import { PALETTE } from './farben.js?v=r0.1';
+import { Stoff, WELT, dunst } from './stoffe.js?v=r0.1';
+import { rindenDaten } from './rindenbild.js?v=r0.1';
 
 const { Fn, abs, attribute, cameraPosition, clamp, color, dot, float, floor, fract, fwidth, max, min, mix, mod, normalGeometry, normalWorld, normalize, positionGeometry, positionWorld, select, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } = T.TSL;
 const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -59,13 +59,14 @@ const v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new
 const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Kopflicht: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
 
 export class Riese {
-  constructor() {
+  constructor(art = 'omen') {
+    this.art = art;
     this.gruppe = new T.Group(); this.name = null; this.zeit = 0; this.drehDelta = 0; this.beiTritt = null; this.beiStoss = null;
     this.arme = { L: { ziel: new T.Vector3(), soll: 0, ist: 0 }, R: { ziel: new T.Vector3(), soll: 0, ist: 0 } };
     this.blick = { ziel: new T.Vector3(), soll: 0, ist: 0, gier: 0, nick: 0 };
   }
   // lader: GLTFLoader. pfad: Adresse der GLB (Art des Riesen)
-  async laden(lader, { pfad = new URL('../modelle/riese/omen.glb', import.meta.url).href, groesse = 1 } = {}) {
+  async laden(lader, { pfad = new URL('../modelle/riese/omen.glb', import.meta.url).href, groesse = { schmal: 11 / 26, vier: 9 / 26 }[this.art] || 1 } = {}) {
     const glb = await lader.loadAsync(pfad), w = glb.scene;
     this.kraft = uniformArray([1, 1, 1, 0.6], 'float'); this.netze = [];
     w.traverse(o => {

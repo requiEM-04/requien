@@ -2,7 +2,7 @@
 // mit Tiefenkarte. Ein kleiner Shader verschiebt nahe und ferne Ebenen gegeneinander (Maus und ruhiges Schwanken), dazu ziehen
 // Nebelbänke zwischen den Türmen, Sterne funkeln, die Uhr und die Laternen atmen, Lichter steigen auf, selten fällt eine Sternschnuppe.
 // Ohne WebGL oder mit „Bewegung reduzieren“ steht das Bild still. Lädt kein drei.js.
-const BILD = new URL('../bilder/stadt.webp?v=v0.17', import.meta.url).href, TIEFE = new URL('../bilder/stadt_tiefe.webp?v=v0.17', import.meta.url).href;
+const BILD = new URL('../bilder/stadt.webp?v=r0.1', import.meta.url).href, TIEFE = new URL('../bilder/stadt_tiefe.webp?v=r0.1', import.meta.url).href;
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FS = `precision highp float;

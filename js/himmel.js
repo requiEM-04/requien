@@ -1,10 +1,9 @@
-// Himmel und Wolkenmeer (v0.10, Stil-Blatt „Turm-Stadt bei Nacht“): großer Mond mit Kratern und Hof, funkelnde Sterne in drei Größen,
-// ziehende Wolkenbänke mit hellem Saum zum Mond hin, darunter ein Meer aus Wolkenballen, durch das die Lichter der
-// unteren Stadt schimmern. Alles gezeichnet in wenigen harten Tonstufen, Farben nur aus farben.js.
+// Nachthimmel: großer Mond mit Kratern und Hof, funkelnde Sterne in drei Größen, ziehende Wolkenbänke mit hellem Saum zum Mond hin.
+// Alles gezeichnet in wenigen harten Tonstufen, Farben nur aus farben.js.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=v0.17';
-import { rauschKarte } from './rauschbild.js?v=v0.17';
-import { WELT, himmelGrund, dunst } from './stoffe.js?v=v0.17';
+import { PALETTE } from './farben.js?v=r0.1';
+import { rauschKarte } from './rauschbild.js?v=r0.1';
+import { WELT, himmelGrund, dunst } from './stoffe.js?v=r0.1';
 
 const { Fn, abs, cameraPosition, color, dot, exp, float, floor, fract, length, max, mix, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, step, texture, textureLevel, vec2, vec3, vec4, cross } = T.TSL;
 const C = h => color(h);
@@ -67,41 +66,4 @@ export function himmelBauen(szene) {
   kuppel.frustumCulled = false; kuppel.renderOrder = -10;
   szene.add(kuppel);
   return kuppel;
-}
-
-// ---------- Wolkenmeer ----------
-const hoehenBild = (q, lies) => lies(q.div(420).add(vec2(WELT.zeit.mul(0.00034), WELT.zeit.mul(0.00016)))).mul(0.66)
-  .add(lies(q.div(170).add(vec2(WELT.zeit.mul(-0.0005), 0.31))).mul(0.34));
-
-export function wolkenmeerBauen(szene, { hoehe = -17, hub = 17, radius = 1500 } = {}) {
-  // Ringnetz: innen fein, außen grob
-  const RINGE = 84, SEG = 144, pos = [0, 0, 0], idx = [];
-  for (let i = 1; i <= RINGE; i++) { const r = radius * Math.pow(i / RINGE, 2.1) + i * 1.4; for (let k = 0; k < SEG; k++) { const a = k / SEG * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } }
-  const I = (i, k) => 1 + (i - 1) * SEG + (k % SEG);
-  for (let k = 0; k < SEG; k++) idx.push(0, I(1, k + 1), I(1, k));
-  for (let i = 1; i < RINGE; i++) for (let k = 0; k < SEG; k++) idx.push(I(i, k), I(i, k + 1), I(i + 1, k), I(i, k + 1), I(i + 1, k + 1), I(i + 1, k));
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-  g.setAttribute('normal', new T.Float32BufferAttribute(new Float32Array(pos.length).fill(0).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
-  const m = new T.NodeMaterial(); m.lights = false; m.fog = false;
-  const hv = hoehenBild(positionGeometry.xz, q => textureLevel(rauschKarte(), q, 0).g);
-  m.positionNode = vec3(positionGeometry.x, hv.mul(hub), positionGeometry.z);
-  m.colorNode = Fn(() => {
-    const p = positionWorld, q = p.xz, lies = u => rausch(u).g, E = 3.4;
-    const h = hoehenBild(q, lies), hx = hoehenBild(q.add(vec2(E, 0)), lies), hz = hoehenBild(q.add(vec2(0, E)), lies);
-    const n = normalize(vec3(h.sub(hx).mul(hub / E), 0.62, h.sub(hz).mul(hub / E)));
-    const k = dot(n, normalize(vec3(WELT.mond.x, 0.42, WELT.mond.z))).add(rausch(q.mul(0.013)).b.sub(0.5).mul(0.05));
-    const c = C('#171A40').toVar();
-    c.assign(mix(c, C('#292D63'), smoothstep(0.30, 0.33, k)));
-    c.assign(mix(c, C('#454B8A'), smoothstep(0.62, 0.645, k)));
-    c.assign(mix(c, C('#7A82BE'), smoothstep(0.86, 0.88, k).mul(smoothstep(0.36, 0.5, h))));
-    c.assign(mix(c, C('#A9B3E6'), smoothstep(0.965, 0.975, k).mul(smoothstep(0.5, 0.6, h))));
-    // Senken dunkler, darin schimmern die Lichter der unteren Stadt
-    c.mulAssign(smoothstep(0.12, 0.5, h).mul(0.45).add(0.6));
-    const stadt = exp(length(q).div(-230)).mul(smoothstep(0.44, 0.28, h)).mul(smoothstep(0.42, 0.62, rausch(q.mul(0.0061)).a));
-    c.assign(mix(c, C('#C98A6E'), stadt.mul(0.55)));
-    return vec4(dunst(c, vec3(p.x, float(24), p.z)), 1);
-  })();
-  const meer = new T.Mesh(g, m); meer.position.y = hoehe; meer.frustumCulled = false; meer.receiveShadow = false;
-  szene.add(meer);
-  return meer;
 }

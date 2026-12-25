@@ -9,8 +9,8 @@ const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _d = new
 
 export class Gegner {
   // k: Kampf (Figur, Töne, Effekte), o: { mass, wut, kerben, ort, blick }
-  constructor(k, modell, { mass = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, pause = [0.5, 1.2], raum = 34, angriffe = null } = {}) {
-    Object.assign(this, { k, M: modell, mass, kerbenVoll: kerben, ort: ort.clone(), blick0: blick, tempo0: tempo, pause, raum, angriffe });
+  constructor(k, modell, { mass = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, pause = [0.5, 1.2], raum = 34, angriffe = null, lauert = false, name = '' } = {}) {
+    Object.assign(this, { k, M: modell, mass, kerbenVoll: kerben, ort: ort.clone(), blick0: blick, tempo0: tempo, pause, raum, angriffe, lauert, name });   // lauert: Nacken nur offen, wenn er nach einem Sprung ins Leere liegt
     // Körper als Kapseln aus den Zonen des Modells (Kopf, Brust, Arme, Beine …), ohne die Schwachstellen
     this.kapseln = Object.values(modell.zonen).filter(z => !z.schwach).map(z => ({ n: z.name, z, k: z.knoten, a: new T.Vector3(), b: new T.Vector3(), r: z.r }));
     modell.beiTritt = (t, clip) => { const c = modell.daten(clip), i = c.tritte.indexOf(t), geht = clip === 'Gehen' || clip.startsWith('Drehen'); this.k.beben(this.fuss(c.fuss?.[i] || (i % 2 ? 'L' : 'R'), _d), (geht ? 0.5 : 1) * this.mass); };
@@ -18,17 +18,18 @@ export class Gegner {
     this.p = modell.gruppe.position; this.handV = new T.Vector3(); this.neu(false);
   }
   neu(wach) {
-    this.kerben = 0; this.lebt = true; this.zustand = wach ? 'ruhe' : 'schlaf'; this.p.copy(this.ort); this.gier = this.blick0; this.kalt = 1.6; this.angriff = null; this.gegriffen = false; this.t = 0; this.v = 0; this.zuletzt = ''; this.wachT = 0; this.knieT = 0; this.nackenZu = 0; this.drehF = 0; this.M.kopflicht(wach ? 1 : 0);
+    this.kerben = 0; this.lebt = true; this.zustand = wach ? 'ruhe' : 'schlaf'; this.p.copy(this.ort); this.kniT = 0; this.M.gruppe.visible = true; this.gier = this.blick0; this.kalt = 1.6; this.angriff = null; this.gegriffen = false; this.t = 0; this.v = 0; this.zuletzt = ''; this.wachT = 0; this.knieT = 0; this.nackenZu = this.lauert ? 1e9 : 0; this.drehF = 0; this.M.kopflicht(wach ? 1 : 0);
     this.M.gruppe.rotation.y = this.gier; this.M.zielArm('L', this.p, 0); this.M.zielArm('R', this.p, 0); this.armW = 0;
-    for (const n of ['Nacken', 'Knie_L', 'Knie_R']) this.M.zone(n).setzen(wach ? 'an' : 'aus'); this.M.spiele(wach ? 'Stehen' : 'Schlafen', { blende: 0 }); this.clip = wach ? 'Stehen' : 'Schlafen'; this.schritt(0);
+    for (const n of ['Nacken', 'Knie_L', 'Knie_R']) this.zone(n).setzen(wach && !(this.lauert && n === 'Nacken') ? 'an' : 'aus'); this.M.spiele(wach ? 'Stehen' : 'Schlafen', { blende: 0 }); this.clip = wach ? 'Stehen' : 'Schlafen'; this.schritt(0);
   }
   get schwelle() { return this.kniet ? 0 : this.k.haken.hilfe ? 19 : 23; }   // so schnell muss der Schnitt in den Nacken sein (m/s); Daumen bekommen etwas nach
   get wut() { return this.kerben / this.kerbenVoll; }
   get kniet() { return this.zustand === 'taumel'; }
   zeige(name, o = {}) { if (this.clip === name && !o.neu) return; if (!this.M.hat(name)) { o.beiEnde?.(); return; } this.clip = name; this.clipT = 0; this.clipTempo = o.tempo || 1; this.M.spiele(name, { blende: 0.25, ...o }); }
-  zone(n) { return this.M.zone(n); }
+  zone(n) { return this.M.zone(n) || (this.keine ||= { name: '', p: new T.Vector3(0, -999, 0), r: 0, zustand: 'aus', setzen() {} }); }
+  get knie() { return !!this.M.zone('Knie_L'); }
   // Nacken: nach jedem Schnitt schützt er ihn, bis ein Knie bricht (oder nach langer Zeit von selbst)
-  nacken(auf) { if (!this.lebt) return; this.nackenZu = auf ? 0 : 20; this.zone('Nacken').setzen(auf ? 'an' : 'aus'); }
+  nacken(auf) { if (!this.lebt) return; this.nackenZu = auf ? 0 : this.lauert ? 1e9 : this.knie ? 20 : 4; this.zone('Nacken').setzen(auf ? 'an' : 'aus'); }
 
   // ---------- Körper ----------
   lage() { for (const c of this.kapseln) { c.a.copy(c.z.a); c.b.copy(c.z.b); } }
@@ -73,7 +74,7 @@ export class Gegner {
     else { this.dreht = false; if (d > 23 || (d > 15 && this.clip === 'Gehen')) { geht = true; this.gier += w * Math.min(1, dt * 0.8); } }
     const c = this.M.daten('Gehen'), v = geht ? (c?.tempo || 4) * 1.35 * wild : 0; this.v += (v - this.v) * Math.min(1, dt * 2.4);
     if (geht) this.zeige('Gehen', { tempo: 1.35 * wild, blende: 0.4 }); else if (!this.dreht) this.zeige('Stehen', { blende: 0.45 });
-    if (this.v > 0.05) { this.p.x += Math.sin(this.gier) * this.v * dt * this.mass; this.p.z += Math.cos(this.gier) * this.v * dt * this.mass; }
+    if (this.v > 0.05) { this.p.x += Math.sin(this.gier) * this.v * dt; this.p.z += Math.cos(this.gier) * this.v * dt; }
     // nicht durch die Bäume, nicht aus der Lichtung
     for (const b of this.k.staemme) { const x = this.p.x - b.x, z = this.p.z - b.z, l = Math.hypot(x, z), m = b.r + 6.5 * this.mass; if (l < m && l > 0.1) { this.p.x += x / l * (m - l); this.p.z += z / l * (m - l); } }
     { const x = this.p.x - this.ort.x, z = this.p.z - this.ort.z, l = Math.hypot(x, z); if (l > this.raum) { this.p.x = this.ort.x + x / l * this.raum; this.p.z = this.ort.z + z / l * this.raum; } }
@@ -81,19 +82,20 @@ export class Gegner {
   }
   // Angriff nach der Lage der Figur; nie zweimal derselbe hintereinander, wenn etwas anderes passt
   waehlen(d, w, h) {
-    const L = [], a = Math.abs(w), s = w > 0 ? 'L' : 'R', dazu = (n, g, o = {}) => { if (!this.angriffe || this.angriffe.includes(n)) L.push([n, g * (this.zuletzt === n ? 0.25 : 1), o]); };
+    const L = [], a = Math.abs(w), s = w > 0 ? 'L' : 'R', dazu = (n, g, o = {}) => { if (this.M.hat(n) && (!this.angriffe || this.angriffe.includes(n))) L.push([n, g * (this.zuletzt === n ? 0.25 : 1), o]); };
     if (h < 6 && d < 24 && a < 1.3) dazu('Schlag_Boden', 3, { art: 'boden' });
-    if (h < 7 && d < 11) dazu('Stampfen', 2.5, { art: 'fuss' });
+    if (h < 7 && d < 11 && this.M.hat('Stampfen')) dazu('Stampfen', 2.5, { art: 'fuss' });
     if (h > 4 && h < 34 && d < 25 && a < 2.5) dazu('Wischen_' + s, 3, { art: 'hand', s });
     if (h > 5 && h < 32 && d > 4 && d < 23 && a < 1.3) dazu('Greifen_R', 2.6, { art: 'griff', s: 'R' });
     if (h > 13 && d < 15 && a > 1.9 && this.zone('Nacken').zustand === 'an') dazu('Nacken_Schutz', 2.2 + this.kerben, { art: 'schutz' });
+    if (d > 9 && d < 62 && a < 0.6 && this.M.hat('Sprung')) dazu('Sprung', 5, { art: 'sprung' });
     if (!L.length) { this.kalt = 0.15; return; }
     let r = Math.random() * L.reduce((q, x) => q + x[1], 0), i = 0; while (i < L.length - 1 && (r -= L[i][1]) > 0) i++;
     this.beginnen(L[i][0], L[i][2]);
   }
   beginnen(name, o) {
     const c = this.M.daten(name); if (!c) return; const tempo = (1.22 + 0.2 * this.wut) * this.tempo0;
-    this.angriff = { name, c, tempo, ...o, t: 0, von: (c.treffer?.[0] ?? c.dauer * 0.45), bis: (c.treffer?.[1] ?? c.dauer * 0.6), getroffen: false, ziel: this.k.brust.clone() }; this.zuletzt = name; this.v = 0;
+    this.angriff = { name, c, tempo, ...o, t: 0, von: c.absprung ?? c.treffer?.[0] ?? c.dauer * 0.45, bis: c.landung ?? c.treffer?.[1] ?? c.dauer * 0.6, getroffen: false, ziel: this.k.brust.clone() }; this.zuletzt = name; this.v = 0;
     this.zeige(name, { tempo, blende: 0.22, neu: true }); this.handDa = false;
     if (o.art !== 'schutz') { this.k.ton.knarren(this.angriff.von / tempo, 1 / Math.sqrt(this.mass)); this.k.warnen(this, this.angriff); } else this.k.ton.knarren(0.4, 1.3);
   }
@@ -110,14 +112,24 @@ export class Gegner {
       if (im && !A.getroffen) {
         const ba = _a.subVectors(g, h), u = klemm(_b.subVectors(f, h).dot(ba) / Math.max(0.01, ba.dot(ba))), l = _c.copy(h).addScaledVector(ba, u).distanceTo(f);
         const n = A.art === 'hand' ? this.naehe(f, _f, c => c.n === 'Unterarm_' + A.s) : 9;
-        if (l < (A.art === 'griff' ? 3.6 : 3.5) * this.mass || n < 1.6) { A.getroffen = true; if (A.art === 'griff') { if (this.k.greifen(this)) { this.gegriffen = true; this.zustand = 'fest'; this.angriff = null; this.arm(1, 0); this.zeige('Halten_R', { blende: 0.2 }); return; } } else this.k.verletzen(this.handV.lengthSq() > 4 ? _f.copy(this.handV).normalize() : _f.subVectors(f, this.p).setY(0).normalize(), 24); }
+        if (l < Math.max(2.1, (A.art === 'griff' ? 3.6 : 3.5) * this.mass) || n < 1.6) { A.getroffen = true; if (A.art === 'griff') { if (this.k.greifen(this)) { this.gegriffen = true; this.zustand = 'fest'; this.angriff = null; this.arm(1, 0); this.zeige('Halten_R', { blende: 0.2 }); return; } } else this.k.verletzen(this.handV.lengthSq() > 4 ? _f.copy(this.handV).normalize() : _f.subVectors(f, this.p).setY(0).normalize(), 14 + 10 * this.mass); }
       }
       if (im && !A.zisch) { A.zisch = true; this.k.ton.wucht(); this.k.luftzug(h, this.handV); }
     } else if (A.art === 'boden') { this.arm(dt, 0); if (im && !A.getroffen) { A.getroffen = true; const p = this.M.punkt('Faust_L', _d).add(this.M.punkt('Faust_R', _e)).multiplyScalar(0.5); p.y = 0; this.k.schockwelle(p.clone(), 24 * this.mass); } }
     else if (A.art === 'fuss') { if (im && !A.getroffen) { A.getroffen = true; const p = this.fuss('R', _d); this.k.schockwelle(p.clone(), 13 * this.mass); } }
     else if (A.art === 'schutz') { const z = this.zone('Nacken'); if (A.t > 0.4 && A.t < A.c.dauer - 0.45) { if (z.zustand === 'an') z.setzen('aus'); } else if (A.t > A.c.dauer - 0.45 && z.zustand === 'aus' && !(this.nackenZu > 0)) z.setzen('an'); }
-    if (A.t >= A.c.dauer) this.ende();
+    else if (A.art === 'sprung') {
+      // Er springt dorthin, wo man beim Absprung war. Trifft er nicht, liegt er einen Moment da
+      if (A.t >= A.von && !A.los) { A.los = true; A.a = this.p.clone(); const z = f.clone().setY(0).addScaledVector(this.k.tempo3, 0.25).setY(0), r = z.clone().sub(this.ort), l = r.length(), dd = z.clone().sub(this.p); if (l > this.raum) z.copy(this.ort).addScaledVector(r, this.raum / l); if (dd.length() > 27) z.copy(this.p).addScaledVector(dd.normalize(), 27); A.b = this.frei(z); A.h = Math.min(16, Math.max(5, f.y * 0.8)); this.k.ton.wucht(); this.k.beben(this.p.clone(), 1); }
+      if (A.los && !A.da) { const u = klemm((A.t - A.von) / Math.max(0.1, A.bis - A.von)); this.p.lerpVectors(A.a, A.b, u); this.p.y = 4 * A.h * u * (1 - u);
+        if (!A.getroffen && this.naehe(f, _f) < 1.4) { A.getroffen = true; this.k.verletzen(_f.clone(), 22); }
+        if (u >= 1) { A.da = true; this.p.y = 0; this.k.schockwelle(this.p.clone(), 13); if (!A.getroffen) { this.taumeln(4.6); return; } } }
+    }
+    if (A.t >= A.c.dauer) { this.p.y = 0; this.ende(); }
   }
+
+  // Punkt aus den Stämmen heraus schieben
+  frei(z) { for (let i = 0; i < 3; i++) for (const b of this.k.staemme) { const x = z.x - b.x, y = z.z - b.z, l = Math.hypot(x, y) || 1, m = b.r + 5; if (l < m) { z.x += x / l * (m - l); z.z += y / l * (m - l); } } return z; }
 
   // ---------- Treffer ----------
   // wucht in m/s. Gibt 'kerbe' | 'knie' | 'kniefall' | 'tod' | 'abprall' zurück
@@ -126,7 +138,7 @@ export class Gegner {
       if (wucht < this.schwelle) return 'abprall';
       this.kerben++;                                                  // jeder Schnitt genau eine Kerbe: drei Anläufe, dann fällt er
       if (this.kerben >= this.kerbenVoll) { this.sterben(); return 'tod'; }
-      if (!this.kniet) { this.angriff = null; this.arm(1, 0); this.zustand = 'fest'; this.nacken(false); this.zeige('Treffer', { neu: true, blende: 0.08, beiEnde: () => { if (this.zustand === 'fest' && this.lebt) { this.zustand = 'ruhe'; this.beginnen('Nacken_Schutz', { art: 'schutz' }); } } }); }   // danach hält er die Hand davor
+      if (!this.kniet) { this.angriff = null; this.arm(1, 0); this.zustand = 'fest'; this.nacken(false); this.zeige('Treffer', { neu: true, blende: 0.08, beiEnde: () => { if (this.zustand === 'fest' && this.lebt) { this.zustand = 'ruhe'; if (this.M.hat('Nacken_Schutz')) this.beginnen('Nacken_Schutz', { art: 'schutz' }); else this.ende(0.6); } } }); }   // danach hält er die Hand davor
       else { this.nacken(false); this.taumelT = 0.7; }          // er bäumt sich auf und schüttelt einen ab
       return 'kerbe';
     }
@@ -138,12 +150,12 @@ export class Gegner {
     }
     this.taumeln(); return 'kniefall';
   }
-  taumeln() { this.angriff = null; this.knieT = 0; this.zustand = 'taumel'; this.taumelT = 8.5; this.v = 0; this.nacken(true); this.zeige('Taumeln_Start', { neu: true, blende: 0.15, beiEnde: () => { if (this.zustand === 'taumel') this.zeige('Taumeln', { blende: 0.15 }); } }); }
-  aufstehen() { this.zustand = 'fest'; this.zeige('Taumeln_Ende', { neu: true, blende: 0.2, beiEnde: () => { if (!this.lebt) return; for (const n of ['Knie_L', 'Knie_R']) this.zone(n).setzen('an'); this.k.schockwelle(this.p.clone().setY(0), 20 * this.mass); this.zeige('Droehnen', { neu: true, beiEnde: () => { if (this.lebt) { this.zustand = 'ruhe'; this.ende(0.4); } } }); } }); }
-  sterben() { this.lebt = false; this.angriff = null; this.zustand = 'tot'; this.arm(1, 0); this.M.zielBlick(null); for (const n of ['Knie_L', 'Knie_R', 'Nacken']) this.zone(n).setzen(n === 'Nacken' ? 'zerschlagen' : 'aus'); }
+  taumeln(dauer = 8.5) { this.p.y = 0; this.arm(1, 0); this.angriff = null; this.knieT = 0; this.zustand = 'taumel'; this.taumelT = dauer; this.v = 0; this.nacken(true); this.zeige('Taumeln_Start', { neu: true, blende: 0.15, beiEnde: () => { if (this.zustand === 'taumel') this.zeige('Taumeln', { blende: 0.15 }); } }); }
+  aufstehen() { this.zustand = 'fest'; this.zeige('Taumeln_Ende', { neu: true, blende: 0.2, beiEnde: () => { if (!this.lebt) return; for (const n of ['Knie_L', 'Knie_R']) this.zone(n).setzen('an'); if (this.lauert) this.nacken(false); else this.k.schockwelle(this.p.clone().setY(0), 20 * this.mass); this.zeige('Droehnen', { neu: true, beiEnde: () => { if (this.lebt) { this.zustand = 'ruhe'; this.ende(0.4); } } }); } }); }
+  sterben() { this.lebt = false; this.angriff = null; this.p.y = 0; this.zustand = 'tot'; this.arm(1, 0); this.M.zielBlick(null); for (const n of ['Knie_L', 'Knie_R', 'Nacken']) this.zone(n).setzen(n === 'Nacken' ? 'zerschlagen' : 'aus'); }
   fallen(beiEnde) { this.M.kopflicht(0); this.zeige('Tod', { neu: true, blende: 0.5, beiEnde }); }
   // Figur hat sich aus der Faust geschnitten oder wurde zerdrückt
   oeffnen(frei) { this.gegriffen = false; this.zeige(frei ? 'Loslassen_R' : 'Zerdruecken_R', { neu: true, blende: 0.1, beiEnde: () => { if (this.lebt) { this.zustand = 'ruhe'; this.ende(frei ? 1.3 : 1.8); } } }); }
   aufwachen(beiEnde, tempo = 1.25) { this.zustand = 'fest'; this.zeige('Auftritt', { neu: true, blende: 0, tempo, beiEnde: () => { if (this.zustand === 'fest') { this.zustand = 'ruhe'; this.ende(0.8); } beiEnde?.(); } }); }
-  wach() { for (const n of ['Nacken', 'Knie_L', 'Knie_R']) this.zone(n).setzen('an'); this.zustand = 'ruhe'; this.ende(1); }
+  wach() { for (const n of ['Nacken', 'Knie_L', 'Knie_R']) this.zone(n).setzen(this.lauert && n === 'Nacken' ? 'aus' : 'an'); this.zustand = 'ruhe'; this.ende(1); }
 }

@@ -13,13 +13,13 @@ const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
 const BLICK = { p: [-14, 33.2, 24], nick: 0.14, gier: 0.06, fov: 50 }, FIGUR = { p: [-10.6, 30, 4.4], blick: Math.PI + 0.25 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: { width: 2560, height: 1440 } });
-await ctx.route('http://vaultline.test/**', r => {
+await ctx.route('http://requien.test/**', r => {
   let f = join(W, decodeURIComponent(new URL(r.request().url()).pathname)); if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
   r.fulfill(existsSync(f) ? { status: 200, contentType: TYP[extname(f)] || 'application/octet-stream', body: readFileSync(f) } : { status: 404, body: '' });
 });
 const p = await ctx.newPage(); p.on('pageerror', e => console.log('Fehler', e.message));
-await p.addInitScript(() => { localStorage.setItem('vaultline.grafik', 'hoch'); });
-await p.goto('http://vaultline.test/?ohnefang&webgl');
+await p.addInitScript(() => { localStorage.setItem('requien.grafik', 'hoch'); });
+await p.goto('http://requien.test/?ohnefang&webgl');
 await p.waitForFunction(() => window.__tg && document.querySelector('#laden').hidden, null, { timeout: 120000 });
 await p.evaluate(() => { __tg.festDt = 1 / 60; __tg.schritte = 0; __tg.ohneBild = true; __tg.haken.waehlen = () => null; });
 const bilder = n => p.evaluate(n => new Promise(r => { __tg.schritte = n; const t = () => __tg.schritte > 0 ? requestAnimationFrame(t) : r(); t(); }), n);

@@ -2,8 +2,9 @@
 #kampf, #visier { position: fixed; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; color: var(--ui-schrift); --schwach: #B6FF9E; }
 body.gefangen :is(#kampf, #visier.an) { visibility: visible; }
 body.kampf :is(#fadenkreuz, #zielring, #tempo .kann, #hinweis) { display: none; }
+body.gefangen.szene #visier { visibility: hidden; }
 body.szene :is(#visier, #tempo, #touch) { visibility: hidden !important; }
-body.szene #kampf > :is(.stand, .gegner, .tipp, .marke) { opacity: 0; }
+body.szene #kampf > :is(.stand, .gegner, .tipp, .marke, .ziel) { opacity: 0; }
 
 /* Fadenkreuz: Punkt in der Mitte, je Seil eine Klammer, die dorthin wandert, wo das Seil greift */
 #visier .m { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; transform: rotate(45deg); background: #fff; box-shadow: 0 0 0 1px rgba(7, 11, 34, .6); }
@@ -108,4 +109,26 @@ body.touch #kampf .zeile-gross { top: 29%; }
 body.touch #kampf .griff { top: 56%; }
 @media (prefers-reduced-motion: reduce) { #kampf .zeile-gross.da, #kampf .titel.da { animation-duration: 2.4s !important; } }
 
-body.szene #ort { display: none; }
+body.szene #ort { visibility: hidden; }
+
+/* Satz unten: Untertitel im Vorspann, mit Namen darüber im Spiel */
+#kampf .satz { position: absolute; left: 50%; top: 11%; width: min(660px, 62vw); transform: translate(-50%, -6px); text-align: center; opacity: 0; transition: opacity .35s, transform .35s; padding: .8rem 2.4rem .9rem;
+  background: radial-gradient(ellipse 60% 90% at 50% 50%, rgba(7, 11, 34, .8), transparent); text-shadow: 0 1px 8px #070B22, 0 0 3px #070B22; }
+#kampf .satz.da { opacity: 1; transform: translate(-50%, 0); }
+#kampf .satz b { display: block; margin-bottom: .45rem; font: 600 12px/1 var(--schrift); letter-spacing: .3em; padding-left: .3em; text-transform: uppercase; color: var(--signal-hell); }
+#kampf .satz b:empty { display: none; }
+#kampf .satz span { display: block; font: 600 clamp(15px, 1.7vw, 20px)/1.4 var(--schrift); text-wrap: balance; }
+#kampf .satz.szene { top: auto; bottom: 13.5vh; background: none; }
+#kampf .satz.szene span { font-size: clamp(17px, 2vw, 25px); }
+/* Wegweiser */
+#kampf .ziel { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .3s; }
+#kampf .ziel.da { opacity: 1; }
+#kampf .ziel i { position: absolute; left: -8px; top: -8px; width: 13px; height: 13px; border: 2px solid #fff; transform: rotate(45deg); background: rgba(7, 11, 34, .35); filter: drop-shadow(0 0 4px rgba(184, 200, 255, .9)); }
+#kampf .ziel span { position: absolute; left: -40px; width: 80px; top: 14px; text-align: center; font: 600 13px/1 var(--schrift); font-variant-numeric: tabular-nums; text-shadow: 0 1px 5px #070B22, 0 0 2px #070B22; }
+#kampf .kerben [hidden] { display: none; }
+/* Titel im Vorspann */
+#kampf .logo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; text-shadow: 0 4px 26px #05060F, 0 0 6px rgba(5, 6, 15, .9); }
+#kampf .logo b { font: 600 clamp(60px, 13vw, 180px)/.9 var(--schrift); letter-spacing: .16em; padding-left: .16em; text-transform: uppercase; }
+#kampf .logo span { margin-top: 1.4rem; font: 600 clamp(15px, 2vw, 28px)/1 var(--schrift); letter-spacing: .5em; padding-left: .5em; text-transform: uppercase; color: var(--signal-hell); }
+#kampf .logo.da { animation: ktitel 3.7s ease both; }
+#kampf .logo.da b { animation: ktitelb 3.7s cubic-bezier(.1, .8, .2, 1) both; }

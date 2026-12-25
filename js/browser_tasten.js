@@ -50,7 +50,7 @@ let falle = false;
 const falleStellen = () => {
   if (falle) return;
   falle = true;
-  try { history.pushState({ vaultlineFalle: 1 }, '', location.href); } catch (e) { /* ohne Verlauf */ }
+  try { history.pushState({ requienFalle: 1 }, '', location.href); } catch (e) { /* ohne Verlauf */ }
 };
 for (const typ of ['pointerdown', 'keydown']) addEventListener(typ, e => { if (e.isTrusted) falleStellen(); }, true);
 addEventListener('popstate', () => { falle = false; zurueck(); });

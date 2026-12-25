@@ -1,8 +1,24 @@
-// Alle sichtbaren Eigennamen des Riesen-Spiels an einer Stelle (Geschichte ist noch im Entwurf). Im Code heißen die Dinge
-// neutral: wald, riese, orden, jaeger. index.html (Menü) nimmt den Ort ebenfalls von hier (einstieg.js).
+// Alle sichtbaren Eigennamen und Sätze der Geschichte an einer Stelle. Im Code heißen die Dinge neutral: wald, riese, orden, jaeger.
+// index.html (Menü) nimmt Titel und Orte ebenfalls von hier (einstieg.js).
 export const NAMEN = {
-  wald: 'Nimmerhain', waldUnter: 'Hier ruhen sie nicht',
   titel: 'Requien', titelUnter: 'Cut the Saints',
-  riese: 'Requiem', riesen: 'Requien', erster: 'Omen', ersterUnter: 'Der Erste, der erwachte',
-  orden: 'die Vesper', jaeger: 'Schnitter',
+  wald: 'Nimmerhain', waldUnter: 'Hier ruhen sie nicht',
+  riese: 'Requiem', riesen: 'Requien',
+  schmal: 'Der Novize', schmalUnter: 'Gerade erst erwacht',
+  vier: 'Der Büßer', vierUnter: 'Er kriecht, und er springt',
+  omen: 'Omen', omenUnter: 'Der Erste, der erwachte',
+  orden: 'die Vesper', jaeger: 'Schnitter', siedlung: 'Schnitterstand', siedlungUnter: 'Die Letzten, die noch schneiden', alte: 'Mara',
+};
+// Vorspann: [ab, bis, Satz] in Sekunden (kampf.js, vorspann)
+export const VORSPANN = [
+  [0.6, 5, `Wer im ${NAMEN.wald} begraben wird, stirbt nicht. So lehrt es ${NAMEN.orden}.`],
+  [5.3, 9.7, 'Sie legt ihre Toten in hohle Bäume. Und der Wald gibt sie zurück.'],
+  [10, 14, `Als ${NAMEN.riesen}. Im Nacken glimmt, was vom Menschen übrig ist.`],
+];
+// Sätze zu den Etappen (kampf.js): beginn = beim Betreten, sieg = nach dem letzten Schnitt
+export const SAETZE = {
+  weg: { beginn: ['Die Brücke zum Ausguck ist gerissen. Nimm die Seile.', 'Und zerschlag die Übungsmasken. Deine Klingen sind zu lange trocken.'] },
+  schmal: { beginn: ['Westlich vom Ausguck ist einer aufgewacht. Schneid ihm in den Nacken, dann ist der Mensch darin frei.'], sieg: ['Das war einmal jemand. Jetzt hat er Ruhe.'] },
+  vier: { beginn: ['Im Osten liegt noch einer. Er springt. Lass ihn ins Leere springen, dann liegt sein Nacken offen.'], sieg: ['Spürst du das? Der ganze Wald hält den Atem an.'] },
+  omen: { beginn: ['Omen. Er liegt in der Mitte des Waldes. Der Erste von allen.'], sieg: ['Omen ist frei. Aber hör hin: Tief im Wald antwortet etwas.'] },
 };

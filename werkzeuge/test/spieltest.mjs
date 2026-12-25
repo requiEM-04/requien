@@ -51,14 +51,14 @@ if (TEIL === 'menue') {
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext(TEIL === 'touch' || TEIL === 'pad' ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
-await ctx.route('http://vaultline.test/**', r => {
+await ctx.route('http://requien.test/**', r => {
   const u = new URL(r.request().url());
   let f = join(W, decodeURIComponent(u.pathname));
   if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
   if (!existsSync(f)) return r.fulfill({ status: 404, body: 'fehlt' });
   r.fulfill({ status: 200, contentType: TYPEN[extname(f)] || 'application/octet-stream', body: readFileSync(f) });
 });
-await ctx.route(/^https?:\/\/(?!vaultline\.test)/, r => r.abort());
+await ctx.route(/^https?:\/\/(?!requien\.test)/, r => r.abort());
 const fehler = [];
 const p = await ctx.newPage();
 p.on('pageerror', e => fehler.push(e.message));
@@ -66,7 +66,7 @@ p.on('console', m => { if (m.type() === 'error') fehler.push(m.text().slice(0, 2
 
 // Karte laden, Zeit von Hand weiterstellen
 const karteLaden = async name => {
-  await p.goto('http://vaultline.test/?ohnefang&webgl&karte=' + name);
+  await p.goto('http://requien.test/?ohnefang&webgl&karte=' + name);
   await p.waitForFunction(() => window.__tg && document.querySelector('#laden').hidden, null, { timeout: 120000 });
   await p.evaluate(() => { __tg.festDt = 1 / 60; __tg.schritte = 0; __tg.eingabe.fangen(); });
   await bilder(3); await p.evaluate(() => { __tg.ohneBild = true; });   // drei Bilder wirklich zeichnen, danach nur rechnen (viel schneller)
@@ -91,7 +91,7 @@ if (TEIL === 'menue') {
 
 // ---------- 2. Hauptmenü und Einstellungen ----------
 if (TEIL === 'menue') {
-await p.goto('http://vaultline.test/');
+await p.goto('http://requien.test/');
 await p.waitForSelector('#hauptmenue:not([hidden])');
 pruef(await p.isVisible('#hauptmenue [data-spiel]') && await p.isVisible('#hauptmenue [data-einstellungen]'), 'Hauptmenü mit Start und Einstellungen');
 await p.click('#hauptmenue [data-einstellungen]');
@@ -101,8 +101,8 @@ await p.click('#hauptmenue [data-wahl="blitze"] [data-wert="gedaempft"]');
 await p.click('#hauptmenue [data-wahl="wackeln"] [data-wert="halb"]');
 await p.click('#hauptmenue [data-ton-aus]');
 const ls = await p.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])));
-pruef(ls['vaultline.grafik'] === 'hoch' && ls['vaultline.blitze'] === 'gedaempft' && ls['vaultline.wackeln'] === 'halb' && ls['vaultline.toene'] === 'aus', 'Einstellungen gemerkt unter vaultline.* (' + JSON.stringify(ls) + ')');
-pruef(Object.keys(ls).every(k => k.startsWith('vaultline.')), 'Nur Schlüssel mit Präfix vaultline.');
+pruef(ls['requien.grafik'] === 'hoch' && ls['requien.blitze'] === 'gedaempft' && ls['requien.wackeln'] === 'halb' && ls['requien.toene'] === 'aus', 'Einstellungen gemerkt unter requien.* (' + JSON.stringify(ls) + ')');
+pruef(Object.keys(ls).every(k => k.startsWith('requien.')), 'Nur Schlüssel mit Präfix requien.');
 const sel = await p.evaluate(() => getComputedStyle(document.querySelector('#hauptmenue h1')).userSelect);
 pruef(sel === 'none', 'Text nicht markierbar');
 if (BILDER) await p.screenshot({ path: join(BILDER, 'menue.png') });
@@ -221,8 +221,8 @@ const vNach = (await zustand()).v;
 pruef(vNach > 14, 'Schwung bleibt nach 1 s nur mit W: ' + vNach.toFixed(2) + ' m/s');
 await p.keyboard.up('KeyW'); await bilder(90);
 // Wackeln aus: keine Windlinien, kein Tempo-Sichtfeld
-await p.evaluate(() => localStorage.setItem('vaultline.wackeln', 'aus'));
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.17'); ruheSetzen('wackeln', 'aus'); });
+await p.evaluate(() => localStorage.setItem('requien.wackeln', 'aus'));
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=r0.1'); ruheSetzen('wackeln', 'aus'); });
 await aufBahn(); await bilder(10);
 await p.keyboard.down('KeyW'); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('KeyC'); await bilder(40);
 let liAus = 0, fovAus = 0;
@@ -232,7 +232,7 @@ for (let r = 0; r < 5; r++) {
 }
 await p.keyboard.up('KeyW'); await p.keyboard.up('ShiftLeft'); await p.keyboard.up('KeyC'); await bilder(60);
 pruef(liAus < 0.01 && fovAus < 64.5, 'Wackeln aus: keine Windlinien, kein Tempo-Zug, kein Sichtfeld-Stoß (' + liAus.toFixed(2) + ', ' + fovAus.toFixed(1) + '°)');
-await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=v0.17'); ruheSetzen('wackeln', 'voll'); });
+await p.evaluate(async () => { const { ruheSetzen } = await import('./js/ruhe.js?v=r0.1'); ruheSetzen('wackeln', 'voll'); });
 }
 
 // ---------- 5. Wurfhaken: Haken-Strecke vom Startturm über vier Anker zum Zielturm ----------
@@ -349,7 +349,7 @@ if (BILDER) {
 await p.evaluate(() => { __tg.eingabe.gefangen = false; document.body.classList.remove('gefangen'); __tg.eingabe.beiFang(false); });
 pruef(await p.isVisible('#pause'), 'Pause sichtbar, wenn die Maus frei ist');
 await p.click('#pause [data-wahl="wackeln"] [data-wert="aus"]');
-pruef(await p.evaluate(() => localStorage.getItem('vaultline.wackeln')) === 'aus', 'Wackeln aus in der Pause');
+pruef(await p.evaluate(() => localStorage.getItem('requien.wackeln')) === 'aus', 'Wackeln aus in der Pause');
 if (BILDER) await foto('pause');
 }
 
@@ -376,7 +376,7 @@ pruef(fxMax >= 6 && schweif > 0.5, `Rennen-Effekte bei ${vFx.toFixed(1)} m/s: bi
 {
   const dach = await p.evaluate(async () => {
     // Dachhöhe des Hauses bei (0, -64): von oben nach unten tasten
-    const m = await import('./js/physik.js?v=v0.17');
+    const m = await import('./js/physik.js?v=r0.1');
     const frei = m.freieStrecke(__tg.welt, { x: 0, y: 400, z: -60 }, { x: 0, y: -1, z: 0 }, 400, null);
     return 400 - frei;
   });
@@ -445,7 +445,7 @@ if (TEIL === 'touch') {
   const zieh = async (id, x, y) => { finger.set(id, { x, y }); await senden('touchMove'); };
   const hoch = async id => { const q = finger.get(id); finger.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, ...q }] }); };
   const mitte = k => p.evaluate(k => { const r = document.querySelector('#touch .k-' + k).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, k);
-  await p.goto('http://vaultline.test/?ruhig');
+  await p.goto('http://requien.test/?ruhig');
   await p.waitForSelector('body.menue-da #hauptmenue:not([hidden])'); await p.waitForTimeout(1500);
   const raus = sel => p.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && (r => r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)(e.getBoundingClientRect())).map(e => e.textContent.trim()), sel);
   pruef(!(await raus('#hauptmenue .punkt')).length, 'Hauptmenü passt quer aufs Handy');
@@ -542,14 +542,14 @@ if (TEIL === 'pad') {
   const A = 0, B = 1, Y0 = 12, LB = 4, RB = 5, LT = 6, RT = 7, ANSICHT = 8, MENUE = 9, R3 = 11, RUNTER = 13, LINKS = 14, RECHTS = 15;
 
   // Menü
-  await p.goto('http://vaultline.test/?ruhig'); await p.waitForSelector('body.menue-da #hauptmenue:not([hidden])');
+  await p.goto('http://requien.test/?ruhig'); await p.waitForSelector('body.menue-da #hauptmenue:not([hidden])');
   pruef(await p.isHidden('#padleiste'), 'Ohne Controller keine Tastenleiste');
   await p.evaluate(() => __padAn(true)); await tipp(R3);
   pruef(await da('#padleiste') && (await gewaehlt()).includes('spielen'), 'Erster Knopf: Tastenleiste da, „Spielen“ gewählt');
   await p.waitForTimeout(900); if (BILDER) await p.screenshot({ path: join(BILDER, 'p_menue.png') });
   for (let i = 0; i < 3; i++) await tipp(RUNTER);
   await tipp(A); pruef(await da('#hauptmenue .einstellungen') && (await gewaehlt()).includes('grafik'), 'A öffnet die Einstellungen');
-  await tipp(RECHTS); const laut = () => p.evaluate(() => [localStorage.getItem('vaultline.grafik'), document.querySelector('#hauptmenue [data-ton-regler]').value]);
+  await tipp(RECHTS); const laut = () => p.evaluate(() => [localStorage.getItem('requien.grafik'), document.querySelector('#hauptmenue [data-ton-regler]').value]);
   const g1 = await laut(); await tipp(RUNTER); await tipp(LINKS); await tipp(LINKS); const g2 = await laut();
   pruef(g1[0] === 'hoch' && g2[0] === 'hoch' && +g2[1] < +g1[1], 'Rechts stellt die Grafik, links macht die Töne leiser (' + g1[1] + ' → ' + g2[1] + ')');
   pruef(await da('#hauptmenue [data-pad]') && await p.isHidden('#hauptmenue [data-maus]'), 'Einstellungen zeigen den Controller statt der Maus');
@@ -614,10 +614,10 @@ if (TEIL === 'pad') {
 
   // Rechner: Controller, dann Maus und Tasten, mitten im Spiel
   const c2 = await b.newContext({ viewport: { width: 1280, height: 720 } });
-  await c2.route('http://vaultline.test/**', r => { let f = join(W, decodeURIComponent(new URL(r.request().url()).pathname)); if (statSync(f, { throwIfNoEntry: false })?.isDirectory()) f = join(f, 'index.html'); if (!existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPEN[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
+  await c2.route('http://requien.test/**', r => { let f = join(W, decodeURIComponent(new URL(r.request().url()).pathname)); if (statSync(f, { throwIfNoEntry: false })?.isDirectory()) f = join(f, 'index.html'); if (!existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPEN[extname(f)] || 'application/octet-stream', body: readFileSync(f) }); });
   const q = await c2.newPage(); q.on('pageerror', e => fehler.push(e.message));
   await q.addInitScript(() => { const g = window.__pad = { id: 'Pro Controller', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0, pressed: false })) }; navigator.getGamepads = () => [g]; });
-  await q.goto('http://vaultline.test/?direkt&webgl&karte=test'); await q.waitForFunction(() => document.querySelector('#laden').hidden, null, { timeout: 120000 });
+  await q.goto('http://requien.test/?direkt&webgl&karte=test'); await q.waitForFunction(() => document.querySelector('#laden').hidden, null, { timeout: 120000 });
   const qk = async i => { for (const w of [1, 0]) { await q.evaluate(([i, w]) => { __pad.buttons[i] = { value: w, pressed: !!w }; }, [i, w]); await q.waitForTimeout(400); } };
   const qs = () => q.evaluate(() => ({ klasse: document.body.className, lock: !!document.pointerLockElement, pause: !document.querySelector('#pause').hidden }));
   await qk(0); await qk(0); let w = await qs(); pruef(!w.pause && /gefangen/.test(w.klasse) && /pad/.test(w.klasse) && !w.lock, 'Rechner: Controller startet das Spiel ohne gefangene Maus');

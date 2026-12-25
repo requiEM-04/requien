@@ -1,8 +1,8 @@
 // Musik (v0.10), vollständig selbst erzeugt: ein 16-taktiges Nachtstück in d-Moll (108 Schläge je Minute), das mitspielt.
-// Lagen: warme Fläche, Glockenspiel mit fester Melodie, Bass, gezupfte Achtel und Sechzehntel, weiche Trommeln, hohe Streicher.
-// Je schneller man unterwegs ist, desto mehr Lagen kommen dazu, immer am Taktanfang. Stehen, Menü und Laden: nur Fläche und Glocken.
+// Lagen: warme Fläche, ferner Chor mit fester Melodie, Bass, gezupfte Achtel und Sechzehntel, weiche Trommeln, hohe Streicher.
+// Je schneller man unterwegs ist, desto mehr Lagen kommen dazu, immer am Taktanfang. Stehen, Menü und Laden: nur Fläche und Chor.
 // In der Pause klingt es wie durch eine Tür. Eigener Schieber (ton_einstellung.js), unabhängig von den Effekt-Tönen.
-import { musikEingang } from './klang.js?v=v0.17';
+import { musikEingang } from './klang.js?v=r0.1';
 
 const BPM = 108, S16 = 60 / BPM / 4, TAKT = S16 * 16;
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -44,10 +44,10 @@ export class Stueck {
     k.slice(1).forEach((m, j) => { const p = ac.createStereoPanner(); p.pan.value = [-0.5, 0.25, -0.2, 0.55][j]; p.connect(f); for (const v of [-7, 6]) this.osz('sawtooth', hz(m), t, t + dauer + 2.6, p, v + j); });
     const s = this.huelle(t, 0.8, dauer - 0.8, 1.6, 0.034, this.aus); this.osz('sine', hz(k[0] < 36 ? k[0] + 12 : k[0]), t, t + dauer + 2, s);
   }
-  // Glockenspiel: Grundton mit zwei Glocken-Teiltönen
-  glocke(t, m, v) {
-    const f = hz(m), p = this.ac.createStereoPanner(); p.pan.value = ((m * 7) % 9 - 4) / 9; p.connect(this.aus); for (const [z, a] of [[this.hall, 0.5], [this.echo, 0.38]]) { const g = this.ac.createGain(); g.gain.value = a; p.connect(g); g.connect(z); }
-    for (const [x, a, d] of [[1, 1, 2.2], [2.004, 0.35, 1.3], [3.01, 0.16, 0.7], [5.42, 0.07, 0.28]]) { const g = this.huelle(t, 0.004, 0, d, v * a, p); this.osz('sine', f * x, t, t + d * 1.6, g); }
+  // Stimme: ferner Chor auf „u“, zwei leicht verstimmte Sänger, weicher Einsatz, eine Oktave tiefer als notiert
+  stimme(t, m, v) {
+    const f = hz(m - 12), p = this.ac.createStereoPanner(); p.pan.value = ((m * 7) % 9 - 4) / 9; p.connect(this.aus); for (const [z, a] of [[this.hall, 0.9], [this.echo, 0.2]]) { const g = this.ac.createGain(); g.gain.value = a; p.connect(g); g.connect(z); }
+    for (const [mitte, q, a] of [[330, 3.5, 1], [780, 6, 0.5]]) { const k = this.ac.createBiquadFilter(); k.type = 'bandpass'; k.frequency.value = mitte; k.Q.value = q; const g = this.huelle(t, 0.16, 0.3, 1.5, v * 2.2 * a, p); k.connect(g); for (const c of [-8, 7]) this.osz('sawtooth', f, t, t + 2.9, k, c); }
   }
   zupfen(t, m, v, i) {
     const ac = this.ac, f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 3.2; const oben = 900 + 3600 * i; f.frequency.setValueAtTime(oben, t); f.frequency.exponentialRampToValueAtTime(260, t + 0.2);
@@ -63,8 +63,8 @@ export class Stueck {
     const b = nr % 16, runde = Math.floor(nr / 16), k = FORM[b], zufall = () => Math.random();
     // Fläche: ein Klang über zwei Takte, wenn er gleich bleibt
     const lang = FORM[(b + 1) % 16] === k; if (b === 0 || FORM[b - 1] !== k || nr === this.erster) this.flaeche(t, k, TAKT * (lang && (b === 0 || FORM[b - 1] !== k) ? 2 : 1) + 0.15, i);
-    // Glocken: jede zweite Runde nur angedeutet, dann bleibt Luft
-    const licht = runde % 2 === 1; MELODIE[b].forEach(([s, m], j) => { if (licht && (j > 0 || b % 2)) return; this.glocke(t + s * S16, licht ? m + 12 : m, (licht ? 0.036 : 0.058) * (0.85 + 0.3 * zufall())); });
+    // Chor: jede zweite Runde nur angedeutet, dann bleibt Luft
+    const licht = runde % 2 === 1; MELODIE[b].forEach(([s, m], j) => { if (licht && (j > 0 || b % 2)) return; this.stimme(t + s * S16, licht ? m + 12 : m, (licht ? 0.036 : 0.058) * (0.85 + 0.3 * zufall())); });
     yield;
     if (i > 0.16) {
       const laut = 0.030 + 0.026 * i; if (i < 0.42) this.bass(t, k[0], TAKT * 0.86, laut, i); else for (const [s, d, o] of [[0, 4.6, 0], [6, 2.6, 0], [10, 3, b % 2 ? 7 : 0], [14, 1.4, 12]]) this.bass(t + s * S16, k[0] + (o === 7 && (k[0] + 7) % 12 === 4 ? 12 : o), d * S16, laut * (s ? 0.8 : 1), i);
