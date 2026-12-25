@@ -35,6 +35,18 @@ export function fliegen(S, vel, dt, blick = null) {
   return Math.hypot(vel.x, vel.y, vel.z);
 }
 
+// Um Stämme herumlenken, bevor man dagegenfliegt: das Tempo bleibt, nur die Richtung biegt sich. Mit dem Daumen trifft sonst jeder
+// zweite Schwung einen Baum. v = Geschwindigkeit (wird geändert), p = Lage, frei = gewünschter Abstand zur Rinde
+export function umlenken(v, p, staemme, dt, frei = 1.7) {
+  const vh = Math.hypot(v.x, v.z); if (vh < 9 || !staemme) return;
+  for (const b of staemme) {
+    const x = b.x - p.x, z = b.z - p.z, ux = v.x / vh, uz = v.z / vh, vor = x * ux + z * uz, weit = vh * 0.7 + b.r; if (vor < -1 || vor > weit) continue;
+    const quer = x * uz - z * ux, soll = b.r + frei, fehlt = soll - Math.abs(quer); if (fehlt <= 0) continue;
+    const t = Math.max(0.09, (vor - Math.sqrt(Math.max(0, soll * soll - quer * quer)) * 0.55) / vh), a = Math.min(150, 2.2 * fehlt / (t * t)) * dt, s = quer > 0 ? -1 : 1;
+    v.x += uz * s * a; v.z -= ux * s * a; const n = Math.hypot(v.x, v.z); v.x *= vh / n; v.z *= vh / n;
+  }
+}
+
 export class Zweiseil {
   constructor({ szene, kamera, welt, steuerung, ohne }) {
     Object.assign(this, { szene, kamera, welt, S: steuerung, steuerung, ohne });
@@ -61,7 +73,7 @@ export class Zweiseil {
     if (t >= max - 0.01) return null;
     const a = o.clone().addScaledVector(d, t);
     // Halt mit Hilfe: am Stamm höher greifen als man fliegt, sonst zieht es einen in den Boden
-    if (hilfe && !knoten) { const l = Math.hypot(a.x - p.x, a.z - p.z); a.y = Math.min(88, Math.max(a.y, p.y + 3 + l * 0.24)); }
+    if (hilfe && !knoten) { const l = Math.hypot(a.x - p.x, a.z - p.z); const h = Math.max(-0.35, Math.min(1, (38 - p.y) / 18)); a.y = Math.min(88, Math.max(a.y, p.y + (3 + l * 0.24) * h)); }   // weit oben greift er tiefer: man bleibt auf Kampfhöhe
     const l = a.distanceTo(p); if (l > REICHWEITE || l < (knoten ? 2 : 5)) return null;
     if (hilfe && !knoten) { const w = this._q.subVectors(a, p).divideScalar(l); if (freieStrecke(this.welt, p, w, l, this.ohne) < l - 2.5) return null; }
     return { a, knoten, lokal: knoten ? knoten.worldToLocal(a.clone()) : null };
@@ -88,7 +100,7 @@ export class Zweiseil {
   }
   loesen(q, schwung = true) {
     if (!q.dran) return; q.dran = null; q.seil.los();
-    if (!this.haengt && this.S.haken === this.H) { if (schwung) { this.S.hakenLoesen(false); this.S.schwebe = 0.45; this.ereignis = 'loslassen'; } else this.S.haken = null; this.S.luftSprung = false; }
+    if (!this.haengt && this.S.haken === this.H) { if (schwung) { this.S.hakenLoesen(false); this.S.schwebe = 0.5; this.ereignis = 'loslassen'; } else this.S.haken = null; this.S.luftSprung = false; }
   }
   alleLoesen(schwung = false) { for (const q of this.seiten) { this.loesen(q, schwung); q.sperre = 0.35; } }
 
@@ -161,7 +173,7 @@ export class Zweiseil {
     // dicht am Halt an einer Wand: hängen bleiben statt zu zappeln
     if (nah < 5 && S.kapsel.waende.length) v.multiplyScalar(Math.exp(-dt * 5));
     const vl = v.length(); if (vl > HOECHST * 0.8) v.multiplyScalar(Math.max(0, 1 - (vl > HOECHST ? 1.6 : 0.35) * dt));
-    this.H.gespannt = true; return fliegen(S, v, dt);
+    umlenken(v, S.fuss, this.staemme, dt); this.H.gespannt = true; return fliegen(S, v, dt);
   }
 
   // ---------- Bild ----------

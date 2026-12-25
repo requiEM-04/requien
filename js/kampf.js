@@ -10,7 +10,7 @@ import { Gegner } from './gegner.js?v=v0.16';
 import { Riese } from './riese.js?v=v0.16';
 import { Kampfton } from './kampfton.js?v=v0.16';
 import { Kampfanzeige } from './kampfanzeige.js?v=v0.16';
-import { fliegen } from './zweiseil.js?v=v0.16';
+import { fliegen, umlenken } from './zweiseil.js?v=v0.16';
 import { PALETTE } from './farben.js?v=v0.16';
 import { NAMEN } from './namen.js?v=v0.16';
 import { RUHE } from './ruhe.js?v=v0.16';
@@ -27,7 +27,7 @@ export class Kampf {
   constructor(o) {
     Object.assign(this, o); this.S = o.steuerung; this.ton = new Kampfton(); this.uhr = 0; this.brust = new T.Vector3(); this.tempo3 = new T.Vector3(); this.phase = 'ruhe'; this.herzen = HERZEN; this.schonT = 0; this.zeitlupe = null; this.wellen = []; this.regie = null; this.hieb = null; this.hiebKalt = 0; this.beben0 = 0;
     this._a = new T.Vector3(); this._b = new T.Vector3(); this._n = new T.Vector3(); this._v = new T.Vector3();
-    this.kam.zoom = 1.32; this.haken.held = this.held;
+    this.kam.zoom = 1.32; this.haken.held = this.held; this.haken.staemme = this.staemme;
   }
   async laden(loader) {
     const m = await new Riese().laden(loader); m.gruppe.traverse(n => { if (n.isMesh || n.isSkinnedMesh) n.frustumCulled = false; }); this.szene.add(m.gruppe);
@@ -37,7 +37,7 @@ export class Kampf {
     addEventListener('pointerdown', () => { this.tipp = true; }, true); addEventListener('keydown', e => { if (!e.repeat) this.tipp = true; }, true);
     return this;
   }
-  get angreifbar() { return this.phase === 'kampf' && this.schonT < 0.4 && !this.griffT; }
+  get angreifbar() { return this.phase === 'kampf' && this.schonT < 0.9 && !this.griffT; }
   // Anfang (wach = false: Riese schläft, Auftritt kommt noch) oder nach einer Niederlage gleich weiter
   neu(wach = this.gesehen) {
     this.phase = wach ? 'kampf' : 'schlaf'; this.herzen = HERZEN; this.uhr = 0; this.schonT = 1; this.griffT = 0; this.hieb = null; this.zeitlupe = null; this.wellen.length = 0; this.S.lenker = null; this.regie = null; this.haken.an = true; this.haken.gas = 1;
@@ -60,6 +60,9 @@ export class Kampf {
     this.wellenSchritt(dt);
     // Rand des Waldes: der Wind schiebt zurück
     const l = Math.hypot(S.fuss.x, S.fuss.z); if (l > RAND) { const f = (l - RAND) * 3 * dt; S.v.x -= S.fuss.x / l * f * 4; S.v.z -= S.fuss.z / l * f * 4; }
+    // weiche Decke: über dem Kopf des Riesen wird jeder Aufstieg müde, der Kampf bleibt auf seiner Höhe
+    if (!S.amBoden && S.vy > 0 && S.fuss.y > 38) S.vy = Math.max(0, S.vy - (S.fuss.y - 38) * 1.6 * dt);
+    if (!S.amBoden && !S.haken && !S.lenker) umlenken(S.v, S.fuss, this.staemme, dt);
     // am Körper des Riesen gleitet man ab, statt durch ihn zu fliegen
     if (!S.lenker) { const n = this._n, d = this.G.naehe(this.brust, n) - 0.55; if (d < 0.25) { const v = this._v.set(S.v.x, S.vy, S.v.z), r = v.dot(n); if (r < 0) v.addScaledVector(n, -r); if (d < 0) v.addScaledVector(n, Math.min(9, -d * 14)); S.v.set(v.x, 0, v.z); S.vy = v.y; } }
   }
@@ -87,20 +90,19 @@ export class Kampf {
   schlagen() {
     this.wunschT = 0; const S = this.S, z = this.zielen(), v = this.tempo3.length(); this.hiebKalt = 0.4; this.klingen.schlag(); this.ton.schlag(); ruetteln(0.1, 0.35, 60);
     if (!z) { if (!S.amBoden && !S.haken) { const b = this.kam.k.getWorldDirection(this._a); S.v.x += b.x * 4; S.v.z += b.z * 4; S.vy = Math.max(S.vy, -4) + 1.5; } return; }
-    this.haken.alleLoesen(); this.hieb = { z, t: 0, wucht: v, v: Math.max(27, Math.min(46, v + 7)) }; S.lenker = dt => this.hiebFlug(dt); S.slide = S.dash = S.luftDash = null; S.wand = S.gleiten = S.klettern = null; S.kapsel.bodenfang(false); this.schonT = Math.max(this.schonT, 0.3);
+    this.haken.alleLoesen(); this.hieb = { z, t: 0, wucht: v, v: Math.max(27, Math.min(46, v + 7)) }; S.lenker = dt => this.hiebFlug(dt); S.slide = S.dash = S.luftDash = null; S.wand = S.gleiten = S.klettern = null; S.kapsel.bodenfang(false); this.schonT = Math.max(this.schonT, 0.15);
   }
   hiebFlug(dt) {
     const S = this.S, H = this.hieb; if (!H) { S.lenker = null; return 0; } H.t += dt; const r = this._a.subVectors(H.z.p, this.brust), l = r.length();
     if (H.z.zustand !== 'an' || H.t > 1.1) { this.hieb = null; S.lenker = null; return this.tempo3.length(); }
-    this.schonT = Math.max(this.schonT, 0.12);
     if (l < H.z.r + 1.5) { this.treffer(H); return 0; }
     // im Bogen um den Körper statt hindurch
     r.divideScalar(l); const n = this._n, d = this.G.naehe(this.brust, n, c => this._b.copy(c.a).lerp(c.b, 0.5).distanceTo(H.z.p) > 3.2); if (d < 2 && l > 4) { const q = r.dot(n); if (q < 0) r.addScaledVector(n, -q * (1 - Math.max(0, d) / 2)).normalize(); }
-    const v = this._v.copy(this.tempo3).lerp(r.multiplyScalar(H.v), Math.min(1, 0.12 + H.t * 3)); return fliegen(S, v, dt, Math.atan2(r.x, r.z));
+    const v = this._v.copy(this.tempo3).lerp(r.multiplyScalar(H.v), Math.min(1, 0.12 + H.t * 3)); umlenken(v, S.fuss, this.staemme, dt, 1); return fliegen(S, v, dt, Math.atan2(r.x, r.z));
   }
   treffer(H) {
     const S = this.S, z = H.z, erg = this.G.treffer(z, H.wucht), stark = klemm((H.wucht - 14) / 22), p = z.p.clone(), weg = this._b.set(this.brust.x - z.p.x, 0, this.brust.z - z.p.z); if (weg.lengthSq() < 0.2) weg.set(-Math.sin(this.G.gier), 0, -Math.cos(this.G.gier)); weg.normalize();
-    this.hieb = null; S.lenker = null; this.schonT = Math.max(this.schonT, 0.9); this.klingen.schlag(true); S.amBoden = false; S.kapsel.bodenfang(false); this.haken.gas = Math.min(1, this.haken.gas + 0.35);
+    this.hieb = null; S.lenker = null; this.schonT = Math.max(this.schonT, 0.55); this.klingen.schlag(true); S.amBoden = false; S.kapsel.bodenfang(false); this.haken.gas = Math.min(1, this.haken.gas + 0.35);
     if (erg === 'abprall') { S.v.set(weg.x * 10, 0, weg.z * 10); S.vy = 7; this.ton.abprall(); this.funken(p, F.weiss, 12, 9); this.kam.stoss({ sicht: -2 }); ruetteln(0.6, 0.2, 90); this.anzeige.zeile('Zu langsam', 'Hol mehr Schwung'); return; }
     // vom Körper weg und hinauf: gleich wieder Platz für die Seile
     const tief = z.name !== 'Nacken'; S.v.set(weg.x * (tief ? 12 : 15), 0, weg.z * (tief ? 12 : 15)); S.vy = tief ? 15 : 12; S.schwebe = 0.8;
