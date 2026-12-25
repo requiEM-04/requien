@@ -13,8 +13,7 @@ const HINWEISE = [
   { maus: () => `${k('Leertaste')} in der Luft halten: Gas`, touch: () => 'Am Seil den linken Daumen ganz nach vorn: Gas', pad: () => '{L1} in der Luft halten: Gas', da: (K, H) => H.gasAn, dauer: 0.7 },
   { alle: () => 'Er schläft. Flieg näher heran', wann: K => K.phase === 'schlaf', da: K => K.phase !== 'schlaf', dauer: 0 },
   { maus: () => `Hellgrüne Stellen sind schwach. Heranfliegen, dann ${k('E')}`, touch: () => `Hellgrüne Stellen sind schwach. Heranfliegen, dann ${z('hieb')}`, pad: () => 'Hellgrüne Stellen sind schwach. Heranfliegen, dann {R1}', wann: K => K.phase === 'kampf', da: K => K.G.kerben > 0 || K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
-  { alle: () => 'Brich beide Knie, dann liegt der Nacken offen', wann: K => K.phase === 'kampf', da: K => K.G.kniet || K.G.kerben > 0, dauer: 0 },
-  { alle: () => 'Jetzt der Nacken!', wann: K => K.phase === 'kampf' && K.G.kniet, da: K => K.G.kerben > 0, dauer: 0 },
+  { alle: () => 'Hol Schwung und triff ihn von hinten im Nacken', wann: K => K.phase === 'kampf', da: K => K.G.kerben > 0, dauer: 0 },
 ];
 
 export class Kampfanzeige {
@@ -57,7 +56,7 @@ export class Kampfanzeige {
     // Marke: klein auf jeder Schwachstelle in Sicht wäre zu viel, darum nur auf dem Ziel des nächsten Hiebs, sonst blass auf der nächsten
     const b = innerWidth, h = innerHeight, ziel = K.ziel || (K.phase === 'kampf' && !K.regie ? ['Nacken', 'Knie_L', 'Knie_R'].map(n => G.zone(n)).filter(q => q.zustand === 'an' && (q.name !== 'Nacken' || G.kniet)).sort((x, y) => x.p.distanceToSquared(K.brust) - y.p.distanceToSquared(K.brust))[0] : null); let da = false;
     if (ziel && K.phase === 'kampf' && !K.griffT) { const v = this._v.copy(ziel.p).project(cam); da = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; if (da) T0.marke.style.transform = `translate(${((v.x + 1) / 2 * b).toFixed(1)}px, ${((1 - v.y) / 2 * h).toFixed(1)}px)`; }
-    this.setze('marke', da ? (K.ziel ? (ziel.name === 'Nacken' && !G.kniet && K.tempo3.length() < 20 ? 'langsam' : 'bereit') : 'fern') : '', w => { T0.marke.className = 'marke ' + w; });
+    this.setze('marke', da ? (K.ziel ? (ziel.name === 'Nacken' && !G.kniet && K.tempo3.length() < K.G.schwelle ? 'langsam' : 'bereit') : 'fern') : '', w => { T0.marke.className = 'marke ' + w; });
     // Pfeil: Angriff kommt, der Riese ist nicht im Bild
     this.gefahrT = Math.max(0, (this.gefahrT || 0) - dt); let pf = false;
     if (this.gefahrT > 0 && K.phase === 'kampf') { const v = this._v.set(G.p.x, 16, G.p.z).applyMatrix4(cam.matrixWorldInverse); if (v.z > -4 || Math.abs(v.x / v.z) > 1.1) { pf = true; T0.pfeil.style.transform = `rotate(${(Math.atan2(v.x, v.z > 0 ? -1 : -v.z) * 57.3 + (v.z > 0 && Math.abs(v.x) < 3 ? 180 : 0)).toFixed(0)}deg)`; } }

@@ -107,3 +107,5 @@ body.touch #kampf .tipp { bottom: auto; top: max(62px, 17vh); font-size: 14px; p
 body.touch #kampf .zeile-gross { top: 29%; }
 body.touch #kampf .griff { top: 56%; }
 @media (prefers-reduced-motion: reduce) { #kampf .zeile-gross.da, #kampf .titel.da { animation-duration: 2.4s !important; } }
+
+body.szene #ort { display: none; }

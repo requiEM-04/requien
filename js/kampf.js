@@ -32,11 +32,18 @@ export class Kampf {
   async laden(loader) {
     const m = await new Riese().laden(loader); m.gruppe.traverse(n => { if (n.isMesh || n.isSkinnedMesh) n.frustumCulled = false; }); this.szene.add(m.gruppe);
     this.G = new Gegner(this, m, { ort: new T.Vector3(0, 0, -6), blick: 0 }); this.haken.riese = this.G;
-    this.klingen = new Klingen(this.szene, this.held); this.anzeige = new Kampfanzeige(this);
+    this.schattenBauen(); this.klingen = new Klingen(this.szene, this.held); this.anzeige = new Kampfanzeige(this);
     this.kam.regie = (dt, k) => this.szeneBild(dt, k);
     addEventListener('pointerdown', () => { this.tipp = true; }, true); addEventListener('keydown', e => { if (!e.repeat) this.tipp = true; }, true);
     return this;
   }
+  // Der Weltschatten steht fest, darum liegen unter dem Riesen eigene dunkle Flecken: Füße, Hände, Rumpf
+  schattenBauen() {
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), { uv, vec2, smoothstep, color, float } = T.TSL, d = uv().sub(vec2(0.5)).length();
+    m.colorNode = color(PALETTE.laub[2]).mul(0.5); m.opacityNode = float(1).sub(smoothstep(0.4, 0.5, d)).mul(0.5); m.polygonOffset = true; m.polygonOffsetFactor = -4; const g = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
+    this.schatten = [['Becken', 5.5], ['Ballen_L', 2.4], ['Ballen_R', 2.4], ['Faust_L', 1.9], ['Faust_R', 1.9]].map(([n, r], i) => { const o = new T.Mesh(g, m); o.userData = { n, r }; o.renderOrder = 1; o.position.y = 0.05 + i * 0.012; o.frustumCulled = false; this.szene.add(o); return o; });
+  }
+  schattenBild() { for (const o of this.schatten) { const p = this.G.M.punkt(o.userData.n, this._a), f = klemm(1.15 - p.y / 34, 0.35, 1.1); o.position.x = p.x; o.position.z = p.z; o.scale.setScalar(o.userData.r * this.G.mass * f); } }
   get angreifbar() { return this.phase === 'kampf' && this.schonT < 0.9 && !this.griffT; }
   // Anfang (wach = false: Riese schläft, Auftritt kommt noch) oder nach einer Niederlage gleich weiter
   neu(wach = this.gesehen) {
@@ -109,7 +116,7 @@ export class Kampf {
     this.ton.treffer(stark); ruetteln(1, 0.8, 200); this.kam.stoss({ sicht: 8 + stark * 5 }); this.ruettle(0.5 + stark * 0.5); this.schnitt(p, weg, stark);
     if (erg === 'tod') { this.tod(p); return; }
     const kerbe = erg === 'kerbe'; this.zeitlupe = { t: 0, halt: kerbe ? 0.1 : 0.07, f: 0.22, dauer: kerbe ? 0.55 : 0.3 };
-    if (kerbe) { this.anzeige.kerbe(); if (!this.G.kniet) this.brueller(this.G, 0.4); } else if (erg === 'kniefall') { this.zeitlupe.dauer = 0.6; this.anzeige.zeile('Er kniet', 'Jetzt der Nacken'); this.ton.knarren(1.1, 0.7); } else this.anzeige.zeile('Ein Knie gebrochen', '');
+    if (kerbe) { this.anzeige.kerbe(); this.anzeige.zeile('Er schützt den Nacken', 'Brich ihm ein Knie'); this.brueller(this.G, 0.4); } else if (erg === 'kniefall') { this.zeitlupe.dauer = 0.6; this.anzeige.zeile('Er kniet', 'Jetzt der Nacken'); this.ton.knarren(1.1, 0.7); } else this.anzeige.zeile('Ein Knie gebrochen', 'Der Nacken liegt frei');
   }
 
   // ---------- Riese trifft Figur ----------
@@ -163,9 +170,9 @@ export class Kampf {
   auftritt() {
     this.phase = 'auftritt'; this.gesehen = true; const G = this.G; let laut = false, da = false; G.aufwachen(null); this.ton.knarren(1.8, 0.6);
     const c = G.M.daten('Auftritt'), tp = 1.25, d = (c.stoss?.[0] ?? c.dauer * 0.7) / tp - 0.35, br = d + 0.35, ende = c.dauer / tp - 0.15;
-    this.szeneAn([[0, [7, 1.4, 15], [0, 3.5, 0], 46], [d * 0.34, [5, 1.2, 13], [0, 6, 0], 50], [d * 0.8, [3.5, 1.4, 17], [0, 19, 0], 62], [d, [1.5, 15, 16], [0, 21.5, 0], 52], [br + 0.5, [0.4, 20, 11.5], [0, 22.3, 0], 46], [ende, [-5, 12, 27], [0, 16, 0], 64]], { dauer: ende,
+    this.szeneAn([[0, [9, 1.5, 21], [0, 3.5, 0], 42], [d * 0.4, [2, 1.3, 22], [0, 8, 0], 48], [d * 0.8, [1, 1.6, 23], [0, 17, 0], 60], [d, [1.5, 15, 17], [0, 21.5, 0], 52], [br + 0.5, [0.4, 20, 11.5], [0, 22.3, 0], 46], [ende, [-5, 12, 27], [0, 16, 0], 64]], { dauer: ende,
       bild: t => { if (!laut && t > br) { laut = true; this.anzeige.titel(NAMEN.erster, NAMEN.ersterUnter); } if (!da && t > d * 0.25) { da = true; this.ton.knarren(d * 0.5, 0.55); } },
-      ende: () => { this.phase = 'kampf'; this.uhr = 0; if (!laut) this.anzeige.titel(NAMEN.erster, NAMEN.ersterUnter); G.wach(); const S = this.S; this.schonT = 1.2; this.kam.gier = Math.atan2(-(G.p.x - S.fuss.x), -(G.p.z - S.fuss.z)); this.kam.nick = 0.12; this.anzeige.kampf(true); } });
+      ende: () => { this.phase = 'kampf'; this.uhr = 0; if (!laut) this.anzeige.titel(NAMEN.erster, NAMEN.ersterUnter); G.wach(); const S = this.S; this.schonT = 1.2; this.kam.gier = Math.atan2(-(G.p.x - S.fuss.x), -(G.p.z - S.fuss.z)); this.kam.nick = klemm(Math.atan2(13 - S.fuss.y, Math.hypot(G.p.x - S.fuss.x, G.p.z - S.fuss.z)), -0.5, 0.4); this.anzeige.kampf(true); } });
   }
   // Der letzte Schnitt: Bild steht, die Kamera zieht um den Nacken, dann von unten, wie er fällt
   tod(p) {
@@ -181,7 +188,7 @@ export class Kampf {
   zeit(dt) { const Z = this.zeitlupe; if (!Z) return 1; Z.t += dt; if (Z.t < Z.halt) return 0.02; const u = (Z.t - Z.halt) / Z.dauer; if (u >= 1) { this.zeitlupe = null; return 1; } return Z.f + (1 - Z.f) * u * u * u; }
   bild(dtSpiel, dt, fuss) {
     const S = this.S, G = this.G; this.ziel = this.zielen(); const nah = !!this.ziel; if (nah && !this.warNah) this.ton.bereit(); this.warNah = nah; this.touch.bereit = nah || !!this.griffT;
-    this.haken.riese = G.lebt ? G : null; this.klingen.bild(dtSpiel, { seile: this.haken.seiten, flug: !!this.hieb, griff: !!this.griffT });
+    this.schattenBild(); this.haken.riese = G.lebt ? G : null; this.klingen.bild(dtSpiel, { seile: this.haken.seiten, flug: !!this.hieb, griff: !!this.griffT });
     // Rütteln durch Schritte und Treffer
     this.beben0 *= Math.exp(-dt * 4.2); this.kam.wackeln = this.beben0 * 9;
     // Mit Fingern und Stick hält die Kamera den Riesen von selbst grob im Bild, solange man nicht schaut
