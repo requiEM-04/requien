@@ -1,5 +1,7 @@
-// Requiem: Riese aus einem hohlen Baum. Lädt Modell und Bewegungen, mischt Clips, führt Arm und Blick nach, gibt Zonen und
+// Requiem: Riese aus einem hohlen Baum. Lädt Modell und Bewegungen, wechselt Clips, führt Arm und Blick nach, gibt Zonen und
 // Anker als Weltpunkte heraus. Kennt weder Physik noch Kampf. Einheit Meter, Ursprung am Boden zwischen den Füßen, Blick +Z.
+// Wechsel: es laufen nie zwei Clips zugleich. Der Unterschied zwischen alter und neuer Haltung klingt samt Restschwung aus,
+// außen (Hand, Finger, Kopf) später als am Rumpf. So trägt jede Bewegung ihre Masse in die nächste, und kein Glied springt.
 import * as T from 'drei';
 import { PALETTE } from './farben.js?v=r0.2';
 import { Stoff, WELT, dunst } from './stoffe.js?v=r0.2';
@@ -23,7 +25,10 @@ const zeichnung = Fn(([kraft]) => {
   // Mauerfugen für den Kapellenrest (Art 2)
   const q0 = seite.div(vec2(0.95, 0.46)), q = vec2(q0.x.add(mod(floor(q0.y), 2).mul(0.5)), q0.y), f = fract(q), a = fwidth(q0).mul(1.2);
   const fuge = max(float(1).sub(smoothstep(0.03, a.x.add(0.03), min(f.x, f.x.oneMinus()))), float(1).sub(smoothstep(0.06, a.y.add(0.06), min(f.y, f.y.oneMinus())))).mul(step(1.5, art)).mul(step(g.y, 0.7)).mul(clamp(float(0.35).div(a.y), 0, 1));
-  const t = r.b.sub(0.5).mul(mix(0.12, 0.42, rinde)).add(1);
+  const t = r.b.sub(0.5).mul(mix(0.12, 0.42, rinde)).add(1).toVar();
+  // Aus der Nähe (Flug am Körper, Ich-Sicht): feine Borke, als Relief von oben beleuchtet. Blendet aus, bevor sie flimmert
+  const nah = smoothstep(0.02, 0.006, fwidth(uv.y)), fein = uv.mul(vec2(1.9, 1.3)), h0 = texture(rindenKarte(), fein).a, h1 = texture(rindenKarte(), fein.add(vec2(0.011, 0.02))).a;
+  t.mulAssign(h0.sub(h1).mul(mix(0.25, 1.5, rinde)).mul(nah).add(1)); t.mulAssign(float(1).sub(smoothstep(0.42, 0.12, h0).mul(rinde).mul(nah).mul(0.42)));
   return t.mul(mix(1, 0.52, max(r.r.mul(rinde).mul(0.85), fuge.mul(0.8)))).mul(r.g.mul(rinde).mul(0.24).add(1));
 });
 class RiesenStoff extends Stoff {
@@ -48,10 +53,25 @@ function glutStoff(kraft) {
   m.opacityNode = null; m.maskNode = Fn(() => { const t = varying(attribute('ton', 'vec4')).x, z = varying(attribute('zone', 'float')); return z.lessThan(2.5).or(t.greaterThan(0.1)); })();
   return m;
 }
-const stoffe = {};
-const stoffFuer = n => stoffe[n] || (stoffe[n] = n === 'maske' ? new RiesenStoff('maske', 0.12) : new RiesenStoff('rinde', 1));
+// Der Novize ist bleich wie Birke, die anderen dunkles Holz
+const stoffe = {}, ROLLE = { schmal: 'hell' };
+function stoffFuer(n, art) { const rolle = n === 'maske' ? 'maske' : ROLLE[art] || 'rinde'; return stoffe[rolle] || (stoffe[rolle] = new RiesenStoff(rolle, n === 'maske' ? 0.12 : 1)); }
 
-const v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion();
+const UNTEN = new T.Vector3(0, -1, 0), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion();
+// Nachlauf beim Wechsel, je Knochen: Rumpf zuerst, Finger zuletzt
+const NACH = [[/^(F\d|D)[bc][LR]$/, 1.85], [/^(F\d|D)a[LR]$/, 1.65], [/^Hand/, 1.5], [/^(Unterarm|Dreh|Kopf|Maske)/, 1.35], [/^(Oberarm|Hals)/, 1.18], [/^(Schulter|Brust)/, 1.08]], nachlauf = n => (NACH.find(([r]) => r.test(n)) || [0, 1])[1];
+// Schneller als so (rad/s) schwingt beim Wechsel kein Glied: weite Wege brauchen bei der Masse ihre Zeit
+const SCHNELL = 4.2;
+const wendung = a => Math.atan2(Math.sin(a), Math.cos(a));
+// Auslaufkurve fünften Grades von Abstand x0 und Tempo v0 auf null in t1 Sekunden, ohne über das Ziel zu schießen (Beiwerte ab o in K)
+function auslauf(x0, v0, t1, o, K) {
+  if (x0 < 1e-5) { K.fill(0, o, o + 6); return 0; }
+  v0 = Math.min(0, v0); if (v0 < 0) t1 = Math.min(t1, -5 * x0 / v0);
+  const t2 = t1 * t1, a0 = Math.max(0, (-8 * v0 * t1 - 20 * x0) / t2);
+  K[o] = -(a0 * t2 + 6 * v0 * t1 + 12 * x0) / (2 * t2 * t2 * t1); K[o + 1] = (3 * a0 * t2 + 16 * v0 * t1 + 30 * x0) / (2 * t2 * t2); K[o + 2] = -(3 * a0 * t2 + 12 * v0 * t1 + 20 * x0) / (2 * t2 * t1); K[o + 3] = a0 / 2; K[o + 4] = v0; K[o + 5] = x0; return t1;
+}
+const stelle = (K, o, t, t1) => t >= t1 ? 0 : ((((K[o] * t + K[o + 1]) * t + K[o + 2]) * t + K[o + 3]) * t + K[o + 4]) * t + K[o + 5];
+
 const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Kopflicht: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
 
 // Arten: 'omen' (26 m), 'schmal' (11 m), 'vier' (9 m, auf allen vieren)
@@ -69,10 +89,10 @@ export class Riese {
     w.traverse(o => {
       if (!o.isMesh) return;
       const g = o.geometry; for (const n of ['ton', 'zone']) if (g.attributes['_' + n]) { g.setAttribute(n, g.attributes['_' + n]); g.deleteAttribute('_' + n); }
-      const n = o.material.name; o.material = n === 'glut' ? glutStoff(this.kraft) : stoffFuer(n); o.frustumCulled = false; o.castShadow = n !== 'glut'; o.receiveShadow = true; this.netze.push(o);
+      const n = o.material.name; o.material = n === 'glut' ? glutStoff(this.kraft) : stoffFuer(n, this.art); o.frustumCulled = false; o.castShadow = n !== 'glut'; o.receiveShadow = true; this.netze.push(o);
     });
     w.scale.setScalar(groesse); this.groesse = groesse; this.gruppe.add(w); this.knoten = {}; w.traverse(o => { if (o.name) this.knoten[o.name] = o; });
-    this.mischer = new T.AnimationMixer(w); this.clips = {}; for (const c of glb.animations) this.clips[c.name] = c;
+    this.#knochenMerken(w); this.mischer = new T.AnimationMixer(w); this.clips = {}; for (const c of glb.animations) this.clips[c.name] = c;
     this.zonen = {}; this.anker = [];
     for (const [n, k] of Object.entries(this.knoten)) {
       if (n.startsWith('Zone_')) this.zonen[n.slice(5)] = this.#zoneBauen(n.slice(5), k);
@@ -86,6 +106,68 @@ export class Riese {
       get a() { return a.setFromMatrixPosition(k.matrixWorld); }, get b() { return b.copy(bis).applyMatrix4(k.matrixWorld); }, get p() { return m.copy(this.a).add(this.b).multiplyScalar(0.5); },   // Kapsel von a nach b, p = Mitte
       setzen(z) { this.zustand = z; if (nr !== undefined) riese.kraft.array[nr] = STAERKE[z] ?? 1; } };
   }
+  #knochenMerken(w) {
+    let L = null; w.traverse(o => { if (o.isSkinnedMesh && !L) L = o.skeleton.bones; }); const n = L.length;
+    this.knochen = L; this.wurzel = this.knoten.Becken; this.nach = L.map(k => nachlauf(k.name));
+    const feld = () => ({ q: new Float32Array(n * 4), p: new Float32Array(3) }); this.soll = feld(); this.jetzt = feld(); this.davor = feld(); this.dtDavor = 1 / 60;
+    this.rest = { t: 0, ende: 0, achse: new Float32Array(n * 3), K: new Float32Array(n * 6), dauer: new Float32Array(n), pr: new Float32Array(3), pk: new Float32Array(6), pd: 0 };
+    this.#lesen(this.soll); this.#lesen(this.jetzt); this.#lesen(this.davor); this.wunsch = 0; this.#behangMerken(L); this.schwung = { gier: null, w: 0, x: 0, v: 0 }; this.gang = { x: 0, z: 0, v: 0, da: false };
+  }
+  // Hängende Wurzeln und Stoffstreifen: jedes Glied hat eine Richtung, die gefedert dem Lot folgt und dem Weg der Wurzel nachhängt
+  #behangMerken(L) {
+    this.behang = L.filter(k => k.userData.pendel).map(k => {
+      const e = k.userData, erst = !k.parent.userData.pendel, b = this.knoten[e.gegen];
+      return { k, l: e.pendel, erst, weg: e.weg ? new T.Vector3(e.weg[0], 0, e.weg[1]) : null, gegen: b ? [b, b.children.find(c => /^Unterschenkel/.test(c.name))] : null, dick: e.dick || 0, d: new T.Vector3(), v: new T.Vector3(), o: new T.Vector3(), q: new T.Quaternion(), neu: true };
+    });
+  }
+  // Richtung r eines Glieds der Länge l ab Wurzel w: nicht in den Rumpf (weg), nicht in den Oberschenkel, nicht in den Boden
+  #ausweichen(b, w, l, r, weg, boden) {
+    if (weg) { const x = r.dot(weg); if (x < 0) r.addScaledVector(weg, -x); }
+    if (b.gegen?.[1]) {
+      v3.setFromMatrixPosition(b.gegen[0].matrixWorld); v4.setFromMatrixPosition(b.gegen[1].matrixWorld).sub(v3); v2.copy(w).addScaledVector(r, l).sub(v3); const t = klemm(v2.dot(v4) / v4.lengthSq(), 0, 1); v2.addScaledVector(v4, -t); const x = v2.length(), R = b.dick * this.groesse;
+      if (x < R) { if (weg && v2.dot(weg) < 0) v2.addScaledVector(weg, -2 * v2.dot(weg)); r.addScaledVector(v2, (R - x) / Math.max(x, 0.01) / l); }
+    }
+    r.normalize(); const tief = (boden - w.y) / l; if (r.y < tief) { const y = klemm(tief, -1, 0.9), f = Math.sqrt(1 - y * y), h = Math.hypot(r.x, r.z); if (h > 1e-3) { r.x *= f / h; r.z *= f / h; } else { r.x = f; r.z = 0; } r.y = y; }
+  }
+  #pendeln(dt) {
+    const m = this.groesse, boden = this.gruppe.position.y + 0.12 * m; dt = Math.min(dt, 1 / 24); let weg = null;
+    for (const b of this.behang) {
+      const k = b.k, l = b.l * m; k.parent.getWorldQuaternion(q2); k.matrixWorld.multiplyMatrices(k.parent.matrixWorld, k.matrix.compose(k.position, q1.identity(), k.scale)); v1.setFromMatrixPosition(k.matrixWorld);
+      if (b.erst) weg = b.weg ? v5.copy(b.weg).applyQuaternion(q2) : null;
+      const ruhe = v4.copy(UNTEN).applyQuaternion(q2), ziel = b.z ||= new T.Vector3(); ziel.set(0, -1, 0).addScaledVector(ruhe, weg ? 0.3 : 0.12);
+      if (b.neu || b.o.distanceToSquared(v1) > 100 * m * m) { this.#ausweichen(b, v1, l, ziel, weg, boden); b.d.copy(ziel); b.v.set(0, 0, 0); b.neu = true; }
+      else if (dt > 0) {
+        v2.copy(b.o).sub(v1).multiplyScalar(0.075 / (dt * m)); if (v2.lengthSq() > 1.7) v2.setLength(1.3); ziel.add(v2); this.#ausweichen(b, v1, l, ziel, weg, boden);
+        const zug = 13 * m / l, zu = ziel.dot(b.d); v2.copy(ziel).addScaledVector(b.d, -zu); if (zu < 0) { if (v2.lengthSq() < 0.01) v2.add(weg || v3.set(b.d.z, 0, -b.d.x)); v2.normalize(); }      // steht es kopf, kippt es auch wirklich um
+        b.v.addScaledVector(v2, zug * dt).multiplyScalar(Math.exp(-dt * 0.62 * Math.sqrt(zug))); if (b.v.lengthSq() > 49) b.v.setLength(7);
+        b.d.addScaledVector(b.v, dt).normalize(); this.#ausweichen(b, v1, l, b.d, weg, boden); b.v.addScaledVector(b.d, -b.v.dot(b.d)); if (weg) { const x = b.v.dot(weg); if (x < 0 && b.d.dot(weg) < 0.02) b.v.addScaledVector(weg, -x); }
+      }
+      b.o.copy(v1);
+      // Drehung dem Glied nachführen (kein Umschlagen, wenn der Arm nach oben zeigt), Verdrehung langsam zurück in die Ruhelage
+      q3.copy(q2).invert(); v4.copy(b.d).applyQuaternion(q3); const nah = klemm(1 - v4.y * 1.4, 0, 1); q3.setFromUnitVectors(UNTEN, v4).premultiply(q2);
+      if (b.neu) { b.q.copy(q3); b.neu = false; } else { v4.copy(UNTEN).applyQuaternion(b.q); b.q.premultiply(q1.setFromUnitVectors(v4, b.d)).slerp(q3, Math.min(1, dt * 3) * nah); }
+      k.quaternion.copy(q2).invert().multiply(b.q); k.updateMatrix(); k.matrixWorld.multiplyMatrices(k.parent.matrixWorld, k.matrix);
+    }
+  }
+  #lesen(h) { const L = this.knochen; for (let i = 0; i < L.length; i++) L[i].quaternion.toArray(h.q, i * 4); this.wurzel.position.toArray(h.p); }
+  #setzen(h) { const L = this.knochen; for (let i = 0; i < L.length; i++) L[i].quaternion.fromArray(h.q, i * 4); this.wurzel.position.fromArray(h.p); }
+  // Unterschied zwischen der gezeigten und der neuen Haltung festhalten, samt Tempo
+  #restStarten(dauer) {
+    const R = this.rest, z = this.soll, j = this.jetzt, d = this.davor, dt = this.dtDavor; R.t = 0; R.ende = 0;
+    for (let i = 0; i < this.knochen.length; i++) {
+      const o = i * 4; q3.fromArray(z.q, o).conjugate(); q1.fromArray(j.q, o).multiply(q3); if (q1.w < 0) q1.set(-q1.x, -q1.y, -q1.z, -q1.w);
+      const s = Math.hypot(q1.x, q1.y, q1.z), x0 = 2 * Math.atan2(s, q1.w), ax = s > 1e-6 ? q1.x / s : 1, ay = s > 1e-6 ? q1.y / s : 0, az = s > 1e-6 ? q1.z / s : 0;
+      q2.fromArray(d.q, o).multiply(q3); const xm = wendung(2 * Math.atan2(q2.x * ax + q2.y * ay + q2.z * az, q2.w));
+      R.achse[i * 3] = ax; R.achse[i * 3 + 1] = ay; R.achse[i * 3 + 2] = az; R.dauer[i] = auslauf(x0, klemm((x0 - xm) / dt, -20, 0), Math.max(dauer * this.nach[i], x0 * 1.9 / SCHNELL), i * 6, R.K); R.ende = Math.max(R.ende, R.dauer[i]);
+    }
+    const x = j.p[0] - z.p[0], y = j.p[1] - z.p[1], w = j.p[2] - z.p[2], l = Math.hypot(x, y, w); R.pr[0] = l ? x / l : 0; R.pr[1] = l ? y / l : 0; R.pr[2] = l ? w / l : 0;
+    const v = ((j.p[0] - d.p[0]) * R.pr[0] + (j.p[1] - d.p[1]) * R.pr[1] + (j.p[2] - d.p[2]) * R.pr[2]) / dt; R.pd = auslauf(l, klemm(v, -40, 0), dauer, 0, R.pk); R.ende = Math.max(R.ende, R.pd);
+  }
+  #restAnwenden(dt) {
+    const R = this.rest, L = this.knochen; if (R.t >= R.ende) return; R.t += dt;
+    for (let i = 0; i < L.length; i++) { const x = stelle(R.K, i * 6, R.t, R.dauer[i]); if (Math.abs(x) < 1e-5) continue; const s = Math.sin(x / 2); L[i].quaternion.premultiply(q1.set(R.achse[i * 3] * s, R.achse[i * 3 + 1] * s, R.achse[i * 3 + 2] * s, Math.cos(x / 2))); }
+    const p = stelle(R.pk, 0, R.t, R.pd); this.wurzel.position.x += R.pr[0] * p; this.wurzel.position.y += R.pr[1] * p; this.wurzel.position.z += R.pr[2] * p;
+  }
   zone(n) { return this.zonen[n] || null; }
   k(n) { return this.knoten[n] || null; }
   punkt(n, ziel = new T.Vector3()) { const k = this.knoten[n]; return k ? ziel.setFromMatrixPosition(k.matrixWorld) : null; }
@@ -94,13 +176,14 @@ export class Riese {
   // Licht im leeren Kopf, 0 … 2
   kopflicht(k) { this.kraft.array[3] = k; }
 
+  // blende: Härte des Wechsels in s, 0 = sofort. Gerechnet wird mit der doppelten Zeit, am Rumpf endet er damit etwa zur Hälfte
   spiele(name, { tempo = 1, blende = 0.35, beiEnde = null, neu = false } = {}) {
     const c = this.clips[name]; if (!c) return null;
     const a = this.mischer.clipAction(c), alt = this.aktion, d = c.userData;
-    if (alt === a && d.schleife && !neu) { a.timeScale = tempo; return a; }
-    a.reset(); a.setLoop(d.schleife ? T.LoopRepeat : T.LoopOnce, Infinity); a.clampWhenFinished = true; a.timeScale = tempo; a.enabled = true;
-    if (alt && alt !== a && blende > 0) { a.play(); alt.crossFadeTo(a, blende, false); } else { if (alt && alt !== a) alt.stop(); a.setEffectiveWeight(1).play(); }
-    this.aktion = a; this.name = name; this.ende = d.schleife ? null : beiEnde; this.vorher = 0; this.dreh = 0; return a;
+    if (alt === a && d.schleife && !neu) { a.timeScale = tempo; this.tempo = tempo; return a; }
+    a.reset(); a.setLoop(d.schleife ? T.LoopRepeat : T.LoopOnce, Infinity); a.clampWhenFinished = true; a.timeScale = tempo; a.enabled = true; a.setEffectiveWeight(1).play(); if (alt && alt !== a) alt.stop();
+    this.wunsch = alt && blende > 0 ? Math.max(0.28, blende * 2) : 0; if (!this.wunsch) { this.rest.t = this.rest.ende; for (const b of this.behang) b.neu = true; }
+    this.aktion = a; this.tempo = tempo; this.name = name; this.ende = d.schleife ? null : beiEnde; this.vorher = 0; this.dreh = 0; return a;
   }
   // Handfläche der Seite zu einem Weltpunkt ziehen, gewicht 0 … 1 (0 lässt los). Wird weich nachgeführt
   zielArm(seite, p, gewicht = 1) { const a = this.arme[seite]; if (p) a.ziel.copy(p); a.soll = p ? gewicht : 0; }
@@ -108,7 +191,13 @@ export class Riese {
 
   bild(dt) {
     const a = this.aktion, d = a ? a.getClip().userData : null; this.drehDelta = 0;
-    this.mischer.update(dt); this.gruppe.updateMatrixWorld(true);
+    // Gehen folgt dem Weg, den das Spiel den Riesen schiebt: die Füße rutschen auch beim Anlaufen und Anhalten nicht
+    const g = this.gang, o = this.gruppe.position; if (dt > 0) { const v = Math.hypot(o.x - g.x, o.z - g.z) / dt; g.v = g.da && v < 60 ? g.v + (v - g.v) * Math.min(1, dt * 12) : 0; g.x = o.x; g.z = o.z; g.da = true; }
+    if (a && d.tempo && dt > 0) a.timeScale = g.v > 0.02 ? klemm(g.v / (d.tempo * this.groesse), 0.3, 2.4) : this.tempo;
+    this.#setzen(this.soll); this.mischer.update(dt); this.#lesen(this.soll);      // der Mischer schreibt nur, was sich ändert; darum steht vorher wieder seine letzte Haltung
+    if (this.wunsch) { this.#restStarten(this.wunsch); this.wunsch = 0; }
+    this.#restAnwenden(dt); if (dt > 0) { const h = this.davor; this.davor = this.jetzt; this.jetzt = h; this.#lesen(h); this.dtDavor = dt; } else { this.#lesen(this.jetzt); this.#lesen(this.davor); }
+    this.#schwingen(dt); this.gruppe.updateMatrixWorld(true);
     if (a) {
       const t = a.time; this.zeit = t;
       const traf = m => this.vorher <= t ? m > this.vorher && m <= t : m > this.vorher || m <= t;
@@ -119,6 +208,14 @@ export class Riese {
       if (!d.schleife && t >= d.dauer - 0.001 && this.ende) { const f = this.ende; this.ende = null; f(); }
     }
     this.#blicken(dt); for (const s of ['L', 'R']) this.#greifen(s, dt);
+    this.#pendeln(dt);
+  }
+  // Dreht das Spiel den Riesen, kommt der Oberkörper hinterher und schwingt einmal nach
+  #schwingen(dt) {
+    const s = this.schwung, y = this.gruppe.rotation.y; if (s.gier === null || dt <= 0) { s.gier = y; return; }
+    const w = klemm(wendung(y - s.gier) / dt, -1.2, 1.2); s.gier = y; if (this.aktion?.getClip().userData.drehkurve) s.w *= Math.exp(-dt * 4); else s.w += (w - s.w) * Math.min(1, dt * 5);
+    const zug = -s.w * 0.42; s.v += ((zug - s.x) * 14 - s.v * 4.2) * dt; s.x += s.v * dt; if (Math.abs(s.x) < 1e-3) return;
+    for (const [n, f] of [['Bauch', 0.35], ['Brust', 0.45], ['Hals', -0.35]]) { const k = this.knoten[n]; if (k) k.quaternion.premultiply(q1.setFromAxisAngle(v4.set(0, 1, 0), s.x * f)); }
   }
   // Knochen k so drehen, dass die Welt-Drehung q davor kommt
   #weltDrehen(k, q) { k.parent.getWorldQuaternion(q2); q3.copy(q2).invert().multiply(q).multiply(q2); k.quaternion.premultiply(q3); k.updateMatrixWorld(true); }

@@ -20,6 +20,7 @@ import { ruetteln } from './pad.js?v=r0.2';
 import { art, SICHT } from './geraet.js?v=r0.2';
 import { toon } from './stoffe.js?v=r0.2';
 import { Klingen } from './klingen.js?v=r0.2';
+import { auftritt } from './auftritt.js?v=r0.2';
 
 const RAND = 238, DECKE = 64, HERZEN = 4, SCHON = 1.6;   // m um die Mitte, m Höhe, Herzen, s unverwundbar nach einem Treffer
 const HIEB = ['Hieb', 'KeyE', 'KeyF'], farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
@@ -239,22 +240,14 @@ export class Kampf {
       bild: t => this.anzeige.untertitel(t > 0.5 ? SAETZE.weg.ausblick : ''),
       ende: () => { this.anzeige.untertitel(''); this.phase = 'weg'; this.weiter(); this.kam.gier = Math.atan2(-(G.ort.x - S.x), -(G.ort.z - S.z)); this.kam.nick = -0.12; this.anzeige.sagen(NAMEN.alte, SAETZE.schmal.beginn, 0.6); } });
   }
-  auftritt() {
-    const G = this.G, art = G.name; this.gesehen ||= {}; const an = () => { this.phase = 'kampf'; this.uhr = 0; G.wach(); const S = this.S; this.schonT = 1.2; this.kam.gier = Math.atan2(-(G.p.x - S.fuss.x), -(G.p.z - S.fuss.z)); this.kam.nick = klemm(Math.atan2(13 * G.mass - S.fuss.y, Math.hypot(G.p.x - S.fuss.x, G.p.z - S.fuss.z)), -0.5, 0.4); this.anzeige.kampf(true); };
-    if (this.gesehen[art]) { G.neu(true); this.anzeige.still(); an(); this.anzeige.name(NAMEN[art]); return; }        // beim nächsten Versuch ohne Szene
-    this.phase = 'auftritt'; this.gesehen[art] = true; this.anzeige.still(); let laut = false, da = false; const titel = () => { laut = true; this.anzeige.titel(NAMEN[art], NAMEN[art + 'Unter']); };
-    const c = G.M.daten('Auftritt'), tp = art === 'omen' ? 1.25 : 1.35; G.aufwachen(null, tp); this.ton.knarren(1.8, 0.6 / Math.sqrt(G.mass));
-    const d = (c.stoss?.[0] ?? c.dauer * 0.7) / tp - 0.35, br = d + 0.35, ende = c.dauer / tp - 0.15;
-    this.szeneAn([[0, [9, 1.5, 21], [0, 3.5, 0], 42], [d * 0.4, [2, 1.3, 22], [0, 8, 0], 48], [d * 0.8, [1, 1.6, 23], [0, 17, 0], 60], [d, [1.5, 15, 17], [0, 21.5, 0], 52], [br + 0.5, [0.4, 20, 11.5], [0, 22.3, 0], 46], [ende, [-5, 12, 27], [0, 16, 0], 64]].map(([t, a, z, f]) => [t, [a[0], Math.max(a[1], 1.2 / G.mass), a[2]], art === 'vier' ? [z[0], z[1] * (t >= d ? 0.92 : 0.55), z[2]] : z, f]).map(([t, a, z, f]) => art === 'vier' ? [t, [a[0] * 1.7 + 6, a[1] * 0.9 + 3, a[2] * 1.75], z, f] : [t, a, z, f]), { dauer: ende, m: G.mass,
-      bild: t => { if (!laut && t > br) titel(); if (!da && t > d * 0.25) { da = true; this.ton.knarren(d * 0.5, 0.55 / Math.sqrt(G.mass)); } },
-      ende: () => { if (!laut) titel(); an(); } });
-  }
+  auftritt() { auftritt(this); }          // Aufwachen mit Kamerafahrt: auftritt.js
   // Der letzte Schnitt: Bild steht, die Kamera zieht um den Nacken, dann von unten, wie er fällt
   tod(p) {
-    const G = this.G, zeit = this.uhr; this.phase = 'tod'; this.anzeige.still(); this.zeitlupe = { t: 0, halt: 0.16, f: 0.07, dauer: 1.35 }; this.anzeige.kampf(false); this.ton.droehnen(1); const m1 = Math.max(0.5, G.mass), klein = G.name !== 'omen', h = G.zone('Nacken').p.clone().sub(new T.Vector3(G.p.x, 0, G.p.z)).divideScalar(m1).add(new T.Vector3(G.p.x, 0, G.p.z)), y = h.y, c = Math.cos(-G.gier), s = Math.sin(-G.gier), rx = h.x - G.p.x, rz = h.z - G.p.z, x = rx * c + rz * s, z = -rx * s + rz * c, m = G.kniet || y < 17; let gefallen = false, wumm = false, licht = 0;
-    this.szeneAn([[0, [x + 5, y + 1.5, z - 7], [x, y, z], 40], [1.5, [x - 5.5, y + 3, z - 6], [x, y - 0.4, z], 34], [1.52, [15, 1.7, 24], [0, m ? 9 : 14, 2], 56], [4.2, [12, 2.2, 21], [0, 4, 7], 52], [klein ? 5.4 : 8.4, [17, 11, 27], [0, 4, 5], 50]], { dauer: klein ? 5.4 : 8.4, skipAb: klein ? 1.3 : 2.4, still: false, m: m1,
-      bild: (t, dt) => { if (!gefallen && t > 1.45) { gefallen = true; G.fallen(); this.zeitlupe = null; this.ton.knarren(1.6, 0.5); } if (!wumm && t > (klein ? 3.4 : 5)) { wumm = true; this.ton.erloest(); this.geschafft(zeit); }
-        if (t > (klein ? 3.2 : 4.4) && (licht -= dt) <= 0) { licht = 0.05; const q = G.kapseln[Math.floor(Math.random() * G.kapseln.length)], r = q.a.clone().lerp(q.b, Math.random()); this.fx.keil(r.x + zuf(-2, 2), r.y + zuf(0, 2), r.z + zuf(-2, 2), zuf(-0.5, 0.5), zuf(3, 7), zuf(-0.5, 0.5), 0.07, 0.5, zuf(1.4, 2.4), { f: F.schwach, glut: 1, g: -1, zieh: 0.4 }); } },
+    const G = this.G, zeit = this.uhr; this.phase = 'tod'; this.anzeige.still(); this.zeitlupe = { t: 0, halt: 0.16, f: 0.07, dauer: 1.35 }; this.anzeige.kampf(false); this.ton.droehnen(1); const m1 = Math.max(0.5, G.mass), klein = G.name !== 'omen', h = G.zone('Nacken').p.clone().sub(new T.Vector3(G.p.x, 0, G.p.z)).divideScalar(m1).add(new T.Vector3(G.p.x, 0, G.p.z)), y = h.y, c = Math.cos(-G.gier), s = Math.sin(-G.gier), rx = h.x - G.p.x, rz = h.z - G.p.z, x = rx * c + rz * s, z = -rx * s + rz * c, m = G.kniet || y < 17, auf = 1.45 + (G.M.daten('Tod').tritte?.[0] ?? 2), lang = auf + (klein ? 2.1 : 3.2);   // auf = er schlägt auf
+    let gefallen = false, wumm = false, licht = 0;
+    this.szeneAn([[0, [x + 5, y + 1.5, z - 7], [x, y, z], 40], [1.5, [x - 5.5, y + 3, z - 6], [x, y - 0.4, z], 34], [1.52, [15, 1.7, 24], [0, m ? 9 : 14, 2], 56], [4.2, [12, 2.2, 21], [0, 4, 7], 52], [lang, [17, 11, 27], [0, 4, 5], 50]], { dauer: lang, skipAb: klein ? 1.3 : 2.4, still: false, m: m1,
+      bild: (t, dt) => { if (!gefallen && t > 1.45) { gefallen = true; G.fallen(); this.zeitlupe = null; this.ton.knarren(1.6, 0.5); } if (!wumm && t > auf + 0.1) { wumm = true; this.ton.erloest(); this.geschafft(zeit); }
+        if (t > auf - 0.4 && (licht -= dt) <= 0) { licht = 0.05; const q = G.kapseln[Math.floor(Math.random() * G.kapseln.length)], r = q.a.clone().lerp(q.b, Math.random()); this.fx.keil(r.x + zuf(-2, 2), r.y + zuf(0, 2), r.z + zuf(-2, 2), zuf(-0.5, 0.5), zuf(3, 7), zuf(-0.5, 0.5), 0.07, 0.5, zuf(1.4, 2.4), { f: F.schwach, glut: 1, g: -1, zieh: 0.4 }); } },
       ende: () => { if (!gefallen) G.fallen(); if (!wumm) this.geschafft(zeit); if (klein) { this.phase = 'frei'; this.freiT = 5.5; } else { this.phase = 'ende'; const f = this.S.fuss; this.kam.gier = Math.atan2(-(G.p.x - f.x), -(G.p.z - f.z)); this.kam.nick = -0.12; } this.sinkt = klein ? { g: G, t: 0 } : null; } });
   }
   geschafft(zeit) { const n = this.G.name; standMerken(this.etappe + 1); if (n === 'omen') this.anzeige.sieg(zeit, SAETZE.omen.sieg[0]); else { this.anzeige.zeile('Erlöst', NAMEN[n]); this.anzeige.sagen(NAMEN.alte, SAETZE[n].sieg, 2.6); } }
