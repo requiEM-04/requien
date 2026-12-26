@@ -4,6 +4,8 @@
 // und macht zwischen zwei Drehungen Pause. Im Rücken greift er nicht an. Wer um ihn herumfliegt, kommt also an den Nacken; das muss
 // ein Mensch mit zwei Daumen schaffen, nicht nur ein Bot.
 // Fallen beide Knie, kniet er und der Nacken liegt offen. Je mehr Kerben im Nacken, desto wütender wird er.
+// Der Prior hat statt der Knie zwei Masken am Hinterkopf (masken): er sieht damit nach hinten und schlägt auch dorthin. Bricht eine, nimmt er
+// die Hände vom Nacken vors Gesicht; sind beide weg, ist er hinten blind und deckt den Nacken nur noch nach einem Schnitt.
 import * as T from 'drei';
 
 const winkel = a => Math.atan2(Math.sin(a), Math.cos(a)), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -11,10 +13,11 @@ const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _d = new
 
 export class Gegner {
   // k: Kampf (Figur, Töne, Effekte), o: { mass, wut, kerben, ort, blick }
-  constructor(k, modell, { mass = 1, groesse = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, dreh = 26, pause = [1, 1.8], raum = 54, angriffe = null, knie = false, vonOben = false, leicht = false, name = '', id = name } = {}) {
+  constructor(k, modell, { mass = 1, groesse = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, dreh = 26, pause = [1, 1.8], raum = 54, angriffe = null, knie = false, masken = false, vonOben = false, leicht = false, name = '', id = name } = {}) {
     Object.assign(this, { k, M: modell, mass, groesse, kerbenVoll: kerben, ort: ort.clone(), blick0: blick, tempo0: tempo, drehGrad: dreh, pause, raum, angriffe, vonOben, leicht, name, id, seh: new T.Vector3() });   // mass = Höhe / 26 m, groesse = Maßstab des Modells
     if (!knie) for (const n of ['Knie_L', 'Knie_R']) { const z = modell.zone(n); if (z) z.schwach = false; }   // nur wer Knie hat, die brechen (Omen), zeigt sie als Ziel
-    this.schwachstellen = ['Nacken', 'Knie_L', 'Knie_R'].filter(n => modell.zone(n)?.schwach);
+    this.masken = masken; this.paar = masken ? ['Maske_L', 'Maske_R'] : ['Knie_L', 'Knie_R'];   // was man brechen kann, damit der Nacken frei wird
+    this.schwachstellen = ['Nacken', ...this.paar].filter(n => modell.zone(n)?.schwach);
     // Körper als Kapseln aus den Zonen des Modells (Kopf, Brust, Arme, Beine …), ohne die Schwachstellen
     this.kapseln = Object.values(modell.zonen).filter(z => !z.schwach).map(z => ({ n: z.name, z, k: z.knoten, a: new T.Vector3(), b: new T.Vector3(), r: z.r }));
     modell.beiTritt = (t, clip) => { const c = modell.daten(clip), i = c.tritte.indexOf(t), geht = clip === 'Gehen' || clip.startsWith('Drehen'); this.k.beben(this.fuss(c.fuss?.[i] || (i % 2 ? 'L' : 'R'), _d), (geht ? 0.5 : 1) * this.mass); };
@@ -24,16 +27,18 @@ export class Gegner {
   neu(wach) {
     this.kerben = 0; this.lebt = true; this.zustand = wach ? 'ruhe' : 'schlaf'; this.p.copy(this.ort); this.kniT = 0; this.M.gruppe.visible = true; this.gier = this.blick0; this.kalt = 1.6; this.angriff = null; this.gegriffen = false; this.t = 0; this.v = 0; this.zuletzt = ''; this.wachT = 0; this.knieT = 0; this.nackenZu = 0; this.drehPause = 1; this.sehT = 0; this.drehF = 0; this.trauer = 0; this.M.kopflicht(wach ? 1 : 0);
     this.M.gruppe.rotation.y = this.gier; this.M.zielArm('L', this.p, 0); this.M.zielArm('R', this.p, 0); this.armW = 0;
-    for (const n of ['Nacken', 'Knie_L', 'Knie_R']) this.zone(n).setzen(wach ? 'an' : 'aus'); this.M.spiele(wach ? 'Stehen' : 'Schlafen', { blende: 0 }); this.clip = wach ? 'Stehen' : 'Schlafen'; this.schritt(0);
+    for (const n of ['Nacken', ...this.paar]) this.zone(n).setzen(wach ? 'an' : 'aus'); if (wach) this.decken(); this.M.spiele(wach ? 'Stehen' : 'Schlafen', { blende: 0 }); this.clip = wach ? 'Stehen' : 'Schlafen'; this.schritt(0);
   }
   get schwelle() { return this.kniet || this.leicht ? 0 : this.k.haken.hilfe ? 13 : 17; }   // so schnell muss der Schnitt in den Nacken sein (m/s); Daumen bekommen etwas nach, der Erste verzeiht alles
   get wut() { return Math.min(1, this.kerben / this.kerbenVoll + this.trauer * 0.5); }   // trauer: der Zwilling ist gefallen
   get kniet() { return this.zustand === 'taumel'; }
   zeige(name, o = {}) { if (this.clip === name && !o.neu) return; if (!this.M.hat(name)) { o.beiEnde?.(); return; } this.clip = name; this.clipT = 0; this.clipTempo = o.tempo || 1; this.M.spiele(name, { blende: 0.25, ...o }); }
   zone(n) { const z = this.M.zone(n); return z && (z.schwach || !/Nacken|Knie/.test(n)) ? z : (this.keine ||= { name: '', p: new T.Vector3(0, -999, 0), r: 0, zustand: 'aus', setzen() {} }); }
+  get blind() { return this.paar.every(n => this.zone(n).zustand === 'zerschlagen'); }   // nur Prior: beide hinteren Gesichter sind weg
+  decken() { if (this.masken) { this.nackenZu = 1e9; this.zone('Nacken').setzen('aus'); } }
   get knie() { return !!this.M.zone('Knie_L')?.schwach; }
   // Nacken: nach jedem Schnitt schützt er ihn, bis ein Knie bricht (oder nach langer Zeit von selbst)
-  nacken(auf) { if (!this.lebt) return; this.nackenZu = auf ? 0 : this.knie ? 13 : 4; this.zone('Nacken').setzen(auf ? 'an' : 'aus'); }
+  nacken(auf) { if (!this.lebt) return; this.nackenZu = auf ? 0 : this.masken && !this.blind ? 1e9 : this.knie ? 13 : 4; this.zone('Nacken').setzen(auf ? 'an' : 'aus'); }
 
   // ---------- Körper ----------
   lage() { for (const c of this.kapseln) { c.a.copy(c.z.a); c.b.copy(c.z.b); } }
@@ -62,15 +67,15 @@ export class Gegner {
   fuss(s, z) { this.M.punkt('Ballen_' + s, z); z.y = 0; return z; }
 
   denken(dt) {
-    const f = this.k.brust, wahr = winkel(Math.atan2(f.x - this.p.x, f.z - this.p.z) - this.gier);
+    const f = this.k.brust, wahr = winkel(Math.atan2(f.x - this.p.x, f.z - this.p.z) - this.gier), auge = this.masken && this.zone(wahr > 0 ? 'Maske_L' : 'Maske_R').zustand !== 'zerschlagen';
     // Was er sieht, hinkt hinterher: vorn wenig, im Rücken lange
-    this.seh.lerp(f, 1 - Math.exp(-dt * (Math.abs(wahr) > 1.8 ? 0.55 : 1.9)));
+    this.seh.lerp(f, 1 - Math.exp(-dt * (Math.abs(wahr) > 1.8 && !auge ? 0.55 : 1.9)));
     const dx = this.seh.x - this.p.x, dz = this.seh.z - this.p.z, d = Math.hypot(dx, dz) / this.mass, w = winkel(Math.atan2(dx, dz) - this.gier), h = f.y / this.mass, wild = 1 + 0.28 * this.wut;
     if (this.zustand !== 'taumel') this.M.zielBlick(this.seh); else this.M.zielBlick(null);
     this.M.arbeitet = !!this.angriff;
     if (this.nackenZu > 0 && !this.kniet && (this.nackenZu -= dt) <= 0) { this.nacken(true); }
-    if (this.knieT > 0 && (this.knieT -= dt) <= 0) for (const n of ['Knie_L', 'Knie_R']) if (this.zone(n).zustand === 'aus') this.zone(n).setzen('an');
-    if (this.zustand === 'fest') { this.arm(dt, 0); return; }                 // Szene oder einzelner Clip führt
+    if (this.knieT > 0 && (this.knieT -= dt) <= 0) for (const n of this.paar) if (this.zone(n).zustand === 'aus') this.zone(n).setzen('an');
+    if (this.zustand === 'fest') { this.arm(dt, 0); if (this.offen) this.zone('Nacken').setzen(this.clipT >= this.offen[0] && this.clipT <= this.offen[1] ? 'an' : 'aus'); return; }                 // Szene oder einzelner Clip führt
     if (this.zustand === 'taumel') { this.arm(dt, 0); this.taumelT -= dt; if (this.taumelT <= 0) this.aufstehen(); return; }
     if (this.angriff) { this.angreifen(dt, f, w); return; }
     this.drehPause -= dt;
@@ -99,6 +104,8 @@ export class Gegner {
     if (h > 5 && h < 32 && d > 4 && d < 25 && a < 1) dazu('Greifen_R', 2.6, { art: 'griff', s: 'R' });
     if (h > 13 && d < 15 && a > 1.9 && this.zone('Nacken').zustand === 'an') dazu('Nacken_Schutz', 2.2 + this.kerben, { art: 'schutz' });
     if (d > 9 && d < 62 && a < 0.6 && this.M.hat('Sprung')) dazu('Sprung', 5, { art: 'sprung' });
+    // Der Prior schlägt mit den Rückenarmen nach hinten, solange das Gesicht auf der Seite sieht. Blind schlägt er auf gut Glück zu
+    if (this.masken && h > 4 && h < 34 && d < 27 && a > 1.5) { const t = this.blind && Math.random() < 0.5 ? (s === 'L' ? 'R' : 'L') : s; dazu('Hinten_' + t, this.zone('Maske_' + t).zustand === 'zerschlagen' && !this.blind ? 0.8 : 3, { art: 'hand', s: t, hinten: true }); }
     // Das Klagelied der Kantorin: überall in ihrer Nähe, vor allem wenn man hinter ihr ist. Dabei hebt sich der Schleier
     if (this.name === 'weide' && d < 46) dazu('Droehnen', a > 1.3 ? 4 : 2.2, { art: 'lied' });
     if (!L.length) { this.kalt = 0.15; return; }
@@ -147,13 +154,19 @@ export class Gegner {
   treffer(zone, wucht) {
     if (zone.name === 'Nacken') {
       if (wucht < this.schwelle) return 'abprall';
-      this.kerben++;                                                  // jeder Schnitt genau eine Kerbe: drei Anläufe, dann fällt er
+      this.offen = null; this.kerben++;                                                  // jeder Schnitt genau eine Kerbe: drei Anläufe, dann fällt er
       if (this.kerben >= this.kerbenVoll) { this.sterben(); return 'tod'; }
       if (!this.kniet) { this.angriff = null; this.arm(1, 0); this.zustand = 'fest'; this.nacken(false); this.zeige('Treffer', { neu: true, blende: 0.08, beiEnde: () => { if (this.zustand === 'fest' && this.lebt) { this.zustand = 'ruhe'; if (this.M.hat('Nacken_Schutz')) this.beginnen('Nacken_Schutz', { art: 'schutz' }); else this.ende(0.6); } } }); }   // danach hält er die Hand davor
       else { this.nacken(false); this.taumelT = 0.7; }          // er bäumt sich auf und schüttelt einen ab
       return 'kerbe';
     }
-    zone.setzen('zerschlagen'); const o = this.zone(zone.name === 'Knie_L' ? 'Knie_R' : 'Knie_L');
+    zone.setzen('zerschlagen');
+    if (this.masken) {
+      // Er schlägt die Hände vors zerbrochene Gesicht und lässt den Nacken so lange frei, wie es der Clip sagt
+      const n = 'Gesicht_' + zone.name.slice(-1); this.angriff = null; this.arm(1, 0); this.zustand = 'fest'; this.nackenZu = 1e9; this.offen = this.M.daten(n).offen;
+      this.zeige(n, { neu: true, blende: 0.1, beiEnde: () => { if (this.zustand !== 'fest' || !this.lebt) return; this.offen = null; this.nacken(this.blind); this.zustand = 'ruhe'; this.ende(0.4); } }); return this.blind ? 'blind' : 'maske';
+    }
+    const o = this.zone(zone.name === 'Knie_L' ? 'Knie_R' : 'Knie_L');
     if (o.zustand !== 'zerschlagen') {
       // Er zieht das andere Bein weg und schlägt zurück: zwei Knie in einem Zug gibt es nicht
       o.setzen('aus'); this.nacken(true); this.knieT = 3.2 / this.tempo0; this.angriff = null; this.arm(1, 0); this.zustand = 'fest';
@@ -162,11 +175,11 @@ export class Gegner {
     this.taumeln(); return 'kniefall';
   }
   taumeln(dauer = 8.5) { this.p.y = 0; this.arm(1, 0); this.angriff = null; this.knieT = 0; this.zustand = 'taumel'; this.taumelT = dauer; this.v = 0; this.nacken(true); this.zeige('Taumeln_Start', { neu: true, blende: 0.15, beiEnde: () => { if (this.zustand === 'taumel') this.zeige('Taumeln', { blende: 0.15 }); } }); }
-  aufstehen() { this.zustand = 'fest'; this.zeige('Taumeln_Ende', { neu: true, blende: 0.2, beiEnde: () => { if (!this.lebt) return; for (const n of ['Knie_L', 'Knie_R']) this.zone(n).setzen('an'); if (this.name !== 'vier') this.k.schockwelle(this.p.clone().setY(0), 20 * this.mass); this.zeige('Droehnen', { neu: true, beiEnde: () => { if (this.lebt) { this.zustand = 'ruhe'; this.ende(0.4); } } }); } }); }
-  sterben() { this.lebt = false; this.angriff = null; this.p.y = 0; this.zustand = 'tot'; this.arm(1, 0); this.M.zielBlick(null); for (const n of ['Knie_L', 'Knie_R', 'Nacken']) this.zone(n).setzen(n === 'Nacken' ? 'zerschlagen' : 'aus'); }
+  aufstehen() { this.zustand = 'fest'; this.zeige('Taumeln_Ende', { neu: true, blende: 0.2, beiEnde: () => { if (!this.lebt) return; if (!this.masken) for (const n of this.paar) this.zone(n).setzen('an'); if (this.name !== 'vier') this.k.schockwelle(this.p.clone().setY(0), 20 * this.mass); this.zeige('Droehnen', { neu: true, beiEnde: () => { if (this.lebt) { this.zustand = 'ruhe'; this.ende(0.4); } } }); } }); }
+  sterben() { this.lebt = false; this.angriff = null; this.p.y = 0; this.zustand = 'tot'; this.arm(1, 0); this.M.zielBlick(null); for (const n of [...this.paar, 'Nacken']) if (n === 'Nacken' || this.zone(n).zustand !== 'zerschlagen') this.zone(n).setzen(n === 'Nacken' ? 'zerschlagen' : 'aus'); }
   fallen(beiEnde) { this.M.kopflicht(0); this.zeige('Tod', { neu: true, blende: 0.5, beiEnde }); }
   // Figur hat sich aus der Faust geschnitten oder wurde zerdrückt
   oeffnen(frei) { this.gegriffen = false; this.zeige(frei ? 'Loslassen_R' : 'Zerdruecken_R', { neu: true, blende: 0.1, beiEnde: () => { if (this.lebt) { this.zustand = 'ruhe'; this.ende(frei ? 1.3 : 1.8); } } }); }
   aufwachen(beiEnde, tempo = 1.25) { this.zustand = 'fest'; this.zeige('Auftritt', { neu: true, blende: 0, tempo, beiEnde: () => { if (this.zustand === 'fest') { this.zustand = 'ruhe'; this.ende(0.8); } beiEnde?.(); } }); }
-  wach() { for (const n of ['Nacken', 'Knie_L', 'Knie_R']) this.zone(n).setzen('an'); this.seh.copy(this.k.brust); this.zustand = 'ruhe'; this.ende(1.6); }
+  wach() { for (const n of ['Nacken', ...this.paar]) this.zone(n).setzen('an'); this.decken(); this.seh.copy(this.k.brust); this.zustand = 'ruhe'; this.ende(1.6); }
 }
