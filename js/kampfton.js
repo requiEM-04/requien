@@ -26,6 +26,9 @@ export class Kampfton {
   zischen() { this.los((a, t) => stoss(a, t, { q: 0.6, f0: zuf(2600, 3400), f1: 2200, att: 0.03, rel: 0.1, gain: 0.045 })); }
   bereit() { this.los((a, t) => ton(a, t, { f0: 988, att: 0.004, rel: 0.16, gain: 0.035, teile: [[1, 1, 1], [2, 0.4, 0.5]] })); }
   herz() { this.los((a, t) => { for (const d of [0, 0.2]) ton(a, t + d, { f0: 66, f1: 40, zug: 0.08, att: 0.006, rel: 0.16, gain: d ? 0.2 : 0.3 }); }); }
+  // Faust von innen gegen Holz, und wer wieder Luft bekommt
+  klopfen(n = 1) { this.los((a, t) => { ton(a, t, { f0: 176, f1: 92, zug: 0.05, att: 0.001, rel: 0.13, gain: 0.34 * n }); stoss(a, t, { q: 2.2, f0: 620, f1: 260, att: 0.001, rel: 0.06, gain: 0.2 * n }); }); }
+  atem(st = 1) { this.los((a, t) => { stoss(a, t, { q: 1.1, f0: 900, f1: 2600, att: 0.42, rel: 0.2, gain: 0.16 * st }); stoss(a, t + 0.85, { q: 0.9, f0: 1500, f1: 620, att: 0.08, rel: 0.6, gain: 0.09 * st }); stoss(a, t + 1.7, { q: 1.1, f0: 800, f1: 2000, att: 0.3, rel: 0.2, gain: 0.09 * st }); }); }
   // Der Baum gibt frei, was in ihm lag: offener Klang, der steigt
   erloest() { this.los((a, t) => { [50, 57, 62, 69, 74, 77, 81].forEach((m, i) => ton(a, t + i * 0.16, { f0: 440 * 2 ** ((m - 69) / 12), att: 0.5, rel: 3.6, gain: 0.06, teile: [[1, 1, 1], [2, 0.25, 0.7]], pan: (i % 3 - 1) * 0.5 })); }); }
   verloren() { this.los((a, t) => { [50, 49, 45].forEach((m, i) => ton(a, t + i * 0.32, { f0: 440 * 2 ** ((m - 69) / 12), att: 0.05, rel: 1.6, gain: 0.12, art: 'triangle' })); }); }

@@ -11,9 +11,10 @@ const _a = new T.Vector3(), _b = new T.Vector3(), _c = new T.Vector3(), _d = new
 
 export class Gegner {
   // k: Kampf (Figur, Töne, Effekte), o: { mass, wut, kerben, ort, blick }
-  constructor(k, modell, { mass = 1, groesse = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, dreh = 26, pause = [1, 1.8], raum = 54, angriffe = null, knie = false, vonOben = false, name = '' } = {}) {
-    Object.assign(this, { k, M: modell, mass, groesse, kerbenVoll: kerben, ort: ort.clone(), blick0: blick, tempo0: tempo, drehGrad: dreh, pause, raum, angriffe, vonOben, name, seh: new T.Vector3() });   // mass = Höhe / 26 m, groesse = Maßstab des Modells
+  constructor(k, modell, { mass = 1, groesse = 1, kerben = 3, ort = new T.Vector3(), blick = 0, tempo = 1, dreh = 26, pause = [1, 1.8], raum = 54, angriffe = null, knie = false, vonOben = false, leicht = false, name = '', id = name } = {}) {
+    Object.assign(this, { k, M: modell, mass, groesse, kerbenVoll: kerben, ort: ort.clone(), blick0: blick, tempo0: tempo, drehGrad: dreh, pause, raum, angriffe, vonOben, leicht, name, id, seh: new T.Vector3() });   // mass = Höhe / 26 m, groesse = Maßstab des Modells
     if (!knie) for (const n of ['Knie_L', 'Knie_R']) { const z = modell.zone(n); if (z) z.schwach = false; }   // nur wer Knie hat, die brechen (Omen), zeigt sie als Ziel
+    this.schwachstellen = ['Nacken', 'Knie_L', 'Knie_R'].filter(n => modell.zone(n)?.schwach);
     // Körper als Kapseln aus den Zonen des Modells (Kopf, Brust, Arme, Beine …), ohne die Schwachstellen
     this.kapseln = Object.values(modell.zonen).filter(z => !z.schwach).map(z => ({ n: z.name, z, k: z.knoten, a: new T.Vector3(), b: new T.Vector3(), r: z.r }));
     modell.beiTritt = (t, clip) => { const c = modell.daten(clip), i = c.tritte.indexOf(t), geht = clip === 'Gehen' || clip.startsWith('Drehen'); this.k.beben(this.fuss(c.fuss?.[i] || (i % 2 ? 'L' : 'R'), _d), (geht ? 0.5 : 1) * this.mass); };
@@ -21,12 +22,12 @@ export class Gegner {
     this.p = modell.gruppe.position; this.handV = new T.Vector3(); this.neu(false);
   }
   neu(wach) {
-    this.kerben = 0; this.lebt = true; this.zustand = wach ? 'ruhe' : 'schlaf'; this.p.copy(this.ort); this.kniT = 0; this.M.gruppe.visible = true; this.gier = this.blick0; this.kalt = 1.6; this.angriff = null; this.gegriffen = false; this.t = 0; this.v = 0; this.zuletzt = ''; this.wachT = 0; this.knieT = 0; this.nackenZu = 0; this.drehPause = 1; this.sehT = 0; this.drehF = 0; this.M.kopflicht(wach ? 1 : 0);
+    this.kerben = 0; this.lebt = true; this.zustand = wach ? 'ruhe' : 'schlaf'; this.p.copy(this.ort); this.kniT = 0; this.M.gruppe.visible = true; this.gier = this.blick0; this.kalt = 1.6; this.angriff = null; this.gegriffen = false; this.t = 0; this.v = 0; this.zuletzt = ''; this.wachT = 0; this.knieT = 0; this.nackenZu = 0; this.drehPause = 1; this.sehT = 0; this.drehF = 0; this.trauer = 0; this.M.kopflicht(wach ? 1 : 0);
     this.M.gruppe.rotation.y = this.gier; this.M.zielArm('L', this.p, 0); this.M.zielArm('R', this.p, 0); this.armW = 0;
     for (const n of ['Nacken', 'Knie_L', 'Knie_R']) this.zone(n).setzen(wach ? 'an' : 'aus'); this.M.spiele(wach ? 'Stehen' : 'Schlafen', { blende: 0 }); this.clip = wach ? 'Stehen' : 'Schlafen'; this.schritt(0);
   }
-  get schwelle() { return this.kniet || this.name === 'schmal' ? 0 : this.k.haken.hilfe ? 13 : 17; }   // so schnell muss der Schnitt in den Nacken sein (m/s); Daumen bekommen etwas nach, der Erste verzeiht alles
-  get wut() { return this.kerben / this.kerbenVoll; }
+  get schwelle() { return this.kniet || this.leicht ? 0 : this.k.haken.hilfe ? 13 : 17; }   // so schnell muss der Schnitt in den Nacken sein (m/s); Daumen bekommen etwas nach, der Erste verzeiht alles
+  get wut() { return Math.min(1, this.kerben / this.kerbenVoll + this.trauer * 0.5); }   // trauer: der Zwilling ist gefallen
   get kniet() { return this.zustand === 'taumel'; }
   zeige(name, o = {}) { if (this.clip === name && !o.neu) return; if (!this.M.hat(name)) { o.beiEnde?.(); return; } this.clip = name; this.clipT = 0; this.clipTempo = o.tempo || 1; this.M.spiele(name, { blende: 0.25, ...o }); }
   zone(n) { const z = this.M.zone(n); return z && (z.schwach || !/Nacken|Knie/.test(n)) ? z : (this.keine ||= { name: '', p: new T.Vector3(0, -999, 0), r: 0, zustand: 'aus', setzen() {} }); }
@@ -85,7 +86,9 @@ export class Gegner {
     // nicht durch die Bäume, nicht aus der Lichtung
     for (const b of this.k.staemme) { const x = this.p.x - b.x, z = this.p.z - b.z, l = Math.hypot(x, z), m = b.r + 6.5 * this.mass; if (l < m && l > 0.1) { this.p.x += x / l * (m - l); this.p.z += z / l * (m - l); } }
     { const x = this.p.x - this.ort.x, z = this.p.z - this.ort.z, l = Math.hypot(x, z); if (l > this.raum) { this.p.x = this.ort.x + x / l * this.raum; this.p.z = this.ort.z + z / l * this.raum; } }
-    if (this.kalt <= 0 && this.k.angreifbar) this.waehlen(d, w, h);
+    // stehen mehrere da, halten sie Abstand, und nur einer holt aus
+    let dran = true; for (const g of this.k.trupp) { if (g === this || !g.lebt) continue; const x = this.p.x - g.p.x, z = this.p.z - g.p.z, l = Math.hypot(x, z) || 1, m = 7.5 * (this.mass + g.mass); if (l < m) { const q = Math.min(m - l, 3 * dt); this.p.x += x / l * q; this.p.z += z / l * q; } if (g.angriff && g.angriff.t < g.angriff.bis) dran = false; }
+    if (this.kalt <= 0 && dran && this.k.angreifbar) this.waehlen(d, w, h);
   }
   // Angriff nach der Lage der Figur; nie zweimal derselbe hintereinander, wenn etwas anderes passt
   waehlen(d, w, h) {

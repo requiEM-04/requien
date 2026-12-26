@@ -9,7 +9,7 @@ import * as T from 'drei';
 import { PALETTE } from './farben.js?v=r0.2';
 import { rauschKarte } from './rauschbild.js?v=r0.2';
 
-const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
+const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, sin, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
 
 export const LAMPEN_MAX = 8;
 // Licht kommt etwas steiler, als die Sonne am Himmel steht: so bleibt sie im Bild und die Stege bekommen trotzdem Licht
@@ -24,6 +24,7 @@ export const WELT = {
   lampen: uniformArray(Array.from({ length: LAMPEN_MAX }, () => new T.Vector4(0, -9999, 0, 1)), 'vec4'),
   lampenZahl: uniform(LAMPEN_MAX, 'int'),
   nass: uniform(1),
+  tonSonne: uniform(new T.Vector3(1.05, 1.0, 0.91)), tonSchatten: uniform(new T.Vector3(1, 1, 1)),   // Färbung von Licht und Schatten je Welt
 };
 export const SONNE = sonnenRichtung;
 
@@ -147,6 +148,35 @@ const rinde = Fn(([pix]) => {
   return vec4(k.sub(0.5).mul(0.3).mul(fern), max(riss, bruch).mul(0.95), linie(abs(d.sub(breit.add(0.06))), float(0.022), pix).mul(step(0.45, k)).mul(0.8), moos);
 });
 
+// Grabnischen: ein Raster aus Rundbogen-Öffnungen, jede mit gerechneter Tiefe (der Blickstrahl läuft in die Nische hinein), Kerze und
+// Totenmaske. So hat ein Turm Hunderte Gräber und kostet kein Dreieck mehr. Braucht uv = (Bogenmaß, Höhe) in Metern, senkrechte Wand
+export const NISCHE = { b: 2.6, h: 3.5 };
+function nischen(c, p, n, pix, M, S) {
+  const W = 0.8, U = 0.62, K = 1.98, TIEF = 1.2, q = uv().div(vec2(NISCHE.b, NISCHE.h)), z = floor(q), f = fract(q).sub(vec2(0.5, 0)).mul(vec2(NISCHE.b, NISCHE.h)).toVar();
+  const h = zufall2(z.add(23.7)).toVar(), h2 = zufall2(z.add(71.3)).toVar(), zu = step(h, 0.2), an = step(0.4, h), fern = smoothstep(0.35, 1.3, pix);
+  const d = max(length(vec2(f.x, max(f.y.sub(K), 0))).sub(W), float(U).sub(f.y)).toVar(), offen = mix(smoothstep(pix.mul(0.6), pix.mul(-0.6), d), 0.3, fern).mul(zu.oneMinus()).toVar();
+  // Rahmen und verschlossene Gräber: helle Laibung, dunkle Fuge, eine Platte mit eingeritzter Linie
+  const klar = fern.oneMinus(), rand = smoothstep(0, 0.02, d).mul(smoothstep(0.24, 0.2, d));
+  c.mulAssign(rand.mul(0.24).mul(klar).add(1)); c.mulAssign(float(1).sub(linie(abs(d.sub(0.23)), float(0.02), pix).mul(0.45)));
+  c.mulAssign(float(1).sub(linie(abs(d), float(0.03), pix).mul(zu).mul(0.6))); c.mulAssign(float(1).sub(linie(abs(f.x), float(0.014), pix).mul(step(d, -0.2)).mul(zu).mul(0.5)));
+  // Strahl in die Nische: Rückwand, Laibung, Sohle oder Bogen, was zuerst kommt
+  const V = normalize(p.sub(cameraPosition)), r = vec3(dot(V, vec3(n.z.negate(), 0, n.x)), V.y, max(dot(V, n).negate(), 0.03)).toVar(), o = vec3(f, 0);
+  const tz = float(TIEF).div(r.z), tx = float(W).mul(sign(r.x)).sub(f.x).div(select(abs(r.x).lessThan(0.001), float(0.001), r.x)), ty = select(r.y.lessThan(0), float(U), float(K + W * 0.8)).sub(f.y).div(select(abs(r.y).lessThan(0.001), float(0.001), r.y));
+  const t = min(tz, min(max(tx, 0), max(ty, 0))).toVar(), e = o.add(r.mul(t)).toVar(), L = vec3(0, U + 0.62, 0.6);
+  const wand = select(t.greaterThanEqual(tz.sub(0.001)), float(0.62), select(ty.lessThan(tx), float(0.95), float(0.72)));
+  const l = length(e.sub(L)), flack = sin(WELT.zeit.mul(h2.mul(5).add(6)).add(h.mul(90))).mul(0.1).add(0.92), warm = an.mul(flack).div(l.mul(l).mul(2.4).add(0.55));
+  const i = mix(S.mul(0.5), M.mul(0.5), smoothstep(TIEF, 0, e.z).mul(0.6)).toVar(); i.addAssign(C(PALETTE.lampe[1]).mul(warm).mul(wand).mul(0.62));
+  // Maske an der Rückwand, von unten beleuchtet
+  const g = vec2(e.x.div(0.37), e.y.sub(1.72).div(0.52)), ga = length(g), ge = smoothstep(1, 0.93, ga).mul(step(TIEF - 0.02, e.z)).mul(step(h2, 0.72)), auge = smoothstep(0.05, 0.03, abs(g.y.sub(0.12).add(abs(abs(g.x).sub(0.42)).mul(0.2)))).mul(step(abs(abs(g.x).sub(0.42)), 0.24)), nase = smoothstep(0.12, 0.02, abs(g.x)).mul(step(g.y, 0.1)).mul(step(-0.34, g.y));
+  i.assign(mix(i, C(PALETTE.maske[1]).mul(warm.mul(1.5).add(0.3)).mul(float(1).sub(ga.mul(ga).mul(0.4))).mul(float(1).sub(auge.mul(0.75))).mul(nase.mul(0.3).add(1)), ge.mul(klar)));
+  // Kerze und Flamme. Weit weg wird die Flamme breiter und blasser, statt zu flimmern
+  const kt = f.x.negate().mul(r.x).add(r.z.mul(0.6)).div(max(r.x.mul(r.x).add(r.z.mul(r.z)), 0.001)), k = o.add(r.mul(kt)), kd = length(vec2(k.x, k.z.sub(0.6)));
+  i.assign(mix(i, C(PALETTE.hell[0]).mul(warm.mul(0.5).add(0.35)), smoothstep(0.1, 0.085, kd).mul(step(k.y, U + 0.5)).mul(step(U, k.y)).mul(step(kt, t.add(0.02))).mul(an.mul(0.6).add(0.4)).mul(klar)));
+  const w = L.sub(o), ft = dot(w, r), fd = length(o.add(r.mul(ft)).sub(L).mul(vec3(1, 0.55, 1))), fr = max(float(0.085), pix.mul(0.8));
+  i.addAssign(C(PALETTE.lampe[0]).mul(smoothstep(fr, fr.mul(0.35), fd)).mul(an).mul(flack).mul(clamp(float(0.24).div(fr), 0, 1.7)).mul(step(ft, t.add(0.05))));
+  c.assign(mix(c, i, offen));
+}
+
 const MUSTER = { stein: 'mauer', stein2: 'mauer', stein3: 'mauer', dach: 'ziegel', schiefer: 'ziegel', metall: 'blech', eisen: 'blech', holz: 'bretter' };
 
 // ---------- Licht-Modell ----------
@@ -174,6 +204,7 @@ function faerben(o, k0) {
   const mu = vec4(0).toVar();
   const art = o.muster === undefined ? MUSTER[o.rolle] : o.muster;
   if (art === 'mauer') mu.assign(select(n.y.greaterThan(0.75), platten(p, n, pix), mauer(p, n, pix)));
+  else if (art === 'nischen') mu.assign(mauer(p, n, pix));
   else if (art === 'ziegel') mu.assign(ziegel(p, n, pix));
   else if (art === 'blech') mu.assign(blech(p, n, pix));
   else if (art === 'bretter') mu.assign(bretter(p, n, pix));
@@ -183,7 +214,8 @@ function faerben(o, k0) {
   const himmel = n.y.mul(0.5).add(0.5), fuell = himmel.mul(himmel).mul(0.62).add(seite.mul(0.2)).add(0.1);
   const sonne = smoothstep(0.02, 0.92, k0);
   const c = mix(S, M, clamp(fuell, 0, 1)).toVar();
-  c.assign(mix(c, mix(M, L, 0.86).mul(vec3(1.05, 1.0, 0.91)), sonne));
+  c.mulAssign(WELT.tonSchatten);
+  c.assign(mix(c, mix(M, L, 0.86).mul(WELT.tonSonne), sonne));
   if (o.ton) c.mulAssign(t.rgb.mul(2));
   // Schmutz und Ausbleichen in zwei Größen
   if (!o.figur) {
@@ -209,6 +241,7 @@ function faerben(o, k0) {
     });
     c.addAssign(C(PALETTE.lampe[1]).mul(w.mul(w)).mul(dot(c, vec3(0.3, 0.6, 0.1)).add(0.12)).mul(o.figur ? 0.4 : 0.9));
   }
+  if (art === 'nischen') nischen(c, p, n, pix, M, S);
   const V = normalize(cameraPosition.sub(p));
   if (art === 'blech') { const h = max(dot(normalize(V.add(WELT.sonne)), n), 0); c.addAssign(L.mul(pow(h, 24).mul(0.35).mul(sonne))); }
   // Gegenlicht: Kanten zur Sonne hin fangen einen weichen Schein, die Figur etwas mehr, damit sie sich vom Grund löst

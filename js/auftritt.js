@@ -24,16 +24,16 @@ const _a = new T.Vector3(), _b = new T.Vector3(), _n = new T.Vector3();
 
 // K: der Kampf (kampf.js). Setzt die Phase, spielt die Szene und übergibt am Ende an den Kampf. Beim zweiten Versuch geht es sofort los
 export function auftritt(K) {
-  const G = K.G, art = G.name, S = K.S; K.gesehen ||= {};
+  const G = K.G, art = G.name, id = K.E.id, S = K.S; K.gesehen ||= {};
   // Blick der Spielkamera auf das Requiem
   const schau = () => ({ gier: Math.atan2(-(G.p.x - S.fuss.x), -(G.p.z - S.fuss.z)), nick: klemm(Math.atan2(13 * G.mass - S.fuss.y, Math.hypot(G.p.x - S.fuss.x, G.p.z - S.fuss.z)), -0.5, 0.4) });
-  const an = () => { K.phase = 'kampf'; K.uhr = 0; G.wach(); K.schonT = 1.2; const s = schau(); K.kam.gier = s.gier; K.kam.nick = s.nick; K.anzeige.kampf(true); };
-  if (K.gesehen[art]) { G.neu(true); K.anzeige.still(); an(); K.anzeige.name(NAMEN[art]); return; }
-  K.phase = 'auftritt'; K.gesehen[art] = true; K.anzeige.still();
+  const andere = K.trupp.filter(g => g !== G), an = () => { K.phase = 'kampf'; K.uhr = 0; for (const g of K.trupp) g.wach(); K.schonT = 1.2; const s = schau(); K.kam.gier = s.gier; K.kam.nick = s.nick; K.anzeige.kampf(true); };
+  if (K.gesehen[id]) { for (const g of K.trupp) g.neu(true); K.anzeige.still(); an(); K.anzeige.name(NAMEN[id]); return; }
+  K.phase = 'auftritt'; K.gesehen[id] = true; K.anzeige.still();
 
   const A = ART[art] || { ...ART.omen, ...G.M.auftrittOrte }, c = G.M.daten('Auftritt'), tp = A.tempo, m = G.mass, w = A.breit, z = t => t / tp, tief = 1 / Math.sqrt(m);
   const a0 = z(c.aufsitz[0]), a1 = z(c.aufsitz[1]), dr = z(c.dreh), au = z(c.augen), st = z(c.stehen), br = z(c.stoss[0]), be = z(c.stoss[1]), ende = z(c.dauer) - 0.1;
-  G.aufwachen(null, tp);
+  G.aufwachen(null, tp); for (const g of andere) g.aufwachen(null, tp * 0.94);   // mehrere erwachen miteinander, nicht im Gleichschritt
 
   // ---------- Kamera: je Einstellung [von, bis, Lage und Ziel am Anfang, am Ende, Sichtfeld]. Ist der Blick verstellt, wird gespiegelt oder näher gerückt ----------
   const p = (o, x, y, h) => [o[0] + x * w, Math.max(1.1 / m, o[1] + y * w), o[2] + h * w], L = A.liegt, I = A.sitzt, B = A.rumpf || I, Q = A.quer || 1, H = A.steht, R = A.schrei, auf = dr + 0.95;
@@ -60,7 +60,7 @@ export function auftritt(K) {
   // ---------- Ton, Staub, Licht: jeder Eintrag einmal ----------
   const fx = K.fx, ort = n => G.M.punkt(n, _a), krumen = (n, zahl, r = 2, hoch = 0) => { const q = ort(n); if (!q) return; for (let i = 0; i < zahl; i++) fx.ballen(q.x + zuf(-r, r) * m, q.y + zuf(-0.5, 1) * m, q.z + zuf(-r, r) * m, zuf(-1.2, 1.2), zuf(-1, 1) + hoch, zuf(-1.2, 1.2), zuf(0.1, 0.26) * (0.5 + m * 0.5), zuf(1.1, 2.4), { a: 1.2, f: [F.erde, F.holz, F.laub][i % 3], wachs: 0.8, g: 9, zieh: 0.5 }); };
   const wolke = (n, zahl, st = 1) => { const q = ort(n); if (!q) return; for (let i = 0; i < zahl; i++) { const v = i / zahl * 6.283 + zuf(-0.2, 0.2); fx.ballen(q.x + Math.cos(v) * 2 * m, Math.max(0.4, q.y - 2 * m), q.z + Math.sin(v) * 2 * m, Math.cos(v) * zuf(3, 8) * st, zuf(0.4, 2), Math.sin(v) * zuf(3, 8) * st, zuf(0.9, 1.7) * m, zuf(1, 2), { a: 0.42, f: F.staub, wachs: 2.2 }); } };
-  let titelDa = false; const titel = () => { titelDa = true; K.anzeige.titel(NAMEN[art], NAMEN[art + 'Unter']); }, ton = K.ton;
+  let titelDa = false; const titel = () => { titelDa = true; K.anzeige.titel(NAMEN[id], NAMEN[id + 'Unter']); }, ton = K.ton;
   const L_ = [
     [0.05, () => { G.M.kopflicht(0); ton.knarren(1.1, 0.42 * tief); }],
     [a0 * 0.44, () => { ton.knarren(0.3, 0.9 * tief); krumen('HandR', 6, 1); }],                   // die Finger lösen sich
@@ -81,5 +81,5 @@ export function auftritt(K) {
     while (i < L_.length && t >= L_[i][0]) L_[i++][1]();
     const u = (t - au) / 0.9;                                                                        // das Licht im Kopf springt an wie eine schlechte Lampe
     if (u >= 0) G.M.kopflicht(t > br && t < be ? 1.7 : u < 1 ? (Math.sin(u * 47) + Math.sin(u * 31) > 0.2 - u * 1.6 ? 1.5 * u + 0.5 : 0.1) : 1.15);
-  }, ende: () => { if (!titelDa) titel(); G.M.kopflicht(1); if (i < L_.length) G.neu(true); an(); } });     // übersprungen: es steht schon
+  }, ende: () => { if (!titelDa) titel(); G.M.kopflicht(1); if (i < L_.length) for (const g of K.trupp) g.neu(true); an(); } });     // übersprungen: es steht schon
 }
