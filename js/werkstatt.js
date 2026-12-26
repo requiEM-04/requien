@@ -12,7 +12,7 @@ const V = (x, y, z) => new T.Vector3(x, y, z);
 export class Haufen {
   constructor(feld = 120) { this.feld = feld; this.je = new Map(); }
   dazu(stoff, x, z, { pos, nor, ton, uv, idx }) {
-    const k = stoff.id + '|' + Math.floor(x / this.feld) + '|' + Math.floor(z / this.feld);
+    const f = stoff.weit ? 1e6 : this.feld, k = stoff.id + '|' + Math.floor(x / f) + '|' + Math.floor(z / f);
     let s = this.je.get(k); if (!s) this.je.set(k, s = { stoff, pos: [], nor: [], ton: [], uv: [], idx: [] });
     const ab = s.pos.length / 3;
     for (const [a, b] of [[s.pos, pos], [s.nor, nor], [s.ton, ton], [s.uv, uv]]) for (const w of b) a.push(w);

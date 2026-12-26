@@ -204,7 +204,7 @@ function faerben(o, k0) {
   const mu = vec4(0).toVar();
   const art = o.muster === undefined ? MUSTER[o.rolle] : o.muster;
   if (art === 'mauer') mu.assign(select(n.y.greaterThan(0.75), platten(p, n, pix), mauer(p, n, pix)));
-  else if (art === 'nischen') mu.assign(mauer(p, n, pix));
+  else if (art === 'nischen') mu.assign(mauer(p, n, pix).mul(vec4(1, 0.3, 0.3, 0)));
   else if (art === 'ziegel') mu.assign(ziegel(p, n, pix));
   else if (art === 'blech') mu.assign(blech(p, n, pix));
   else if (art === 'bretter') mu.assign(bretter(p, n, pix));

@@ -79,7 +79,7 @@ export class Kampf {
   beginn() { const E = this.E; this.gesagt ||= {}; if (!this.gesagt[E.id]) { this.gesagt[E.id] = true; this.anzeige.sagen(NAMEN.alte, SAETZE[E.id].beginn, E.uebung ? 0.4 : 1.2); } }
   weiter() { this.etappe++; standMerken(this.etappe); this.herzen = HERZEN; this.phase = 'weg'; this.antreten(); this.anzeige.neu(); this.beginn(); }
   // Wohin es geht (Marke in kampfanzeige.js)
-  get wohin() { if (this.phase !== 'weg') return null; const m = this.E.uebung ? this.uebung.find(u => u.zustand === 'an' && (this.ort.stadt || u.p.z < this.S.fuss.z + 4)) : null; if (m) return m.p; return this.E.gegner ? this._w1.copy(this.G.ort).setY(20 * this.G.mass + 4) : this._w1.set(0, this.ort.STEG + 3, 97.5); }
+  get wohin() { if (this.phase !== 'weg') return null; const m = this.E.uebung ? this.uebung.find(u => u.zustand === 'an' && (this.ort.stadt || u.p.z < this.S.fuss.z + 4)) : null; if (m) return m.p; return this.E.gegner ? this._w1.copy(this.G.ort).setY(20 * this.G.mass + 4) : this._w1.copy(this.ort.ORTE[ETAPPEN[this.etappe + 1].start].p).setY(this.ort.STEG + 3); }
 
   // ---------- je Schritt ----------
   vor(dt) {
@@ -95,7 +95,7 @@ export class Kampf {
     if (this.phase === 'weg' && !this.regie) {
       if (!this.gesehenVorspann) { this.gesehenVorspann = true; if (this.ort.stadt) ankunft(this); else this.vorspann(); }
       else if (this.E.gegner) { const d = Math.hypot(S.fuss.x - this.G.p.x, S.fuss.z - this.G.p.z); if (d < this.E.wach) this.auftritt(); }
-      else { const l = Math.hypot(S.fuss.x, S.fuss.z - 112), geuebt = this.uebung.every(u => u.zustand !== 'an'); if ((!this.ort.stadt || geuebt) && (S.amBoden ? S.fuss.y > this.ort.STEG - 2 && l < 18 : geuebt && S.fuss.y > this.ort.STEG - 8 && l < 24)) this.ausblick(); }   // mit scharfen Klingen reicht dicht vorbeifliegen
+      else { const l = Math.hypot(S.fuss.x, S.fuss.z - 112), geuebt = this.uebung.every(u => u.zustand !== 'an'); if ((!this.ort.stadt || geuebt) && (S.amBoden ? S.fuss.y > this.ort.STEG - 2 && l < (this.ort.stadt ? 20.5 : 18) : geuebt && S.fuss.y > this.ort.STEG - 8 && l < 24)) this.ausblick(); }   // mit scharfen Klingen reicht dicht vorbeifliegen
     }
     if (this.E.id === 'weg' && this.phase === 'weg' && !this.regie && !this.gesagt.masken && this.haken.haengt && S.fuss.z < 184) { this.gesagt.masken = true; this.anzeige.sagen(NAMEN.alte, [SAETZE.weg.masken], 0.8); }
     if (this.phase === 'frei' && this.etappe < LETZTE && (this.freiT -= dt) <= 0) this.weiter();

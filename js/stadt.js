@@ -21,8 +21,8 @@ const V = (x, y, z) => new T.Vector3(x, y, z), M = 1.6, HOEHE = 104 * M;
 export const NAME = NAMEN.stadt, STIMMUNG = 'abend';
 export const STEG = 42;          // m: Höhe der Terrassen (Ankunft, Kanzel)
 export const ORTE = {
-  ankunft: { p: V(147.5, STEG + 0.12, 163.5), blick: 1.02 },
-  kanzel: { p: V(0, STEG + 0.12, 97.5), blick: 0 },
+  ankunft: { p: V(142.2, STEG + 0.12, 166.6), blick: 2.08 },
+  kanzel: { p: V(0, STEG + 0.12, 94.5), blick: 0 },
   west: V(-106, 0, 64), mitte: V(0, 0, -10),
 };
 export const START = ORTE.ankunft.p, START_BLICK = ORTE.ankunft.blick;
@@ -44,11 +44,12 @@ export const UEBUNG = SAERGE.map(([i, w]) => { const [x, z, r] = TUERME[i]; retu
 export function gelaendeBauen(szene, welt, { grafik } = {}) {
   const gruppe = new T.Group(); szene.add(gruppe);
   let saat = 4711; const rnd = () => (saat = (saat * 16807) % 2147483647) / 2147483647, zw = (a, b) => a + rnd() * (b - a);
-  const H = new Haufen(170), B = new Bau({ feld: 170 }), lichter = new Lichter();
+  const H = new Haufen(200), B = new Bau({ feld: 200 }), lichter = new Lichter();
   const S = { rinde: toon('rinde', { ton: true, muster: 'rinde' }), laub: toon('laub', { ton: true, muster: null }), dunkel: toon('rinde', { ton: true, muster: null }), holz: toon('holz', { ton: true }), eisen: toon('eisen', { ton: true, muster: null }), seil: toon('seil', { ton: true, muster: null }),
     nischen: toon('grab', { ton: true, muster: 'nischen' }), mauer: toon('grab', { ton: true, muster: 'mauer' }), glatt: toon('grab', { ton: true, muster: null }), boden: toon('stein2', { ton: true, muster: 'mauer' }), dach: toon('schindel', { ton: true, muster: 'ziegel' }),
     sarg: toon('sarg', { ton: true, muster: null }), maske: toon('maske', { ton: true, muster: null, beidseitig: true }), banner: toon('banner', { ton: true, muster: null, beidseitig: true }), tuch: toon('banner', { ton: true, muster: null, beidseitig: true }), schnitt: toon('hell', { ton: true, muster: null, beidseitig: true }),
     kerze: glut(PALETTE.lampe[0], 1.5), fenster: glut(PALETTE.lampe[1], 1.02), wachs: toon('hell', { ton: true, muster: null }), nacht: toon('dunkel', { ton: true, muster: null }) };
+  for (const n of ['dunkel', 'holz', 'eisen', 'seil', 'sarg', 'banner', 'schnitt', 'kerze', 'fenster', 'wachs', 'nacht', 'laub', 'rinde', 'boden']) S[n].weit = true;   // je ein Netz für die ganze Stadt
   const staemme = [], stege = [];
   const { stamm, ast, ballen, maske, lage, strahlenBauen, staubBauen } = werkstatt({ H, B, S, lichter, rnd, zw, welt, staemme, M, HOEHE });
 
@@ -116,9 +117,9 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
     festeSaeule(welt, V(x, y - 0.4, z), 0.4, ra); stege.push({ x, z, y, r: ra }); return ra;
   };
   const zu = (i, p) => Math.atan2(p.z - TUERME[i][1], p.x - TUERME[i][0]);
-  umgang(6, STEG, 8, [-Math.PI / 2, Math.PI * 0.62], [0.2, 2.9, 4.0, 5.4]); umgang(7, STEG, 7, [zu(7, UEBUNG[0])], [0.4, 1.7, 4.4]);
+  umgang(6, STEG, 11, [-Math.PI / 2, Math.PI * 0.62], [0.2, 2.9, 4.0, 5.4]); umgang(7, STEG, 12, [zu(7, UEBUNG[0])], [0.4, 1.7, 4.4]);
   // Rednerpult der Kanzel: ein Steinsporn hinaus über den Platz
-  { const [x, z] = TUERME[6]; for (const s of [-1, 1]) B.kiste(S.glatt, x + s * 5.2, z - 16.2, 1.6, 1.6, STEG - 3, STEG + 4.4, { fase: 0.2 }); for (const s of [-1, 1]) maske(lage(V(x + s * 5.2, STEG + 3.1, z - 17.1), Math.PI, 0.1), 0.95, 0.6, 0); }
+  { const [x, z] = TUERME[6]; for (const s of [-1, 1]) B.kiste(S.glatt, x + s * 5.2, z - 19.2, 1.6, 1.6, STEG - 3, STEG + 4.4, { fase: 0.2 }); for (const s of [-1, 1]) maske(lage(V(x + s * 5.2, STEG + 3.1, z - 20.1), Math.PI, 0.1), 0.95, 0.6, 0); }
 
   // ---------- Bogenbrücken zwischen den Türmen ----------
   const bruecke = (i, j, y, br = 4.2) => { const [x0, z0, r0] = alle[i], [x1, z1, r1] = alle[j], l0 = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l0, dz = (z1 - z0) / l0, l = l0 - r0 - r1 + 1.6, mx = x0 + dx * (r0 - 0.8 + l / 2), mz = z0 + dz * (r0 - 0.8 + l / 2), w = Math.atan2(-dz, dx), hoch = l * 0.3 + 3.4, W = l - 5;
@@ -154,7 +155,7 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   const konsole = (i, w, y, offen) => { const [x, z, r] = alle[i], q = auf(r, y), c = Math.cos(w), s = Math.sin(w), gier = Math.atan2(c, s), m = new T.Matrix4().makeRotationY(gier).setPosition(x + c * (q + 1.9), y, z + s * (q + 1.9)), P = (a, h, d) => V(a, h, d).applyMatrix4(m);
     B.quader(S.glatt, m.clone().multiply(new T.Matrix4().makeTranslation(0, -0.45, 0)), 3.1, 0.45, 2.6, { fase: 0.14, ohne: '', ton: [0.54, 0.54, 0.53] }); for (const a of [-2, 0, 2]) B.balken(S.glatt, P(a, -0.8, 1.7), P(a, -5.4, -2.2), 0.7, 0.9, { ton: [0.44, 0.44, 0.44] });
     festerQuader(welt, P(0, -0.45, 0), V(3.1, 0.45, 2.6), new T.Quaternion().setFromAxisAngle(V(0, 1, 0), gier));
-    for (const a of [-2.7, 2.7]) kerzen(P(a, 0, 0.6), 4, 0.3, Math.cos(gier), -Math.sin(gier), 1.4); lichter.laterne(P(0, 1.6, 1.9), 9, 1.9); maske(lage(P(0, 5.4, -2.15), gier, 0.1), 1.25, 0.6, 1); return { m, gier, P }; };
+    for (const a of [-2.7, 2.7]) kerzen(P(a, 0, 0.6), 4, 0.3, Math.cos(gier), -Math.sin(gier), 1.4); lichter.laterne(P(-2.7, 1.1, 0.8), 9, 1.1); maske(lage(P(0, 5.4, -2.15), gier, 0.1), 1.25, 0.6, 1); return { m, gier, P }; };
   const sargM = (k, y) => k.m.clone().multiply(new T.Matrix4().makeTranslation(0, y, 0.5)).multiply(new T.Matrix4().makeScale(1.45, 1.45, 1.45));
   const uebung = SAERGE.map(([i, w], n) => { const k = konsole(i, w, SARGHOEHE), g = new T.Group(), b = new Bau({ feld: 1e6 }), m = sargM(k, 0.02), mitte = V(0, 0.52, 0).applyMatrix4(m); for (const a of [-1, 1]) B.kiste(S.holz, k.P(a, 0, 0.5).x, k.P(a, 0, 0.5).z, 0.3, 1.2, SARGHOEHE, SARGHOEHE + 0.1, { dreh: k.gier }); kasten(B, S.sarg, m, 2.3, 0.86, 0.5, 0.47, false);
     kasten(b, S.sarg, new T.Matrix4().makeScale(1.45, 1.45, 1.45), 2.4, 0.94, 0.13, 0.52, true); for (const a of [-0.55, 0.62]) b.kiste(S.eisen, a * 1.45, 0, 0.12, 1.5, 0, 0.3, { fase: 0.02 }); b.backen(g); g.traverse(q => { q.matrixAutoUpdate = q === g; q.castShadow = false; }); g.position.copy(mitte); g.rotation.y = k.gier; szene.add(g);
@@ -199,11 +200,11 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
 
   const kuppel = himmelBauen(szene);
   WELT.dunstOben.value = 34; WELT.dunstUnten.value = -24; WELT.weite.value = 275; WELT.nass.value = 0;
-  WELT.tonSonne.value.set(1.1, 0.95, 0.76); WELT.tonSchatten.value.set(0.8, 0.77, 0.8);
+  WELT.tonSonne.value.set(1.0, 0.88, 0.72); WELT.tonSchatten.value.set(0.8, 0.77, 0.8);
   if (grafik) {
     grafik.tagLicht(SONNE, { mitte: V(0, 60, 40), feld: 225, weit: 420, zahlen: WELT.lampenZahl });
     grafik.kamera.far = 1800; grafik.kamera.near = 0.1; grafik.kamera.updateProjectionMatrix();
   }
   const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); };
-  return { gruppe, anker: [], staemme, bild, ORTE, STEG, uebung, stege, leute: [[ORTE.ankunft.p.x + 3.2, STEG, ORTE.ankunft.p.z + 4.6, -2.3], [-4.4, STEG, 98.6, 2.6]], stadt: true };
+  return { gruppe, anker: [], staemme, bild, ORTE, STEG, uebung, stege, leute: [[ORTE.ankunft.p.x + 1.6, STEG, ORTE.ankunft.p.z + 5.2, -1.2], [-4.4, STEG, 97.6, 2.6]], stadt: true };
 }
