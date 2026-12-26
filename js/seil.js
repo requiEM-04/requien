@@ -3,8 +3,8 @@
 // angelegt, beim Aufschlag springen die Arme auf und krallen sich fest, beim Einholen klappen sie wieder zu.
 // Nur Bild: die Kraft des Seils rechnet steuerung.js.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.2';
-import { dunst, glut, toon } from './stoffe.js?v=r0.2';
+import { PALETTE } from './farben.js?v=r0.3';
+import { dunst, glut, toon } from './stoffe.js?v=r0.3';
 
 const { Fn, color, fract, mix, positionWorld, smoothstep, uv, vec4 } = T.TSL;
 const N = 30, S = 5;            // Stücke entlang, Seiten

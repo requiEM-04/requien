@@ -27,8 +27,9 @@ export class Bau {
   // fein = true: was jetzt dazukommt, ist kleiner Schmuck in eigenen, kleineren Netzen, die aus der Ferne ausgeblendet werden
   constructor({ feld = 72 } = {}) { this.feld = feld; this.sammlung = new Map(); this.zahl = 0; this.fein = false; }
 
+  // stoff.weit: wenige Dreiecke über die ganze Welt verteilt, dann lieber ein einziges Netz als viele Zeichenaufrufe
   _ziel(stoff, x, z) {
-    const f = this.fein ? this.feld * 0.6 : this.feld, k = (this.fein ? 'f' : '') + stoff.id + '|' + Math.floor(x / f) + '|' + Math.floor(z / f);
+    const f = stoff.weit ? 1e6 : this.fein ? this.feld * 0.6 : this.feld, k = (this.fein ? 'f' : '') + stoff.id + '|' + Math.floor(x / f) + '|' + Math.floor(z / f);
     let s = this.sammlung.get(k);
     if (!s) this.sammlung.set(k, s = { stoff, fein: this.fein, pos: new Puffer(Float32Array), nor: new Puffer(Int8Array), ton: new Puffer(Uint8Array), idx: new Puffer(Uint32Array) });
     return s;

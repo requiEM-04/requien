@@ -1,4 +1,4 @@
-// Die Figur des Spielers: der Schnitter (modelle/figur/schnitter.glb) mit 41 eigenen Bewegungen.
+// Die Figur des Spielers: der Schnitter (modelle/figur/schnitter.glb) mit 44 eigenen Bewegungen.
 // Regie-Blatt:
 // - Der eine Moment: im Flug am Seil steht der Kapuzenzipfel waagrecht nach hinten, das Seilrad auf dem Rücken dreht und glüht.
 // - Aufbau: jeder Zustand (Boden, Luft, Seil, Wand, Schiene, Slide, Kante) liefert genau eine Haltung. Beim Wechsel wird nicht
@@ -10,11 +10,11 @@
 // - Sicheln, Seilrad und Greifhaken bewegt klingen.js; das Seil beginnt am Werfer (seilPunkt).
 // - Kein Salto (Wunsch Colini 15.12.), keine Seitenneigung in Kurven.
 import * as T from 'drei';
-import { freieStrecke } from './physik.js?v=r0.2';
-import { Tuch } from './tuch.js?v=r0.2';
-import { Kopf } from './kopf.js?v=r0.2';
-import { PALETTE } from './farben.js?v=r0.2';
-import { dunst } from './stoffe.js?v=r0.2';
+import { freieStrecke } from './physik.js?v=r0.3';
+import { Tuch } from './tuch.js?v=r0.3';
+import { Kopf } from './kopf.js?v=r0.3';
+import { PALETTE } from './farben.js?v=r0.3';
+import { dunst } from './stoffe.js?v=r0.3';
 
 const DATEI = new URL('../modelle/figur/schnitter.glb', import.meta.url).href;
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -110,6 +110,7 @@ export class Figur {
     this.zustand = 'boden'; this.seitZustand = 0; this.phase = 0; this.v = 0; this.vHoch = 0; this.schub = 0; this.standZeit = 0; this.umschauBei = 9;
     this.einmal = null;                // einzelne Bewegung im Zustand: { c, t, rate, art }
     this.luft = { fuss: 'L', art: 'lauf', u: 0.5, fallZeit: 0 }; this.vy = 0; this.bodenNach = 0;
+    this.rolle = null;                 // Szene: { c, t, danach }, siehe auftreten()
     this.seil = { t: 0, p: 0, wurf: 0 }; this.wandSeite = 'R'; this.kante = 0; this.loop = 0;
     this.delle = 0; this.delleV = 0;   // Einfedern (Modellmeter)
     this.ruck = 0;                     // kurzes Vorkippen, setzt start.js
@@ -135,8 +136,13 @@ export class Figur {
     const m = T.SkeletonUtils.clone(this.innen); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
     for (const o of [...m.children]) if (o.name === 'Umriss') m.remove(o);
     const f = new Figur().aufbauen(m, this.clips, { ...this.opt, ...opt });
-    if (zivil) { for (const o of f.netze) if (/^(eisen|holz|kupfer|seil|stahl|griff|maske)$/.test(o.userData.rolle)) o.visible = false; f.k('Rad').scale.setScalar(0.001); }
+    if (zivil) f.ruestung(false);
     return f;
+  }
+  // Seilrad, Werfer, Sicheln und Maske zeigen oder ablegen
+  ruestung(an) {
+    for (const o of this.netze) if (/^(eisen|holz|kupfer|seil|stahl|griff|maske)$/.test(o.userData.rolle)) o.visible = an;
+    this.k('Rad').scale.setScalar(an ? 1 : 0.001);
   }
 
   // ---------- Material und Umriss ----------
@@ -289,7 +295,8 @@ export class Figur {
     // Zustand bestimmen; kurze Luft ohne Sprung (Stufe, Kuppe) zählt noch als Boden
     const springt = ereignis === 'sprung' || ereignis === 'doppel' || ereignis === 'wandsprung' || ereignis === 'luftdash';
     this.bodenNach = amBoden ? 0.09 : springt ? 0 : Math.max(0, this.bodenNach - dt);
-    const neu = klettert !== false && klettert !== 0 ? 'kante' : haken ? 'seil' : gleiten ? 'schiene' : wand ? 'wand' : rutscht ? 'slide' : amBoden || (this.zustand === 'boden' && this.bodenNach > 0 && this.vy > -4) ? 'boden' : 'luft';
+    const neu = this.rolle ? 'szene' : klettert !== false && klettert !== 0 ? 'kante' : haken ? 'seil' : gleiten ? 'schiene' : wand ? 'wand' : rutscht ? 'slide' : amBoden || (this.zustand === 'boden' && this.bodenNach > 0 && this.vy > -4) ? 'boden' : 'luft';
+    if (this.rolleNeu) { this.rolleNeu = false; this.wechsel(this.rolleRest); }
     if (neu !== this.zustand) this.betreten(neu, { ereignis, fall, v, wand, klettert }); else if (neu === 'luft' && springt) this.abspringen(ereignis, v);
     if (neu === 'boden' && ereignis === 'landung' && this.seitZustand > 0) this.landen(fall, v);
 
@@ -306,15 +313,28 @@ export class Figur {
     this.federn(dt);
     this.blickKopf.bild(dt, { schau, zustand: this.zustand, einmal: this.einmal, v, vy: this.vy, haken, wand, delle: this.delle, schlag: ereignis === 'landung' ? fall : 0 });
     this.fuesse(dt, grund);
-    this.tuch.bild(dt, { boden: grund && (this.zustand === 'boden' || this.zustand === 'slide') ? grund.fuss.y : null });
+    this.tuch.bild(dt, { boden: this.zustand === 'szene' ? this.huelle.position.y : grund && (this.zustand === 'boden' || this.zustand === 'slide') ? grund.fuss.y : null });
     this.erstes = false;
   }
 
+  // ---------- Szenen ----------
+  // Bewegung für eine Szene, unabhängig von Boden, Tempo und Blick: 'Sarg_liegen' (Schleife), 'Sarg_auf' (geht in 'Sarg_sitzen' über),
+  // 'Sarg_sitzen' (Schleife). null = zurück ins Spiel. dauer: so lange klingt die alte Haltung aus. Rückgabe: Länge der Bewegung (s)
+  auftreten(name, { von = 0, dauer = 0.35, danach = name === 'Sarg_auf' ? 'Sarg_sitzen' : null } = {}) {
+    const c = name && this.clips.get(name); this.rolle = c ? { c, t: von, danach } : null; this.rolleRest = dauer; this.rolleNeu = true;
+    return c ? c.dauer : 0;
+  }
+  haltung_szene(h, dt) {
+    const r = this.rolle; r.t += dt;
+    if (!r.c.schleife && r.t >= r.c.dauer && r.danach) { r.t -= r.c.dauer; r.c = this.clips.get(r.danach) || r.c; r.danach = null; this.wechsel(0.3); }
+    h.dazu(r.c, r.t, 1);
+  }
   // ---------- Zustandswechsel ----------
   spiele(name, { von = 0, rate = 1, art = '' } = {}) { const c = this.clips.get(name); this.einmal = c ? { c, t: von, rate, art } : null; return this.einmal; }
   betreten(neu, { ereignis, fall, v, wand, klettert }) {
     const alt = this.zustand, v0Kante = this.vHoch; this.zustand = neu; this.seitZustand = 0; if (alt === 'boden' || neu !== 'boden') this.drehAufloesen();
     if (neu !== 'boden') this.einmal = null;
+    if (neu === 'szene') return;
     if (neu === 'luft') {
       this.luft.fallZeit = 0;
       if (ereignis === 'sprung' || ereignis === 'doppel' || ereignis === 'luftdash' || ereignis === 'wandsprung') this.abspringen(ereignis, v, alt);

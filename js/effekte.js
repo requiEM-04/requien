@@ -7,9 +7,9 @@
 // Jede Gruppe ist ein Zeichenaufruf; gerechnet wird auf der CPU in festen Feldern (nichts wird im Spiel neu angelegt).
 // Farben nur aus farben.js: Wind warmes Weiß, Bewegung orange, Staub in der Farbe der Karte.
 import * as T from 'drei';
-import { FARBEN, PALETTE } from './farben.js?v=r0.2';
-import { rauschKarte } from './rauschbild.js?v=r0.2';
-import { RUHE } from './ruhe.js?v=r0.2';
+import { FARBEN, PALETTE } from './farben.js?v=r0.3';
+import { rauschKarte } from './rauschbild.js?v=r0.3';
+import { RUHE } from './ruhe.js?v=r0.3';
 
 const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, float, length, max, mix, normalize, positionGeometry, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } = T.TSL;
 const farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };

@@ -1,34 +1,34 @@
-// REQUIEN: startet Grafik und Physik, baut die Welt (wald.js), lädt Figur und Riesen und läuft dann in einer Schleife mit festem Takt.
+// REQUIEN: startet Grafik und Physik, baut die Welt (wald.js oder stadt.js), lädt Figur und Riesen und läuft dann in einer Schleife mit festem Takt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=r0.2';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.2';
-import { physikStart, Kapsel } from './physik.js?v=r0.2';
-import { NAMEN, STATIONEN } from './namen.js?v=r0.2';
-import * as WALD from './wald.js?v=r0.2';
-import { toon } from './stoffe.js?v=r0.2';
-import { Effekte } from './effekte.js?v=r0.2';
-import { Eingabe } from './eingabe.js?v=r0.2';
-import { Verfolger } from './kamera.js?v=r0.2';
-import { Figur } from './figur.js?v=r0.2';
-import { Steuerung } from './steuerung.js?v=r0.2';
-import { Pruefstand } from './pruefstand.js?v=r0.2';
-import { Regler } from './regler.js?v=r0.2';
-import { W } from './werte.js?v=r0.2';
-import { GRIFF } from './steuerung.js?v=r0.2';
-import { Bewegungston } from './bewegungston.js?v=r0.2';
-import { einstellungenBauen } from './einstellungen.js?v=r0.2';
-import { Anzeige } from './anzeige.js?v=r0.2';
-import { RUHE } from './ruhe.js?v=r0.2';
-import { musikStart, musikSchwung } from './musik.js?v=r0.2';
-import { Bildtakt } from './bildtakt.js?v=r0.2';
-import { SICHT, HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.2';
-import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.2';
-import { padPause } from './padmenue.js?v=r0.2';
-import { wachHalten } from './wach.js?v=r0.2';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.2';
+import { Nachbild } from './nachbild.js?v=r0.3';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.3';
+import { physikStart, Kapsel } from './physik.js?v=r0.3';
+import { NAMEN, STATIONEN } from './namen.js?v=r0.3';
+import { ETAPPEN, ersteEtappe } from './etappen.js?v=r0.3';
+import { stimmungSetzen } from './farben.js?v=r0.3';
+import { toon } from './stoffe.js?v=r0.3';
+import { Effekte } from './effekte.js?v=r0.3';
+import { Eingabe } from './eingabe.js?v=r0.3';
+import { Verfolger } from './kamera.js?v=r0.3';
+import { Figur } from './figur.js?v=r0.3';
+import { Steuerung } from './steuerung.js?v=r0.3';
+import { Pruefstand } from './pruefstand.js?v=r0.3';
+import { Regler } from './regler.js?v=r0.3';
+import { W } from './werte.js?v=r0.3';
+import { GRIFF } from './steuerung.js?v=r0.3';
+import { Bewegungston } from './bewegungston.js?v=r0.3';
+import { einstellungenBauen } from './einstellungen.js?v=r0.3';
+import { Anzeige } from './anzeige.js?v=r0.3';
+import { RUHE } from './ruhe.js?v=r0.3';
+import { musikStart, musikSchwung } from './musik.js?v=r0.3';
+import { Bildtakt } from './bildtakt.js?v=r0.3';
+import { SICHT, HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.3';
+import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.3';
+import { padPause } from './padmenue.js?v=r0.3';
+import { wachHalten } from './wach.js?v=r0.3';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.3';
 
 const Q = new URLSearchParams(location.search);
-const KARTE = WALD;   // eine Welt: Siedlung, Wald, Lichtungen (wald.js)
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
 const $ = s => document.querySelector(s) || (console.warn('Element fehlt:', s), document.createElement('div'));
 const fortschritt = (anteil, text) => { $('#ladeBalken').style.width = Math.round(anteil * 100) + '%'; $('#ladeText').textContent = text; };
@@ -60,6 +60,9 @@ addEventListener('unhandledrejection', ev => fehler(ev.reason));
 
 async function start() {
   const canvas = $('#welt');
+  // Je Etappe eine Welt: der Wald (wald.js) oder die Stadt (stadt.js). Geladen wird nur, was gebraucht wird; ihr Himmel gilt, bevor Stoffe entstehen
+  const KARTE = await (ETAPPEN[ersteEtappe()].welt === 'stadt' ? import('./stadt.js?v=r0.3') : import('./wald.js?v=r0.3'));
+  stimmungSetzen(KARTE.STIMMUNG);
   let { stufe, eigen } = gewaehlteStufe();
   // Handy: hat Safari die Seite beim letzten Mal beendet (zu wenig Speicher), bleibt die Marke stehen und es startet auf „leicht“
   if (HANDY) try {
@@ -79,7 +82,7 @@ async function start() {
   const loader = new T.GLTFLoader();
   const { START, START_BLICK } = KARTE;
   const { plattformen = [], anker = [], laufwaende = [], schienen = [], bild: weltBild = null, staemme = [], ...ort } = KARTE.gelaendeBauen(grafik.szene, welt, { stufe, grafik });
-  canvas.setAttribute('aria-label', NAMEN.wald);
+  canvas.setAttribute('aria-label', KARTE.NAME);
   grafik.nachbild = new Nachbild(grafik);
 
   fortschritt(0.45, 'Figur …');
@@ -144,7 +147,7 @@ async function start() {
   const einst = einstellungenBauen(document.querySelector('#pause [data-einstellungs-zeilen]'), { stufe: () => grafik.stufe, beiStufe: w => { grafik.stufeSetzen(w); stufeMerken(w); eigeneStufe = true; } });
   $('#los').onclick = () => eingabe.fangen();
   // Zurück ins Hauptmenü: Seite ohne ?direkt neu laden (Schalter wie ?webgl bleiben)
-  $('#zumMenue').onclick = () => { verlassenErlauben(); const q = new URLSearchParams(location.search); for (const k of ['direkt', 'ohnefang']) q.delete(k); location.search = q.toString().replace(/=(&|$)/g, '$1'); };
+  $('#zumMenue').onclick = () => { verlassenErlauben(); const q = new URLSearchParams(location.search); for (const k of ['direkt', 'ohnefang', 'etappe']) q.delete(k); location.search = q.toString().replace(/=(&|$)/g, '$1'); };
   // Nur mit Fingern und Controller sichtbar: zurück zum Start (auf der Tastatur T)
   $('#zumStart').onclick = () => { zumStart(); eingabe.fangen(); };
   canvas.addEventListener('click', () => { if (!eingabe.gefangen && !amEnde()) eingabe.fangen(); });
@@ -308,7 +311,7 @@ async function start() {
     haken.bild(dt, griffBild, grafik.breite, grafik.hoehe, eingabe.gefangen);
     anzeige.bild(dt);
     // Musik folgt dem Schwung: schnell hinauf, langsam wieder hinunter, damit sie nicht bei jedem Stehenbleiben abbricht
-    { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); musikSchwung(schwung, !eingabe.gefangen); }
+    { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); const P = kampf.phase, still = ['auftritt', 'tod', 'verloren'].includes(P); musikSchwung(P === 'kampf' ? 0.42 + 0.33 * kampf.G.wut + 0.25 * schwung : still ? 0 : schwung, !eingabe.gefangen && !kampf.immer, P === 'kampf' ? 'kampf' : still ? 'warten' : kampf.ort.stadt ? 'stadt' : 'wald'); }
     grafik.lichtFolgen(fz);
     weltBild?.(dt, grafik.kamera, fz);
     grafik.nachbild?.bild(zug);

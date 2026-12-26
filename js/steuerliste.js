@@ -1,7 +1,7 @@
 // Tafel „Steuerung“ in Hauptmenü und Pause: eine Liste je Eingabe (Maus und Tastatur, Finger, Controller).
-import './kampftouch.js?v=r0.2';   // ergänzt ZEICHEN um Seile, Klingen und Gas
-import { ZEICHEN } from './touch.js?v=r0.2';
-import { padTexte } from './pad.js?v=r0.2';
+import './kampftouch.js?v=r0.3';   // ergänzt ZEICHEN um Seile, Klingen und Gas
+import { ZEICHEN } from './touch.js?v=r0.3';
+import { padTexte } from './pad.js?v=r0.3';
 
 const k = (...t) => t.map(x => `<kbd>${x}</kbd>`).join(' '), z = (...n) => n.map(x => `<i class="zeichen-knopf">${ZEICHEN[x]}</i>`).join('');
 const MAUS = [
@@ -35,6 +35,6 @@ const PAD = [
 const liste = (klasse, zeilen, pad) => `<dl class="liste ${klasse}">${zeilen.map(([a, b]) => `<dt${pad ? ` data-pad-text="${a}"` : ''}>${pad ? '' : a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 export function steuerungBauen(ziel) {
   ziel.innerHTML = liste('nur-maus', MAUS) + liste('nur-touch', FINGER) + liste('nur-pad', PAD, true)
-    + '<p class="klein farben"><i class="o"></i>Orange trägt dich: Seile und Gas <i class="s"></i>Hellgrün ist schwach: Nacken und Knie</p>';
+    + '<p class="klein farben"><i class="o"></i>Orange trägt dich: Seile und Gas <i class="s"></i>Hellgrün ist schwach: Nacken, Knie, Masken</p>';
   padTexte(ziel);
 }

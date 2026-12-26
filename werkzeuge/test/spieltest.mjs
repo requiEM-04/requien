@@ -1,4 +1,4 @@
-// Spieltest für REQUIEN: Versionen, Menü, Einstellungen, Laufen, Seile, alle vier Etappen, Niederlage, Finger und Controller.
+// Spieltest für REQUIEN: Versionen, Menü, Einstellungen, Laufen, Seile, alle Etappen, Niederlage, Finger und Controller.
 // Die Teile hängen nicht voneinander ab und laufen gleichzeitig (je ein eigener Prozess); --nur lauf,seile wählt einzelne aus.
 // Ohne Server: Playwright liefert die Dateien direkt aus dem Repo. SwiftShader und ?webgl (Headless-WebGPU bricht ab).
 // Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,seile,siedlung,novize,buesser,kantorin,kuester,omen,niederlage,touch,daumen,pad] [--bilder ordner]
@@ -15,7 +15,7 @@ if (BILDER) mkdirSync(BILDER, { recursive: true });
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 
 // ---------- Verteiler: ohne --teil je Teil ein Prozess, höchstens vier zugleich ----------
-const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'kantorin', 'kuester', 'omen', 'niederlage', 'touch', 'daumen', 'pad'];
+const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'kantorin', 'kuester', 'omen', 'niederlage', 'touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior'];
 const TEIL = arg.includes('--teil') ? arg[arg.indexOf('--teil') + 1] : null;
 if (!TEIL) {
   const nur = arg.includes('--nur') ? arg[arg.indexOf('--nur') + 1].split(',') : TEILE, schlange = [...nur];
@@ -36,7 +36,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- Versionen: jeder Modul-Import trägt dieselbe ?v=, nur requien.-Schlüssel ----------
-const VERSION = 'r0.2';
+const VERSION = 'r0.3';
 if (TEIL === 'menue') {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)], falsch = [];
   for (const f of dateien) {
@@ -51,7 +51,7 @@ if (TEIL === 'menue') {
 }
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync'] });
-const ctx = await b.newContext(['touch', 'daumen', 'pad'].includes(TEIL) ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
+const ctx = await b.newContext(['touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior'].includes(TEIL) ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
 await ctx.route('http://requien.test/**', r => {
   const u = new URL(r.request().url());
   let f = join(W, decodeURIComponent(u.pathname));
@@ -72,6 +72,9 @@ const laden = async (etappe, { vorspann = false } = {}) => {
   await p.evaluate(v => { __tg.festDt = 1 / 60; __tg.schritte = 0; if (!v) __tg.kampf.gesehenVorspann = true; __tg.eingabe.fangen(); }, vorspann);
   await bilder(3); await p.evaluate(() => { __tg.ohneBild = true; });   // drei Bilder wirklich zeichnen, danach nur rechnen (viel schneller)
 };
+// Zählt, was nach dem Laden noch übersetzt oder in großen Stücken hochgeladen wird: das ruckt am Handy
+const nachladen = () => p.addInitScript(() => { const z = window.__neu = { shader: 0, netze: 0 }, P = WebGL2RenderingContext.prototype, l = P.linkProgram, d = P.bufferData;
+    P.linkProgram = function (...a) { z.shader++; return l.apply(this, a); }; P.bufferData = function (...a) { if ((typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0) > 20000) z.netze++; return d.apply(this, a); }; });
 const foto = async name => { if (!BILDER) return; await p.evaluate(() => { __tg.ohneBild = false; }); await bilder(1); await p.screenshot({ path: join(BILDER, name + '.png') }); await p.evaluate(() => { __tg.ohneBild = true; }); };
 const bilder = n => p.evaluate(n => new Promise(r => { __tg.schritte = n; const t = () => __tg.schritte > 0 ? requestAnimationFrame(t) : r(); t(); }), n);
 const zustand = () => p.evaluate(() => { const s = __tg.steuerung, h = __tg.haken; return { x: s.fuss.x, y: s.fuss.y, z: s.fuss.z, v: Math.hypot(s.v.x, s.v.z), v3: Math.hypot(s.v.x, s.vy, s.v.z), boden: s.amBoden, ereignis: s.ereignis, slide: !!s.slide, dash: !!s.luftDash, seile: h.seiten.filter(q => q.dran).length, gas: h.gas, gasAn: !!h.gasAn, etappe: __tg.kampf.etappe, phase: __tg.kampf.phase, herzen: __tg.kampf.herzen }; });
@@ -92,11 +95,11 @@ const spieler = (n, saat = 1) => p.evaluate(([n, saat]) => new Promise(fertig =>
     if (K.regie) { if (K.regie.t > 1) e.gedrueckt.add('Space'); } else if (K.griffT) { if (i % 14 === 0) e.gedrueckt.add('Hieb'); } else if (K.phase !== 'verloren') {
       an('KeyW'); B.t--; Q.n++; Q.tempo += Math.hypot(S.v.x, S.vy, S.v.z); if (S.amBoden) Q.boden++;
       if (i % 25 === 0) { B.fx = (Math.random() - 0.5) * 0.25; B.fy = (Math.random() - 0.5) * 0.18; }
-      const G = K.G, w = K.wohin, u = K.etappe ? null : K.uebung.find(u => u.zustand === 'an'), h = 10 + 18 * G.mass; let z;
+      const G = K.G, w = K.wohin, u = K.E.uebung ? K.uebung.find(u => u.zustand === 'an') : null, h = 10 + 18 * G.mass; let z;
       if (w) z = u ? u.p : { x: w.x, y: Math.max(w.y, 14), z: w.z };
       else {
         if (B.t <= 0) { B.modus = B.modus === 'weg' ? 'an' : 'weg'; B.t = B.modus === 'weg' ? 70 + Math.random() * 60 : 150 + Math.random() * 120; }
-        const auf = ['Nacken', 'Knie_L', 'Knie_R'].map(q => G.zone(q)).find(q => q.zustand === 'an');
+        const auf = G.schwachstellen.map(q => G.zone(q)).find(q => q.zustand === 'an');
         z = B.modus === 'weg' ? { x: S.fuss.x * 1.6 - G.p.x * 0.6 + (S.fuss.z - G.p.z) * 0.8, y: h, z: S.fuss.z * 1.6 - G.p.z * 0.6 - (S.fuss.x - G.p.x) * 0.8 } : auf ? auf.p : { x: G.p.x + 10, y: h, z: G.p.z + 14 };
       }
       const k = g.kam.k.position, dx = z.x - k.x, dz = z.z - k.z, zw = Math.atan2(-dx, -dz) + B.fx - g.kam.gier, zn = Math.max(-0.9, Math.min(0.9, Math.atan2(z.y - k.y, Math.hypot(dx, dz)) + 0.1)) + B.fy - g.kam.nick;
@@ -123,7 +126,7 @@ if (TEIL === 'menue') {
 // ---------- Hauptmenü, Einstellungen, Spielstand ----------
 if (TEIL === 'menue') {
   await p.goto('http://requien.test/?webgl'); await p.waitForSelector('body.menue-da #hauptmenue:not([hidden])');
-  pruef(await p.title() === 'REQUIEN: Cut the Saints' && await p.isVisible('.punkt.haupt') && await p.isHidden('[data-spiel=neu]') && (await text('.punkt.haupt em')) === 'Spielen', 'Erster Besuch: Titel, „Spielen“, kein „Neu beginnen“');
+  pruef(await p.title() === 'REQUIEN: Cut the Saints' && await p.isVisible('.punkt.haupt') && await p.isHidden('[data-tafel-auf=kapitel]') && (await text('.punkt.haupt em')) === 'Spielen', 'Erster Besuch: Titel, „Spielen“, keine Kapitel');
   await p.click('[data-tafel-auf=einstellungen]'); pruef(await p.isVisible('#hauptmenue [data-tafel=einstellungen]'), 'Einstellungen öffnen');
   await p.click('#hauptmenue [data-wahl="grafik"] [data-wert="leicht"]'); await p.click('#hauptmenue [data-wahl="blitze"] [data-wert="gedaempft"]'); await p.click('#hauptmenue [data-wahl="wackeln"] [data-wert="halb"]'); await p.click('#hauptmenue [data-ton-aus]');
   const ls = await p.evaluate(() => ({ ...localStorage }));
@@ -132,9 +135,10 @@ if (TEIL === 'menue') {
   await p.keyboard.press('Escape'); pruef(await p.isHidden('#hauptmenue [data-tafel=einstellungen]') && await p.isVisible('nav.menue'), 'Esc schließt die Einstellungen');
   await p.click('[data-tafel-auf=steuerung]'); pruef(await p.isVisible('#hauptmenue .liste.nur-maus') && await p.isHidden('#hauptmenue .liste.nur-touch'), 'Steuerung zeigt Maus und Tastatur'); await p.click('[data-tafel=steuerung] .zurueck');
   await p.evaluate(() => { localStorage.setItem('requien.stand', '6'); localStorage.setItem('requien.omen', '83.4'); }); await p.reload(); await p.waitForSelector('body.menue-da');
-  pruef((await text('.punkt.haupt')).includes('Omen herausfordern') && (await text('.punkt.haupt')).includes('1:23'), 'Nach dem Sieg: Omen herausfordern, Bestzeit');
+  pruef((await text('.punkt.haupt')).includes('Weiterspielen') && (await text('.punkt.haupt')).includes('Immerruh'), 'Nach Omen geht es in der Stadt weiter');
+  await p.click('[data-tafel-auf=kapitel]'); pruef(await p.locator('[data-kapitel] button').count() === 7 && (await text('[data-kapitel] button:nth-child(6)')).includes('Omen'), 'Kapitel: alles Erreichte lässt sich noch einmal spielen'); await p.click('[data-tafel=kapitel] .zurueck');
   await p.evaluate(() => localStorage.setItem('requien.stand', '1')); await p.reload(); await p.waitForSelector('body.menue-da');
-  pruef((await text('.punkt.haupt')).includes('Weiterspielen') && (await text('.punkt.haupt')).includes('Der Novize') && await p.isVisible('[data-spiel=neu]'), 'Mit Spielstand: Weiterspielen beim Novizen, Neu beginnen');
+  pruef((await text('.punkt.haupt')).includes('Weiterspielen') && (await text('.punkt.haupt')).includes('Der Novize') && await p.isVisible('[data-tafel-auf=kapitel]'), 'Mit Spielstand: Weiterspielen beim Novizen, Kapitel');
   // Vom Menü bis ins Spiel, Pause und zurück ins Menü
   await p.click('.punkt.haupt'); await p.waitForSelector('#pause:not([hidden])', { timeout: 60000 });
   pruef((await text('#pauseTitel')) === 'Der Novize' && (await text('#los em')) === 'Los', 'Geladen: Auftrag und „Los“');
@@ -172,12 +176,12 @@ if (TEIL === 'siedlung') {
   const q = await spieler(2700, 2), z = await zustand(); pruef(z.etappe === 1, 'Zum Ausguck geschwungen (' + (q.i / 60).toFixed(0) + ' s)');
   pruef(await p.evaluate(() => localStorage.getItem('requien.stand')) === '1', 'Spielstand gemerkt');
 }
-for (const [teil, nr, name] of [['novize', 1, 'Der Novize'], ['buesser', 2, 'Der Büßer'], ['kantorin', 3, 'Die Kantorin'] /* wartet auf ihr Lied, dauert länger */, ['kuester', 4, 'Der Küster']]) if (TEIL === teil) {
-  await laden(nr); const q = await spieler(teil === 'kantorin' ? 5700 : 4500, 1), z = await zustand(); pruef(z.etappe === nr + 1 && z.herzen === 4, name + ' erlöst, nächste Etappe mit vollen Herzen: ' + bericht(q)); pruef(q.tempo > 12, 'Im Fluss geblieben');
+for (const [teil, nr, name] of [['novize', 1, 'Der Novize'], ['buesser', 2, 'Der Büßer'], ['kantorin', 3, 'Die Kantorin'] /* wartet auf ihr Lied, dauert länger */, ['kuester', 4, 'Der Küster'] /* hoch oben, braucht mehrere Anflüge */]) if (TEIL === teil) {
+  await laden(nr); const q = await spieler(['kantorin', 'kuester'].includes(teil) ? 5700 : 4500, 1), z = await zustand(); pruef(z.etappe === nr + 1 && z.herzen === 4, name + ' erlöst, nächste Etappe mit vollen Herzen: ' + bericht(q)); pruef(q.tempo > 12, 'Im Fluss geblieben');
 }
 if (TEIL === 'omen') {
   await laden(5); const q = await spieler(4200, 3), z = await zustand(); pruef(z.phase === 'ende', 'Omen erlöst: ' + bericht(q)); await bilder(30); await foto('ende');
-  pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '6' && +localStorage.getItem('requien.omen') > 0), 'Schlusstafel, Stand und Bestzeit');
+  pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '6' && +localStorage.getItem('requien.omen') > 0) && (await text('#kampf .ende [data-e=weiter]')).includes('Immerruh'), 'Schlusstafel, Stand, Bestzeit, weiter in die Stadt');
   pruef(await p.isHidden('#pause') && await p.evaluate(() => !document.body.classList.contains('gefangen')), 'Maus frei, keine Pause darüber'); await p.click('#kampf .ende [data-e=noch]'); await bilder(5); const n = await zustand(); pruef(n.phase !== 'ende' && n.herzen === 4 && await p.isHidden('#kampf .ende'), '„Noch einmal“ beginnt den Kampf neu');
 }
 if (TEIL === 'niederlage') {
@@ -204,8 +208,7 @@ if (TEIL === 'touch') {
   await p.tap('[data-tafel-auf=einstellungen]'); pruef(await p.isVisible('[data-wahl="folgt"]') && !(await p.innerText('#hauptmenue [data-tafel=einstellungen]')).toUpperCase().includes('MAUS'), 'Einstellungen: „Kamera folgt“ da, keine Maus');
 
   // Nach dem Laden darf nichts mehr übersetzt oder in großen Stücken hochgeladen werden, das ruckt am Handy
-  await p.addInitScript(() => { const z = window.__neu = { shader: 0, netze: 0 }, P = WebGL2RenderingContext.prototype, l = P.linkProgram, d = P.bufferData;
-    P.linkProgram = function (...a) { z.shader++; return l.apply(this, a); }; P.bufferData = function (...a) { if ((typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0) > 20000) z.netze++; return d.apply(this, a); }; });
+  await nachladen();
   await laden(5);
   await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; });
   for (const [x, y, z] of [[0, 42.2, 98], [3, 42.2, 193], [89, 36.2, 85], [0, 20, 44]]) { await setze(x, y, z, 0); await bilder(2); await p.evaluate(() => { __tg.kam.gier += Math.PI; }); await bilder(2); }
@@ -232,33 +235,83 @@ if (TEIL === 'touch') {
 // ---------- Ein träger Daumen gegen jedes Requiem ----------
 // Der Kampf muss für einen Menschen am Handy zu schaffen sein. Dieser Spieler hat nur Stick, Seil-Knopf und Klingen, sieht alles 0,6 s zu
 // spät, ändert den Stick zweimal je Sekunde, zittert beim Zielen und übersieht den grünen Knopf oft. Die Kamera fasst er nie an
-if (TEIL === 'daumen') {
-  const daumen = max => p.evaluate(max => new Promise(async fertig => {
-    let a = 7919; Math.random = () => { a = (a * 1664525 + 1013904223) % 4294967296; return a / 4294967296; };
-    const g = __tg, K = g.kampf, S = g.steuerung, E = g.eingabe, G = K.G, bild = n => new Promise(ok => { g.schritte = n; const w = () => g.schritte > 0 ? requestAnimationFrame(w) : ok(); w(); });
-    const Q = { verletzt: 0, tode: 0, drehung: 0 }, wahr = []; let t = 0, stick = [0, 1], stickT = 0, kalt = 0, blickT = 0, herz = K.herzen, war = '', seite = 1, gier = G.gier;
-    while (t < max && G.lebt) {
-      const n = G.zone('Nacken'), x = S.fuss.x - G.p.x, z = S.fuss.z - G.p.z, w = Math.atan2(x, z) - G.gier;
-      wahr.push({ d: Math.hypot(x, z), a: Math.atan2(Math.sin(w), Math.cos(w)), auf: n.zustand === 'an' || G.kniet, knie: ['Knie_L', 'Knie_R'].some(q => G.zone(q).zustand === 'an'), bereit: !!K.ziel, griff: K.griffT > 0, phase: K.phase });
-      const W = wahr[Math.max(0, wahr.length - 9)]; if (wahr.length > 12) wahr.shift(); stickT -= 1 / 15; kalt -= 1 / 15; let hieb = false;
-      if (W.griff) { if (kalt <= 0) { hieb = true; kalt = 0.17; } } else {
-        if (stickT <= 0) {
-          stickT = 0.5; const zittern = (Math.random() - 0.5) * 0.7;
-          if (W.phase !== 'kampf') { stick = [zittern, 1]; if ((blickT -= 0.5) <= 0) { blickT = 1.5; g.touch.hinsehen = true; } }
-          else if ((W.auf && (Math.abs(W.a) > 1.75 || G.kniet)) || (!W.auf && W.knie)) stick = [zittern, 1];
-          else { if (Math.abs(W.a) > 0.5) seite = W.a > 0 ? 1 : -1; stick = [seite, Math.max(-0.6, Math.min(0.8, (W.d - 26 * G.mass - 8) / 18))]; }
-        }
-        if (W.bereit && kalt <= 0 && Math.random() < 0.12) { hieb = true; kalt = 0.6; }
+const daumen = max => p.evaluate(max => new Promise(async fertig => {
+  let a = 7919; Math.random = () => { a = (a * 1664525 + 1013904223) % 4294967296; return a / 4294967296; };
+  const g = __tg, K = g.kampf, S = g.steuerung, E = g.eingabe, bild = n => new Promise(ok => { g.schritte = n; const w = () => g.schritte > 0 ? requestAnimationFrame(w) : ok(); w(); });
+  const Q = { verletzt: 0, tode: 0, drehung: 0 }, wahr = []; let t = 0, stick = [0, 1], stickT = 0, kalt = 0, blickT = 0, herz = K.herzen, war = '', seite = 1, G = K.G, gier = G.gier;
+  while (t < max && K.trupp.some(q => q.lebt)) {
+    if (G !== K.G) { G = K.G; gier = G.gier; }
+    const n = G.zone('Nacken'), x = S.fuss.x - G.p.x, z = S.fuss.z - G.p.z, w = Math.atan2(x, z) - G.gier;
+    wahr.push({ d: Math.hypot(x, z), a: Math.atan2(Math.sin(w), Math.cos(w)), auf: n.zustand === 'an' || G.kniet, knie: G.paar.some(q => G.zone(q).zustand === 'an'), bereit: !!K.ziel, griff: K.griffT > 0, phase: K.phase });
+    const W = wahr[Math.max(0, wahr.length - 9)]; if (wahr.length > 12) wahr.shift(); stickT -= 1 / 15; kalt -= 1 / 15; let hieb = false;
+    if (W.griff) { if (kalt <= 0) { hieb = true; kalt = 0.17; } } else {
+      if (stickT <= 0) {
+        stickT = 0.5; const zittern = (Math.random() - 0.5) * 0.7;
+        if (W.phase !== 'kampf') { stick = [zittern, 1]; if ((blickT -= 0.5) <= 0) { blickT = 1.5; g.touch.hinsehen = true; } }
+        else if ((W.auf && (Math.abs(W.a) > 1.75 || G.kniet)) || (!W.auf && W.knie)) stick = [zittern, 1];
+        else { if (Math.abs(W.a) > 0.5) seite = W.a > 0 ? 1 : -1; stick = [seite, Math.max(-0.6, Math.min(0.8, (W.d - 26 * G.mass - 8) / 18))]; }
       }
-      const l = Math.max(1, Math.hypot(...stick)); E.achse.x = stick[0] / l; E.achse.y = stick[1] / l;
-      if (hieb) { E.unten.delete('Seil'); E.gedrueckt.add('Hieb'); } else if (!E.unten.has('Seil')) { E.unten.add('Seil'); E.gedrueckt.add('Seil'); }
-      if (K.regie && K.regie.t > 1) K.tipp = true;
-      await bild(4); t += 1 / 15; Q.drehung = Math.max(Q.drehung, Math.abs(Math.atan2(Math.sin(G.gier - gier), Math.cos(G.gier - gier))) * 57.3 * 15); gier = G.gier;
-      if (K.herzen < herz) Q.verletzt++; herz = K.herzen; if (K.phase === 'verloren' && war !== 'verloren') Q.tode++; war = K.phase;
+      if (W.bereit && kalt <= 0 && Math.random() < 0.12) { hieb = true; kalt = 0.6; }
     }
-    E.unten.delete('Seil'); E.achse.x = E.achse.y = 0; fertig({ ...Q, sieg: !G.lebt, t });
-  }), max);
+    const l = Math.max(1, Math.hypot(...stick)); E.achse.x = stick[0] / l; E.achse.y = stick[1] / l;
+    if (hieb) { E.unten.delete('Seil'); E.gedrueckt.add('Hieb'); } else if (!E.unten.has('Seil')) { E.unten.add('Seil'); E.gedrueckt.add('Seil'); }
+    if (K.regie && K.regie.t > 1) K.tipp = true;
+    await bild(4); t += 1 / 15; Q.drehung = Math.max(Q.drehung, Math.abs(Math.atan2(Math.sin(G.gier - gier), Math.cos(G.gier - gier))) * 57.3 * 15); gier = G.gier;
+    if (K.herzen < herz) Q.verletzt++; herz = K.herzen; if (K.phase === 'verloren' && war !== 'verloren') Q.tode++; war = K.phase;
+  }
+  E.unten.delete('Seil'); E.achse.x = E.achse.y = 0; fertig({ ...Q, sieg: !K.trupp.some(q => q.lebt), t });
+}), max);
+if (TEIL === 'daumen') {
   for (const [nr, name, zeit] of [[1, 'Novize', 60], [2, 'Büßer', 90], [3, 'Kantorin', 120], [4, 'Küster', 170], [5, 'Omen', 150]]) { await laden(nr); const q = await daumen(zeit); pruef(q.sieg && q.tode < 2, `${name}: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren, dreht höchstens ${q.drehung.toFixed(0)}° je Sekunde`); }
+}
+
+// ---------- Stadt: Ankunft, drei Särge, Kanzel ----------
+if (TEIL === 'stadt') {
+  await nachladen(); await laden('zwei'); await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; });
+  for (const [x, y, z] of [[0, 42.2, 95], [142, 42.2, 166], [-106, 20, 100], [0, 30, 40], [60, 50, 40]]) { await setze(x, y, z, 0); await bilder(2); await p.evaluate(() => { __tg.kam.gier += Math.PI; }); await bilder(2); }
+  await p.evaluate(() => { const K = __tg.kampf; K.regie && K.szeneAus(); K.haken.alleLoesen(); for (const u of K.uebung) u.setzen('an'); for (const m of K.menschen) m.f.huelle.visible = true; }); await bilder(3);
+  await p.evaluate(() => { const K = __tg.kampf, G = K.G; K.verletzen({ x: 0, y: 1, z: 1 }, 10); K.schockwelle(G.p.clone(), 20); K.schnitt(G.zone('Nacken').p.clone(), G.p.clone().set(0, 0, -1), 1); }); await bilder(4);
+  const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Stadt, Zwillinge, Särge: nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
+  await laden('stadt', { vorspann: true }); await bilder(90); pruef(await p.evaluate(() => !!__tg.kampf.regie ) && (await text('#kampf .satz')).length > 10, 'Ankunft läuft mit Untertiteln'); await foto('ankunft');
+  await p.keyboard.press('Space'); await bilder(3); pruef(await p.evaluate(() => !__tg.kampf.regie), 'Ankunft lässt sich überspringen');
+  await bilder(30); await p.evaluate(() => { __tg.ohneBild = false; }); await bilder(3); const marke = await p.evaluate(() => { const m = document.querySelector('#kampf .ziel'), r = m.getBoundingClientRect(); return { x: r.left, y: r.top, t: m.textContent.trim() }; }); await p.evaluate(() => { __tg.ohneBild = true; });
+  pruef(/\d+ m/.test(marke.t) && marke.x + marke.y > 20, 'Zielmarke steht im Bild und nennt die Entfernung (' + marke.t + ')');
+  // Der Daumen hält den Stick nach vorn und das Seil, schaut alle 1,2 s zur Marke und schlägt, wenn der Knopf grün ist
+  const q = await p.evaluate(() => new Promise(async fertig => {
+    let a = 7919; Math.random = () => { a = (a * 1664525 + 1013904223) % 4294967296; return a / 4294967296; };
+    const g = __tg, K = g.kampf, E = g.eingabe, bild = n => new Promise(ok => { g.schritte = n; const w = () => g.schritte > 0 ? requestAnimationFrame(w) : ok(); w(); }), Q = { t: 0, szenen: 0, saerge: 0 }; let kalt = 0, blick = 0, stick = 0, war = false;
+    while (Q.t < 120 && K.E.id === 'stadt') {
+      Q.t += 1 / 15; kalt -= 1 / 15; if ((blick -= 1 / 15) <= 0) { blick = 1.2; g.touch.hinsehen = true; } if ((stick -= 1 / 15) <= 0) { stick = 0.5; E.achse.x = (Math.random() - 0.5) * 0.7; E.achse.y = 1; }
+      if (K.ziel && kalt <= 0 && Math.random() < 0.3) { kalt = 0.6; E.unten.delete('Seil'); E.gedrueckt.add('Hieb'); } else if (!E.unten.has('Seil')) { E.unten.add('Seil'); E.gedrueckt.add('Seil'); }
+      if (K.regie && !war) Q.szenen++; war = !!K.regie; Q.saerge = Math.max(Q.saerge, K.uebung.filter(u => u.zustand !== 'an').length); await bild(4);
+    }
+    E.unten.delete('Seil'); E.achse.x = E.achse.y = 0; fertig(Q);
+  })), z = await zustand();
+  pruef(q.saerge === 3 && await p.evaluate(() => __tg.kampf.E.id === 'zwei'), 'Drei Särge aufgeschlagen, auf der Kanzel gelandet (' + q.t.toFixed(0) + ' s, ' + q.szenen + ' Szenen)');
+  pruef(await p.evaluate(() => localStorage.getItem('requien.stand')) === '7', 'Spielstand gemerkt');
+}
+
+// ---------- Zwillinge: zwei Requien zugleich ----------
+if (TEIL === 'zwei') {
+  await laden('zwei'); pruef(await p.evaluate(() => __tg.kampf.trupp.length === 2), 'Zwei Requien im Westhof');
+  const q = await daumen(150); pruef(q.sieg && q.tode < 2, `Zwillinge: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren`);
+  await laden('zwei'); const m = await spieler(4500, 1), z = await zustand(); pruef(z.etappe === 8, 'Zwillinge mit zwei einzelnen Seilen (Maus): ' + bericht(m));
+}
+
+// ---------- Der Prior: drei Gesichter, Hände über dem Nacken ----------
+if (TEIL === 'prior') {
+  await nachladen(); await laden('prior'); await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; }); await bilder(2); await p.evaluate(() => { __tg.ohneBild = true; });
+  const zeigen = async name => { await p.evaluate(() => { __tg.ohneBild = false; }); await bilder(2); await p.evaluate(() => { __tg.ohneBild = true; }); await foto(name); };
+  await p.evaluate(() => { const K = __tg.kampf, G = K.G; K.gesehen = { prior: true }; K.auftritt(); K.verletzenEcht = K.verletzen; K.verletzen = () => false; G.waehlen = () => {}; K.S.lenker = () => 0; }); await bilder(20);
+  const lage = () => p.evaluate(() => { const G = __tg.kampf.G; return ['Nacken', 'Maske_L', 'Maske_R'].map(n => G.zone(n).zustand).join(' ') + (G.blind ? ' blind' : ''); }), hieb = n => p.evaluate(n => { const G = __tg.kampf.G; return G.treffer(G.zone(n), 25); }, n);
+  pruef(await lage() === 'aus an an', 'Hände über dem Nacken, zwei Masken im Rücken');
+  pruef(await hieb('Maske_L') === 'maske', 'Eine Maske bricht'); await bilder(90); await zeigen('prior_maske'); pruef(await lage() === 'an zerschlagen aus', 'Der Nacken liegt frei, die andere Maske dreht er weg');
+  pruef(await hieb('Nacken') === 'kerbe', 'Erster Schnitt'); await bilder(300); pruef(await lage() === 'aus zerschlagen an', 'Danach ist er wieder zu');
+  pruef(await hieb('Maske_R') === 'blind', 'Zweite Maske: blind'); await bilder(620); pruef(await lage() === 'an zerschlagen zerschlagen blind', 'Blind bleibt der Nacken frei'); await zeigen('prior_blind');
+  const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
+  await laden('prior'); const q = await daumen(150); pruef(q.sieg && q.tode < 2, `Prior: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren, dreht höchstens ${q.drehung.toFixed(0)}° je Sekunde`);
+  await bilder(700); pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.isHidden('#kampf .ende [data-e=weiter]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '9' && +localStorage.getItem('requien.prior') > 0), 'Schlusstafel, alles geschafft, Bestzeit'); await foto('prior_ende');
+  await laden('prior'); const m = await spieler(5700, 1); pruef((await zustand()).phase === 'ende', 'Prior mit zwei einzelnen Seilen (Maus): ' + bericht(m));
 }
 
 // ---------- Controller (nachgestellt) ----------

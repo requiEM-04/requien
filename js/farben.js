@@ -11,6 +11,8 @@ export const PALETTE = {
   stein: ['#A79F8E', '#746D5F', '#3A362F'],
   stein2: ['#9A988E', '#696861', '#35342F'],
   stein3: ['#B5A78D', '#83765F', '#443B2E'],
+  sarg: ['#7A5F48', '#4B3829', '#221912'],       // Särge: dunkles, geöltes Holz
+  grab: ['#AFA287', '#7E725E', '#40382F'],       // Grabtürme der Stadt: heller, rußiger Kalkstein
   holz: ['#A08A6C', '#695642', '#30281F'],
   schindel: ['#8D8069', '#574D3F', '#28231D'],
   eisen: ['#8F8D86', '#54534F', '#282726'],
@@ -47,6 +49,14 @@ export const PALETTE = {
   lampe: ['#FFDFA6', '#E9A557', '#7C4A2C'],
   schnitt: ['#F4F1E8', '#D5DAD6'],                // Klingen und Wind
 };
+// Stimmung je Welt: tauscht Himmel, Dunst und Sonnenlicht aus, bevor die Stoffe entstehen (start.js). Der Wald ist die Grundstimmung
+export const STIMMUNG = {
+  abend: {   // die Stadt: letzte Stunde vor der Nacht, schwerer Rauch von tausend Kerzen
+    himmel: ['#585D63', '#857C73', '#B99C7F'], tiefe: ['#8E7A63', '#5F564C', '#38332D'], wolke: ['#C2AB90', '#827B77', '#5B5B5F'],
+    sonnlicht: '#FFCF9E', sonne: '#FFE3B8',
+  },
+};
+export const stimmungSetzen = name => { if (STIMMUNG[name]) Object.assign(PALETTE, STIMMUNG[name]); };
 export const FARBEN = {
   wind: { kern: '#FBF8F0', rand: PALETTE.schnitt[1] },          // Wind-Streifen, Klingen
   signal: { licht: PALETTE.orange[0], mitte: PALETTE.orange[1], schatten: PALETTE.orange[2] },
