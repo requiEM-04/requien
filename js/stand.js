@@ -1,6 +1,6 @@
 // Spielstand: wie weit man ist (Platz in ETAPPEN, etappen.js; STUFEN = alles geschafft) und die besten Zeiten der Großen.
 // Ohne drei.js, damit das Hauptmenü ihn sofort lesen kann.
-export const STUFEN = 8;
+export const STUFEN = 9;
 const STAND = 'requien.stand', BEST = 'requien.', FOLGE = 'requien.folge';
 const zahl = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
 const merke = (k, w) => { try { localStorage.setItem(k, String(w)); } catch (e) { /* ohne Speicher */ } };

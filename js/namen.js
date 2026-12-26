@@ -48,5 +48,6 @@ export const STATIONEN = [
   [NAMEN.omen, 'Er schläft in der Mitte des Waldes. Drei Schnitte in den Nacken. Ein gebrochenes Knie öffnet ihn.'],
   [NAMEN.stadt, 'In drei Särgen klopft es. Schwing dich durch die Unterstadt, schlag sie auf und lande auf der Kanzel.'],
   [NAMEN.zwei, 'Sie liegen im Westhof, zwei zugleich. Nur einer schlägt zu, der andere wartet. Ein Schnitt für den Großen, zwei für den Kleinen.'],
-  [NAMEN.zwei, 'Die Zwillinge sind erlöst. Tritt noch einmal gegen sie an.'],
+  [NAMEN.prior, 'Er wartet auf dem Platz vor dem Dom. Zerschlag die Masken an seinem Hinterkopf, dann nimmt er die Hände vom Nacken. Drei Schnitte.'],
+  [NAMEN.prior, 'Der Prior ist erlöst. Tritt noch einmal gegen ihn an.'],
 ];

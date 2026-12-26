@@ -35,6 +35,6 @@ const PAD = [
 const liste = (klasse, zeilen, pad) => `<dl class="liste ${klasse}">${zeilen.map(([a, b]) => `<dt${pad ? ` data-pad-text="${a}"` : ''}>${pad ? '' : a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 export function steuerungBauen(ziel) {
   ziel.innerHTML = liste('nur-maus', MAUS) + liste('nur-touch', FINGER) + liste('nur-pad', PAD, true)
-    + '<p class="klein farben"><i class="o"></i>Orange trägt dich: Seile und Gas <i class="s"></i>Hellgrün ist schwach: Nacken und Knie</p>';
+    + '<p class="klein farben"><i class="o"></i>Orange trägt dich: Seile und Gas <i class="s"></i>Hellgrün ist schwach: Nacken, Knie, Masken</p>';
   padTexte(ziel);
 }

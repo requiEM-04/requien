@@ -14,6 +14,7 @@ export const ETAPPEN = [
   { id: 'omen', welt: 'wald', start: 'ausguck', gegner: ['omen'], wach: 64, flug: 36, boss: true },
   { id: 'stadt', welt: 'stadt', start: 'ankunft', uebung: true },
   { id: 'zwei', welt: 'stadt', start: 'kanzel', gegner: ['zwei1', 'zwei2'], wach: 64, flug: 17 },
+  { id: 'prior', welt: 'stadt', start: 'kanzel', gegner: ['prior'], wach: 78, flug: 46, decke: 78, boss: true },
 ];
 export const LETZTE = ETAPPEN.length - 1;
 // hoch = Höhe in m (Modell: 26, 11, 9 m), dreh = Grad je Sekunde, tempo = Trägheit der Bewegungen: größer heißt langsamer,
@@ -28,6 +29,8 @@ export const GEGNER = {
   // Die Zwillinge: zwei Novizen zugleich. Nur einer holt aus, der andere stellt sich dazu
   zwei1: { art: 'schmal', ort: 'west', ab: [6, -9], blick: 1.15, hoch: 23, modell: 11, kerben: 1, tempo: 0.72, dreh: 23, pause: [1.6, 2.6], raum: 22, angriffe: ['Wischen_L', 'Wischen_R'] },
   zwei2: { art: 'schmal', ort: 'west', ab: [-4, 10], blick: 1.35, hoch: 20.5, modell: 11, kerben: 2, tempo: 0.68, dreh: 25, pause: [1.8, 2.8], raum: 22, angriffe: ['Wischen_L', 'Wischen_R'] },
+  // Der Prior: masken = zwei Gesichter am Hinterkopf statt der Knie (gegner.js)
+  prior: { ort: 'mitte', blick: 0, masken: true, hoch: 60, modell: 26, kerben: 3, tempo: 0.74, dreh: 20, pause: [1.3, 2.2], raum: 40 },
 };
 export const platz = id => ETAPPEN.findIndex(e => e.id === id);
 // Womit es losgeht: ?etappe=<id oder Nummer>, sonst die Wahl aus dem Menü (neu = von vorn, k5 = Kapitel an Platz 5), sonst der Spielstand

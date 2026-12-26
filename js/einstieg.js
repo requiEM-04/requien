@@ -9,7 +9,7 @@ import './padmenue.js?v=r0.3';
 import { einstellungenBauen } from './einstellungen.js?v=r0.3';
 import { musikStart } from './musik.js?v=r0.3';
 import { STATIONEN } from './namen.js?v=r0.3';
-import { ETAPPEN, LETZTE, ersteEtappe } from './etappen.js?v=r0.3';
+import { ETAPPEN, LETZTE, GEGNER, ersteEtappe } from './etappen.js?v=r0.3';
 import { STUFEN, standLesen, bestLesen, alsZeit } from './stand.js?v=r0.3';
 import { kulisseStarten } from './kulisse.js?v=r0.3';
 
@@ -20,18 +20,19 @@ let kulisse = null;
 const spiel = () => import('./start.js?v=r0.3');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
-const VORAUS = [
-  '../vendor/gpu/drei-gpu.js?v=r187', '../vendor/gpu/rapier.js?v=0.21.0',
-  '../modelle/figur/schnitter.glb', '../modelle/riese/omen.glb', '../modelle/riese/schmal.glb', '../modelle/riese/vier.glb', '../modelle/riese/weide.glb', '../modelle/riese/hoch.glb',
-];
+// Nur was die Welt braucht, in der es weitergeht
+const VORAUS = () => {
+  const welt = ETAPPEN[ersteEtappe()].welt, arten = new Set(ETAPPEN.filter(e => e.welt === welt).flatMap(e => e.gegner || []).map(id => GEGNER[id].art || id));
+  return ['../vendor/gpu/drei-gpu.js?v=r187', '../vendor/gpu/rapier.js?v=0.21.0', '../modelle/figur/schnitter.glb', ...[...arten].map(a => `../modelle/riese/${a}.glb`)];
+};
 function vorausLaden() {
-  for (const u of VORAUS) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = new URL(u, import.meta.url).href; document.head.appendChild(l); }
+  for (const u of VORAUS()) { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = new URL(u, import.meta.url).href; document.head.appendChild(l); }
 }
 
 // ---------- Ladebildschirm ----------
 const TIPPS_ALLE = [
   'Je schneller du bist, desto tiefer geht der Schnitt. Hol Schwung, bevor du zuschlägst.',
-  'Hellgrüne Stellen sind schwach: der Nacken und bei den Großen auch die Knie.',
+  'Hellgrüne Stellen sind schwach: der Nacken und bei manchen auch Knie oder Masken.',
   'Nach einem Schnitt schützt Omen seinen Nacken. Brich ihm ein Knie, dann liegt er wieder offen.',
   'Jeder Angriff kündigt sich an: Er holt aus, das Holz knarrt, ein Pfeil zeigt die Richtung.',
   'Requien drehen sich langsam. Flieg um sie herum, statt auf sie zu.',
