@@ -1,19 +1,22 @@
-// Die Figur des Spielers: eigenes Modell (modelle/figur/laeufer.glb) mit 41 eigenen Bewegungen.
+// Die Figur des Spielers: der Schnitter (modelle/figur/schnitter.glb) mit 41 eigenen Bewegungen.
 // Regie-Blatt:
-// - Der eine Moment: aus dem Sprint abspringen, der Körper streckt sich lang durch die Luft, der Schal zieht nach.
+// - Der eine Moment: im Flug am Seil steht der Kapuzenzipfel waagrecht nach hinten, das Seilrad auf dem Rücken dreht und glüht.
 // - Aufbau: jeder Zustand (Boden, Luft, Seil, Wand, Schiene, Slide, Kante) liefert genau eine Haltung. Beim Wechsel wird nicht
 //   zwischen zwei Haltungen überblendet, sondern der Unterschied samt Restschwung klingt aus (wechsel()). Das bleibt weich und
 //   verwäscht keine Posen.
 // - Boden: Gehen, Laufen, Rennen, Vollsprint teilen sich einen Schritt-Takt; jeder Clip kennt sein Tempo (extras.tempo), die
 //   Füße rutschen dadurch nicht. Luft: die Haltung hängt an der senkrechten Geschwindigkeit, nicht an der Zeit.
-// - Danach: Füße am Hang (Zwei-Knochen-IK), Einfedern bei der Landung, Blick, Augen und Haare (kopf.js), zuletzt der Schal (tuch.js).
+// - Danach: Füße am Hang (Zwei-Knochen-IK), Einfedern bei der Landung, Blick und Auge (kopf.js), zuletzt Zipfel, Mantelschöße und Schärpe (tuch.js).
+// - Sicheln, Seilrad und Greifhaken bewegt klingen.js; das Seil beginnt am Werfer (seilPunkt).
 // - Kein Salto (Wunsch Colini 15.12.), keine Seitenneigung in Kurven.
 import * as T from 'drei';
-import { freieStrecke } from './physik.js?v=r0.1';
-import { Tuch } from './tuch.js?v=r0.1';
-import { Kopf } from './kopf.js?v=r0.1';
+import { freieStrecke } from './physik.js?v=r0.2';
+import { Tuch } from './tuch.js?v=r0.2';
+import { Kopf } from './kopf.js?v=r0.2';
+import { PALETTE } from './farben.js?v=r0.2';
+import { dunst } from './stoffe.js?v=r0.2';
 
-const DATEI = new URL('../modelle/figur/laeufer.glb', import.meta.url).href;
+const DATEI = new URL('../modelle/figur/schnitter.glb', import.meta.url).href;
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const weich = (x, a, b) => { const t = klemm((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const winkel = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -90,7 +93,7 @@ export class Figur {
     this.neiger = new T.Group();       // Neigung: Seil, Schiene, Hang, Beschleunigung
     this.huelle.add(this.neiger); this.neiger.add(innen);
     this.namen = []; this.knochen = []; const index = this.index = new Map();
-    innen.traverse(o => { if (o.isBone && !/^(Tuch|Haar|Auge|Iris)/.test(o.name)) { index.set(o.name, this.knochen.length); this.namen.push(o.name); this.knochen.push(o); } });
+    innen.traverse(o => { if (o.isBone && !/^(Zipfel|Schoss|Band|Auge|Lid|Haken|Greifer|Sichel|Rad)/.test(o.name)) { index.set(o.name, this.knochen.length); this.namen.push(o.name); this.knochen.push(o); } });
     this.stoffe(stoff, umriss);
     innen.updateMatrixWorld(true);
     this.skala = KOPF_HOEHE * groesse / Math.max(0.1, innen.getObjectByName('Head').getWorldPosition(new T.Vector3()).y);
@@ -126,20 +129,25 @@ export class Figur {
   }
   k(name) { return this.innen.getObjectByName(name); }
   hat(name) { return this.clips.has(name); }
-  // Zweite Figur mit denselben Bewegungen (Mitspieler): eigenes Skelett, Geometrie und Clips geteilt
-  klon(opt = {}) {
+  // Zweite Figur mit denselben Bewegungen: eigenes Skelett, Geometrie und Clips geteilt. zivil: ohne Seilrad, Werfer, Sicheln und
+  // Maske (Leute in der Siedlung)
+  klon({ zivil = false, ...opt } = {}) {
     const m = T.SkeletonUtils.clone(this.innen); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
     for (const o of [...m.children]) if (o.name === 'Umriss') m.remove(o);
-    return new Figur().aufbauen(m, this.clips, { ...this.opt, ...opt });
+    const f = new Figur().aufbauen(m, this.clips, { ...this.opt, ...opt });
+    if (zivil) { for (const o of f.netze) if (/^(eisen|holz|kupfer|seil|stahl|griff|maske)$/.test(o.userData.rolle)) o.visible = false; f.k('Rad').scale.setScalar(0.001); }
+    return f;
   }
 
   // ---------- Material und Umriss ----------
   stoffe(stoff, umriss) {
     const netze = [], teile = [];
     this.innen.traverse(o => { if (o.isMesh && o.name !== 'Umriss') netze.push(o); });
+    // gebackener Ton: Licht in den Falten, Schmutz, blanke Kanten (rgb 0,5 = unverändert, a = helle Kante)
+    for (const o of netze) { const a = o.geometry.attributes; if (a._ton) { o.geometry.setAttribute('ton', a._ton); o.geometry.deleteAttribute('_ton'); } }
     for (const o of netze) {
       const gesicht = o.name.startsWith('Gesicht'), rolle = o.name.replace(/^(Figur|Gesicht)_/, '').replace(/_\d+$/, '');
-      const m = stoff?.(rolle, gesicht); if (m) o.material = m;
+      const beidseitig = o.userData.beidseitig ??= o.material.side === T.DoubleSide, m = rolle === 'seil' ? this.seilStoff() : stoff?.(rolle, gesicht); if (m) { o.material = m; if (beidseitig) m.side = T.DoubleSide; }
       o.userData.rolle = rolle; o.castShadow = !gesicht; o.receiveShadow = true; o.frustumCulled = false;
       if (!gesicht) teile.push(o);
     }
@@ -159,16 +167,31 @@ export class Figur {
     teile[0].parent.add(u); u.bind(teile[0].skeleton, teile[0].bindMatrix); this.umriss = u;
   }
 
+  // Leuchtseil auf dem Rad und an den Armen: glimmt in Ruhe, glüht beim Werfen und Einholen (glut 0 … 1, setzt klingen.js)
+  seilStoff() {
+    const { Fn, color, mix, positionWorld, normalWorld, cameraPosition, uniform, vec4 } = T.TSL, o = PALETTE.orange; this.glut = uniform(0.2);
+    const m = new T.NodeMaterial(); m.lights = false; m.fog = false;
+    m.colorNode = Fn(() => { const n = normalWorld.dot(cameraPosition.sub(positionWorld).normalize()).abs(), hell = this.glut.mul(0.45).add(n.mul(0.5)).clamp(0, 1); return vec4(dunst(mix(color(o[2]), mix(color(o[1]), color(o[0]), hell.mul(0.6)), hell.mul(0.8).add(0.2)).mul(this.glut.mul(0.35).add(0.80)), positionWorld), 1); })();
+    return m;
+  }
+
   // Breite gleich in x und z: eine ungleiche Skalierung würde die Glieder beim Drehen verzerren
   breiteSetzen(b) { this.innen.scale.set(this.skala * b, this.skala, this.skala * b); }
   // Weltlage eines Knochens oder Objekts
   punkt(name, ziel = new T.Vector3()) { let o = this.merk.get(name); if (o === undefined) this.merk.set(name, o = this.k(name) || null); return o ? o.getWorldPosition(ziel) : null; }
   // Hier beginnt das Seil: Handfläche der rechten Hand (auch schon beim Wurf)
   griffPunkt(ziel = new T.Vector3()) { return this.punkt('WristR', ziel) && this.k('WristR').localToWorld(ziel.copy(this.handR)); }
-  // Ego-Sicht: Kopf, Gesicht und Schal verschwinden, sonst steckt die Kamera darin
-  kopfZeigen(an) { this.kopf.scale.setScalar(an ? 1 : 0.001); for (const o of this.netze) if (o.name.startsWith('Gesicht') || o.userData.rolle === 'tuch') o.visible = an; if (this.umriss) this.umriss.visible = an; }
+  // Hier verlässt das Seil den Werfer am Unterarm: seite 'L' oder 'R'
+  seilPunkt(seite, ziel = new T.Vector3()) { return this.punkt('Haken' + seite, ziel); }
+  // Ego-Sicht: Kopf, Maske, Kapuze und Zipfel verschwinden, sonst steckt die Kamera darin; Arme, Werfer, Sicheln und Mantel bleiben
+  // (Kapuze, Kragen und Schärpe lägen vor dem Auge)
+  ego(an) {
+    this.egoAn = !!an; this.kopf.scale.setScalar(an ? 0.001 : 1); if (this.umriss) this.umriss.visible = !an;
+    for (const o of this.netze) if (/^(kohle|rost)$/.test(o.userData.rolle)) o.visible = !an;
+  }
+  kopfZeigen(an) { this.ego(!an); }
   auge(v) { this.kopf.getWorldPosition(v); v.y += 0.09 * this.skala; return v; }
-  // Nach einem Versetzen (zurück zum Start): Haltung und Schal ohne Nachlauf
+  // Nach einem Versetzen (zurück zum Start): Haltung und Stoff ohne Nachlauf
   zuruecksetzen() { this.erstes = true; this.tuch.zuruecksetzen(); this.blickKopf.zuruecksetzen(); this.delle = this.delleV = 0; this.einmal = null; }
 
   // ---------- Drehen im Stand ----------

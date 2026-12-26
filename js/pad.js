@@ -6,9 +6,9 @@
 // Rechter Stick: kleine Ausschläge zielen genau, große drehen schnell; am Anschlag gehalten legt die Kamera noch zu (Kehren).
 // Menüs: Stick oder Steuerkreuz wählt, A nimmt, B geht zurück, L1/R1 blättert in der Pause (padmenue.js).
 // Nummern und Achsen nach dem „standard mapping“ der Gamepad-API. Safari meldet den Controller erst nach einem Knopfdruck.
-import { PAD, TOUCH, geraetSetzen } from './geraet.js?v=r0.1';
-import { RUHE } from './ruhe.js?v=r0.1';
-import { Druecker } from './druecker.js?v=r0.1';
+import { PAD, TOUCH, geraetSetzen } from './geraet.js?v=r0.2';
+import { RUHE } from './ruhe.js?v=r0.2';
+import { Druecker } from './druecker.js?v=r0.2';
 
 export const K = { A: 0, B: 1, X: 2, Y: 3, L1: 4, R1: 5, L2: 6, R2: 7, ANSICHT: 8, MENUE: 9, L3: 10, R3: 11, HOCH: 12, RUNTER: 13, LINKS: 14, RECHTS: 15 };
 const AKTION = { [K.A]: 'sprung', [K.L1]: 'sprung', [K.R2]: 'haken', [K.R1]: 'haken', [K.L2]: 'tempo', [K.X]: 'tempo', [K.B]: 'tempo' };
@@ -123,7 +123,7 @@ export class PadSpiel {
       if (this.sperre.has(i)) continue;
       const a = this.aktion[i];
       if (a) { (this.halt[a] ||= new Set()).add(i); this.d.druck(a, S); }
-      else if (i === K.R3) this.mitte = 0.35;
+      else if (i === K.R3) { if (this.aktion === AKTION_KAMPF) this.e.gedrueckt.add('KeyR'); else this.mitte = 0.35; }
       else if (i === K.HOCH) this.e.rad = -1; else if (i === K.RUNTER) this.e.rad = 1;
     }
     // Laufen: stufenlos, voller Ausschlag = Renntempo
@@ -144,6 +144,7 @@ export class PadSpiel {
     }
     const schaut = this.schauRuhe < 0.5 || this.mitte > 0;
     kam.nachfuehren(dt, S, { an: TOUCH.folgt && !schaut && !this.gelenkt, kraft: 0.75 });
+    kam.mitlenken(dt, S, this.e.achse.x, TOUCH.folgt && !schaut && !this.gelenkt);
     // Wer länger nicht schaut und am Boden rennt, bekommt den Blick langsam wieder auf Höhe des Wegs
     if (TOUCH.folgt && this.schauRuhe > 1.2 && S.amBoden && Math.hypot(S.v.x, S.v.z) > 5) kam.drehen(0, (-0.18 - kam.nick) * Math.min(1, dt * 1.1));
   }

@@ -1,31 +1,31 @@
 // REQUIEN: startet Grafik und Physik, baut die Welt (wald.js), lädt Figur und Riesen und läuft dann in einer Schleife mit festem Takt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=r0.1';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.1';
-import { physikStart, Kapsel } from './physik.js?v=r0.1';
-import { NAMEN, STATIONEN } from './namen.js?v=r0.1';
-import * as WALD from './wald.js?v=r0.1';
-import { toon } from './stoffe.js?v=r0.1';
-import { Effekte } from './effekte.js?v=r0.1';
-import { Eingabe } from './eingabe.js?v=r0.1';
-import { Verfolger } from './kamera.js?v=r0.1';
-import { Figur } from './figur.js?v=r0.1';
-import { Steuerung } from './steuerung.js?v=r0.1';
-import { Pruefstand } from './pruefstand.js?v=r0.1';
-import { Regler } from './regler.js?v=r0.1';
-import { W } from './werte.js?v=r0.1';
-import { GRIFF } from './steuerung.js?v=r0.1';
-import { Bewegungston } from './bewegungston.js?v=r0.1';
-import { einstellungenBauen } from './einstellungen.js?v=r0.1';
-import { Anzeige } from './anzeige.js?v=r0.1';
-import { RUHE } from './ruhe.js?v=r0.1';
-import { musikStart, musikSchwung } from './musik.js?v=r0.1';
-import { Bildtakt } from './bildtakt.js?v=r0.1';
-import { HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.1';
-import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.1';
-import { padPause } from './padmenue.js?v=r0.1';
-import { wachHalten } from './wach.js?v=r0.1';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.1';
+import { Nachbild } from './nachbild.js?v=r0.2';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.2';
+import { physikStart, Kapsel } from './physik.js?v=r0.2';
+import { NAMEN, STATIONEN } from './namen.js?v=r0.2';
+import * as WALD from './wald.js?v=r0.2';
+import { toon } from './stoffe.js?v=r0.2';
+import { Effekte } from './effekte.js?v=r0.2';
+import { Eingabe } from './eingabe.js?v=r0.2';
+import { Verfolger } from './kamera.js?v=r0.2';
+import { Figur } from './figur.js?v=r0.2';
+import { Steuerung } from './steuerung.js?v=r0.2';
+import { Pruefstand } from './pruefstand.js?v=r0.2';
+import { Regler } from './regler.js?v=r0.2';
+import { W } from './werte.js?v=r0.2';
+import { GRIFF } from './steuerung.js?v=r0.2';
+import { Bewegungston } from './bewegungston.js?v=r0.2';
+import { einstellungenBauen } from './einstellungen.js?v=r0.2';
+import { Anzeige } from './anzeige.js?v=r0.2';
+import { RUHE } from './ruhe.js?v=r0.2';
+import { musikStart, musikSchwung } from './musik.js?v=r0.2';
+import { Bildtakt } from './bildtakt.js?v=r0.2';
+import { SICHT, HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.2';
+import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.2';
+import { padPause } from './padmenue.js?v=r0.2';
+import { wachHalten } from './wach.js?v=r0.2';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.2';
 
 const Q = new URLSearchParams(location.search);
 const KARTE = WALD;   // eine Welt: Siedlung, Wald, Lichtungen (wald.js)
@@ -84,7 +84,7 @@ async function start() {
 
   fortschritt(0.45, 'Figur …');
   // Toon-Stoff mit Kantenlicht je Rolle, eigenes scharfes Schattenlicht über Schicht 2 (grafik.js); den Umriss zieht nachbild.js
-  const held = await new Figur().laden(loader, { groesse: 0.9, umriss: null, stoff: rolle => toon(rolle, { figur: true, leucht: 0.5 }) });
+  const held = await new Figur().laden(loader, { groesse: 0.9, umriss: null, stoff: rolle => toon(rolle, { figur: true, ton: true }) });
   held.innen.traverse(o => { if (o.isMesh) o.layers.enable(2); });
   grafik.szene.add(held.huelle);
 
@@ -102,7 +102,6 @@ async function start() {
   kam.gier = START_BLICK;
   const pruef = new Pruefstand($('#messwerte'));
   const fx = new Effekte(grafik.szene, { staub: KARTE.STAUB });
-  let tempoStossPause = 0, tempoStossWar = 0, zug = 0;
   const tiefe = -30;   // darunter (nie erreichbar, der Boden ist überall): zurück zum Start
   const anzeige = new Anzeige({ steuerung, haken, laufwaende, schienen });
   const bewTon = new Bewegungston();
@@ -195,7 +194,7 @@ async function start() {
   for (const pl of plattformen) pl.pAlt = pl.p;
 
   const beiSchritt = (rechts, v) => bewTon.schritt(rechts, v);
-  let schwung = 0;
+  let kopfWeg = false, schwung = 0, zug = 0;   // Musik und Tempo-Zug am Bildrand folgen dem Tempo weich
   const schritt = dt => {
     touch.schritt(); pad.schritt();
     if (eingabe.gefangen) {
@@ -206,12 +205,12 @@ async function start() {
     for (const pl of plattformen) { pl.pAlt = pl.p; pl.bild(dt); }
     kampf.vor(dt);
     haken.schritt(dt, eingabe, eingabe.gefangen);
-    if (haken.ereignis === 'einhaken') { ruetteln(0.35, 0.7, 70); kam.stoss({ sicht: 2.5 }); bewTon.einhaken(Math.max(0.05, Math.min(0.15, steuerung.fuss.distanceTo(steuerung.haken.a) / 260))); }
+    if (haken.ereignis === 'einhaken') { if (haken.erstes) { ruetteln(0.35, 0.7, 70); kam.stoss({ sicht: 1.5 }); } else ruetteln(0.12, 0.35, 45); bewTon.einhaken(Math.max(0.05, Math.min(0.15, steuerung.fuss.distanceTo(steuerung.haken.a) / 260))); }
     if (haken.ereignis === 'loslassen') {
       const v = steuerung.v, v3 = Math.hypot(v.x, steuerung.vy, v.z);
       bewTon.loslassen(v3, steuerung.perfekt); if (steuerung.perfekt) ruetteln(0.5, 0.8, 130);
       // Loslassen mit Schwung: Ring bleibt am Absprungpunkt zurück, Sichtfeld kurz weiter; im guten Moment kräftiger und orange
-      if (v3 > 10) { fx.loslassen(steuerung.fuss, { x: v.x, y: steuerung.vy, z: v.z }, steuerung.perfekt); kam.stoss({ sicht: steuerung.perfekt ? 6 : 3.5 }); held.ruck = 0.18; }
+      if (v3 > 10) { fx.loslassen(steuerung.fuss, { x: v.x, y: steuerung.vy, z: v.z }, steuerung.perfekt); kam.stoss({ sicht: steuerung.perfekt ? 4 : 2 }); held.ruck = 0.18; }
     }
     steuerung.kantenHilfe = HILFE.kante;
     tempo = steuerung.bild(dt, eingabe.gefangen ? eingabe : LEER, kam, plattformen);
@@ -289,17 +288,14 @@ async function start() {
     kampf.bild(dtSpiel, dt, fz);
     const vh = Math.hypot(steuerung.v.x, steuerung.v.z);
     if (steuerung.gleiten) { const G = steuerung.gleiten; G.s.richtung(G.i, gleitR).multiplyScalar(G.dir); }
-    // Tempo-Stoß: einmal beim Überschreiten von 17 und 24 m/s (Windring um die Figur, Sichtfeld kurz weiter), dann 1 s Pause
-    tempoStossPause = Math.max(0, tempoStossPause - dt);
-    { const stufe = v => v > 24 ? 2 : v > 17 ? 1 : 0;
-      if (stufe(vh) > stufe(tempoStossWar) && tempoStossPause <= 0) { fx.dash(fz, { x: steuerung.v.x / vh, z: steuerung.v.z / vh }, 0.9); kam.stoss({ sicht: 3 }); tempoStossPause = 1; }
-      tempoStossWar = vh; }
     kam.tempo = Math.hypot(steuerung.v.x, steuerung.v.z); kam.inLuft = !steuerung.amBoden;
     // Am Seil: Seite des Ankers relativ zum Kamerablick (für die Neigung)
     // Wandlauf: Bild neigt sich von der Wand weg (wie beim Seil, andere Richtung)
     kam.wandSeite = steuerung.wand ? -(steuerung.wand.w.n.x * Math.cos(kam.gier) - steuerung.wand.w.n.z * Math.sin(kam.gier)) : null;
     if (steuerung.haken) { const a = steuerung.haken.a, dx = a.x - fz.x, dz = a.z - fz.z, l = Math.hypot(dx, dz) || 1; kam.seilSeite = (dx * Math.cos(kam.gier) - dz * Math.sin(kam.gier)) / l; }
     else kam.seilSeite = null;
+    // Ich-Sicht (Einstellung „Sicht“): Kamera an den Augen, Kopf und Schal ausgeblendet; in Szenen und im Griff bleibt der Blick von außen
+    { const ich = SICHT.ich && !kampf.regie && !kampf.griffT; kam.ego = ich ? 1 : 0; if (ich || kam.egoIst > 0) held.auge(kam.auge); const zu = ich && kam.egoIst > 0.55; if (zu !== kopfWeg) { kopfWeg = zu; if (held.ego) held.ego(zu); else held.kopfZeigen(!zu); } }
     kam.folgen(dt, fz);
     // v0.7: Kamera steil nach oben gedreht liegt sie dicht unter der Figur; dann die Figur ausblenden statt das Bild zu füllen
     { const k = grafik.kamera.position, dx = k.x - fz.x, dy = k.y - (fz.y + 0.9), dz = k.z - fz.z;

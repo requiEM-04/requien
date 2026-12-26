@@ -1,7 +1,7 @@
 // Renderer mit WebGPU, Rückfall auf WebGL 2 (automatisch durch three.js). ?webgl in der Adresse erzwingt WebGL 2.
 // Grafikstufen: leicht, mittel, hoch. Ohne eigene Wahl startet "mittel" und geht bei zu wenig Bildern auf "leicht".
 import * as T from 'drei';
-import { HANDY } from './geraet.js?v=r0.1';
+import { HANDY } from './geraet.js?v=r0.2';
 
 // Handy: der Bildschirm hat zwei bis drei Bildpunkte je CSS-Pixel. Dort begrenzt mp (Millionen Bildpunkte) die Auflösung, sonst wäre
 // das Bild entweder verwaschen oder viel zu groß. Die Schattenkarte bleibt klein (Safari beendet Seiten mit zu viel Speicher).
@@ -44,10 +44,10 @@ export class Grafik {
 
     this.szene = new T.Scene();
     this.kamera = new T.PerspectiveCamera(64, 1, 0.05, 600);
-    this.sonne = new T.DirectionalLight('#ffffff', 1);   // das Mondlicht, siehe nachtLicht()
+    this.sonne = new T.DirectionalLight('#ffffff', 1);   // das Sonnenlicht, siehe tagLicht()
     this.sonne.castShadow = true;
     this.szene.add(this.sonne, this.sonne.target);
-    this.mondRichtung = new T.Vector3(0, 1, 0);
+    this.sonnenRichtung = new T.Vector3(0, 1, 0);
 
     this.stufeSetzen(stufe);
     addEventListener('resize', () => this.groesse());
@@ -56,11 +56,11 @@ export class Grafik {
     this.groesse();
   }
 
-  // Nacht (v0.10): das Mondlicht ist ein weißes Richtungslicht (die Farben stecken in den Stoffen, stoffe.js). Der Schatten der
+  // Tag: das Sonnenlicht ist ein weißes Richtungslicht (die Farben stecken in den Stoffen, stoffe.js). Der Schatten der
   // unbewegten Stadt wird einmal in eine große Karte gerechnet (feld = halbe Kantenlänge in m um mitte, auch als [Breite, Höhe]), danach kostet er je
   // Bild nichts mehr. Die Figur hat ihr eigenes kleines Schattenlicht (Schicht 2), das ihr folgt: scharf und billig.
-  nachtLicht(richtung, { mitte = new T.Vector3(), feld = 140, zahlen = null, weit = 300 } = {}) {
-    this.lampenUniform = zahlen; this.mondRichtung = richtung;
+  tagLicht(richtung, { mitte = new T.Vector3(), feld = 140, zahlen = null, weit = 300 } = {}) {
+    this.lampenUniform = zahlen; this.sonnenRichtung = richtung;
     const s = this.sonne, k = s.shadow.camera, w = STUFEN[this.stufe];
     const [fb, fh] = Array.isArray(feld) ? feld : [feld, feld]; this.feldForm = fb / fh;   // breiter als hoch: mehr Spalten, gleich feine Schatten
     k.left = -fb; k.right = fb; k.top = fh; k.bottom = -fh; k.near = 1; k.far = weit * 2 + 20; k.layers.set(1); k.updateProjectionMatrix();
@@ -111,7 +111,7 @@ export class Grafik {
   }
 
   // Das kleine Schattenlicht der Figur folgt ihr
-  lichtFolgen(p) { const f = this.figurLicht; if (!f) return; f.target.position.set(p.x, p.y + 0.6, p.z); f.position.copy(f.target.position).addScaledVector(this.mondRichtung, 12); }
+  lichtFolgen(p) { const f = this.figurLicht; if (!f) return; f.target.position.set(p.x, p.y + 0.6, p.z); f.position.copy(f.target.position).addScaledVector(this.sonnenRichtung, 12); }
 
   // Beim Laden einmal alles zeichnen, auch was hinter der Kamera liegt oder noch versteckt ist (Seil, Aufschlag, Bänder, zweites
   // Viertel). Sonst übersetzt der Browser Shader und lädt Netze hoch, wenn sie zum ersten Mal ins Bild kommen: das ruckt beim ersten

@@ -1,24 +1,30 @@
-// Anzeige im Riesenkampf: Herzen und Gas unten in der Mitte, oben Name mit Kerben und Knien, Marke auf der Schwachstelle, Pfeil
+// Anzeige im Riesenkampf: Herzen und Gas (mit der Maus unten in der Mitte, sonst oben links), oben Name mit Kerben und Knien, Marke auf der Schwachstelle, Pfeil
 // für Angriffe von außerhalb des Bildes, Zeilen und Szenen-Balken. Hinweise führen in der Reihenfolge, in der man sie braucht.
 import * as T from 'drei';
-import { art } from './geraet.js?v=r0.1';
-import { ZEICHEN } from './touch.js?v=r0.1';
-import { padText } from './pad.js?v=r0.1';
-import { NAMEN } from './namen.js?v=r0.1';
-import { bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.1';
-import { RUHE } from './ruhe.js?v=r0.1';
+import { art } from './geraet.js?v=r0.2';
+import { ZEICHEN } from './touch.js?v=r0.2';
+import { padText } from './pad.js?v=r0.2';
+import { NAMEN } from './namen.js?v=r0.2';
+import { bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.2';
+import { RUHE } from './ruhe.js?v=r0.2';
 
 const k = t => `<kbd>${t}</kbd>`, z = n => `<i class="zeichen-knopf">${ZEICHEN[n]}</i>`;
-// da(K, H): gelernt; wann: erst dann zeigen
+// Immer nur einer, in der Reihenfolge, in der man es braucht. da(K, H): gelernt (so lange wie dauer); wann: erst dann zeigen;
+// zeig: dieser Knopf pulsiert dabei auf dem Handy
+const hinten = K => { const G = K.G, x = K.S.fuss.x - G.p.x, z = K.S.fuss.z - G.p.z; return (x * Math.sin(G.gier) + z * Math.cos(G.gier)) / Math.max(1, Math.hypot(x, z)) < -0.25; };
+const stickSeite = K => Math.abs(K.eingabe.achse.x) > 0.35 || K.eingabe.taste('KeyA') || K.eingabe.taste('KeyD');
 const HINWEISE = [
-  { maus: () => `${k('linke Maus')} linkes Seil, ${k('rechte Maus')} rechtes Seil`, touch: () => `${z('seilL')}${z('seilR')} halten: Daumen dazwischen wirft beide Seile`, pad: () => '{L2} linkes Seil, {R2} rechtes Seil', da: (K, H) => H.seiten.every(q => q.dran), dauer: 0.7 },
-  { maus: () => `${k('Leertaste')} in der Luft halten: Gas`, touch: () => 'Am Seil den linken Daumen ganz nach vorn: Gas', pad: () => '{L1} in der Luft halten: Gas', da: (K, H) => H.gasAn, dauer: 0.7 },
-  { maus: () => `${k('Leertaste')} in der Luft tippen: Stoß nach vorn`, touch: () => `${z('gas')} in der Luft tippen: Stoß nach vorn`, pad: () => '{L1} in der Luft tippen: Stoß nach vorn', da: (K, H) => !!H.stoss || K.etappe > 1, dauer: 0 },
-  { maus: () => `Mit ${k('E')} zuschlagen, sobald eine Maske nah ist`, touch: () => `${z('hieb')} zuschlagen, sobald eine Maske nah ist`, pad: () => 'Mit {R1} zuschlagen, sobald eine Maske nah ist', wann: K => !K.etappe, da: K => K.etappe > 0 || K.uebung.some(u => u.zustand !== 'an'), dauer: 0 },
-  { maus: () => `Hellgrüne Stellen sind schwach. Heranfliegen, dann ${k('E')}`, touch: () => `Hellgrüne Stellen sind schwach. Heranfliegen, dann ${z('hieb')}`, pad: () => 'Hellgrüne Stellen sind schwach. Heranfliegen, dann {R1}', wann: K => K.phase === 'kampf', da: K => K.etappe > 1 || K.G.kerben > 0 || K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
-  { alle: () => 'Hol Schwung und triff ihn von hinten im Nacken', wann: K => K.phase === 'kampf' && K.etappe === 1, da: K => K.etappe > 1 || K.G.kerben > 0, dauer: 0 },
-  { alle: () => 'Bleib in Bewegung. Springt er ins Leere, liegt der Nacken offen', wann: K => K.phase === 'kampf' && K.etappe === 2, da: K => K.etappe > 2 || K.G.kerben > 0, dauer: 0 },
-  { alle: () => 'Triff den Nacken von hinten, oder brich ihm die Knie', wann: K => K.phase === 'kampf' && K.etappe === 3, da: K => K.G.kerben > 0, dauer: 0 },
+  { zeig: 'stick', maus: () => `${k('W')}${k('A')}${k('S')}${k('D')} laufen`, touch: () => 'Linker Daumen: laufen', pad: () => '{links} laufen', wann: K => !K.etappe, da: K => K.etappe > 0 || !K.S.amBoden || Math.hypot(K.S.v.x, K.S.v.z) > 3, dauer: 0.35 },
+  { zeig: 'seil', maus: () => `Auf einen Baum zielen, ${k('linke Maus')} und ${k('rechte Maus')} halten`, touch: () => `${z('seil')} halten`, pad: () => '{L2} und {R2} halten', da: (K, H) => H.haengt, dauer: 0.6 },
+  { zeig: 'stick', maus: () => `${k('A')} und ${k('D')} lenken den Flug`, touch: () => 'Weiter halten. Linker Daumen zur Seite: lenken', pad: () => 'Weiter halten. {links} zur Seite: lenken', wann: K => !K.S.amBoden, da: K => K.etappe > 1 || (!K.S.amBoden && stickSeite(K)), dauer: 0.7, hoechstens: 6 },
+  { zeig: 'hieb', maus: () => `${k('E')} zerschlägt die Maske`, touch: () => `${z('hieb')} zerschlägt die Maske`, pad: () => '{R1} zerschlägt die Maske', wann: K => !K.etappe && K.uebung.some(u => u.zustand === 'an' && u.p.distanceTo(K.brust) < 60), da: K => K.etappe > 0 || K.uebung.some(u => u.zustand !== 'an'), dauer: 0, hoechstens: 9 },
+  { zeig: 'sprung', maus: () => `${k('Leertaste')} in der Luft: Gas`, touch: () => `${z('gas')} in der Luft: Gas`, pad: () => '{L1} in der Luft: Gas', wann: K => !K.S.amBoden && K.phase !== 'kampf', da: (K, H) => !!H.stoss || H.gasAn || K.etappe > 1, dauer: 0, hoechstens: 7 },
+  { zeig: 'stick', maus: () => `${k('A')} oder ${k('D')} halten: flieg um ihn herum`, touch: () => 'Daumen zur Seite halten: flieg um ihn herum', pad: () => '{links} zur Seite: flieg um ihn herum', wann: K => K.phase === 'kampf', da: K => K.etappe > 1 || K.G.kerben > 0 || (K.phase === 'kampf' && hinten(K)), dauer: 0 },
+  { zeig: 'hieb', maus: () => `Jetzt auf den Nacken zu, dann ${k('E')}`, touch: () => `Daumen nach vorn auf den Nacken zu, dann ${z('hieb')}`, pad: () => 'Auf den Nacken zu, dann {R1}', wann: K => K.phase === 'kampf' && hinten(K), da: K => K.etappe > 1 || K.G.kerben > 0, dauer: 0 },
+  { alle: () => 'Er springt. Lenk zur Seite, danach liegt er lange da', wann: K => K.phase === 'kampf' && K.G.name === 'vier', da: K => K.etappe > 2 || K.G.kerben > 0, dauer: 0 },
+  { alle: () => 'Der Schleier deckt ihren Nacken. Bleib hinter ihr, bis sie singt', wann: K => K.phase === 'kampf' && K.G.name === 'weide', da: K => K.G.kerben > 0 || K.G.zone('Nacken').zustand === 'an', dauer: 0 },
+  { alle: () => 'Sein Hals ist oben offen. Flieg über ihn, oder brich ihm beide Knie', wann: K => K.phase === 'kampf' && K.G.name === 'hoch', da: K => K.G.kerben > 0 || K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
+  { alle: () => 'Ist der Nacken geschützt, brich ihm ein Knie', wann: K => K.phase === 'kampf' && K.G.knie && K.G.zone('Nacken').zustand !== 'an' && !K.G.kniet, da: K => K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
 ];
 
 export class Kampfanzeige {
@@ -69,7 +75,7 @@ export class Kampfanzeige {
     const K = this.K, H = this.H, G = K.G, T0 = this.t, cam = K.kam.k; if (K.schonT <= 0) this.blinkt = false;
     this.setze('herzen', K.herzen, n => { T0.herzen.forEach((h, i) => h.classList.toggle('leer', i >= n)); this.el.classList.toggle('knapp', n === 1); });
     this.setze('gas', Math.round(H.gas * 100), n => T0.gas.style.setProperty('--u', n / 100)); this.setze('leer', H.leer, w => T0.gasBox.classList.toggle('leer', w)); this.setze('gasAn', H.gasAn, w => T0.gasBox.classList.toggle('an', w));
-    this.setze('kerben', G.name + G.kerben, () => T0.kerben.forEach((h, i) => { h.hidden = i >= G.kerbenVoll; h.classList.toggle('weg', i < G.kerben); })); this.setze('knie', G.knie && !G.lauert && G.name === 'omen', w => T0.knie.forEach(u => { u.hidden = !w; }));
+    this.setze('kerben', G.name + G.kerben, () => T0.kerben.forEach((h, i) => { h.hidden = i >= G.kerbenVoll; h.classList.toggle('weg', i < G.kerben); })); this.setze('knie', G.knie && G.name === 'omen', w => T0.knie.forEach(u => { u.hidden = !w; }));
     ['Knie_L', 'Knie_R'].forEach((n, i) => this.setze(n, G.zone(n).zustand, w => T0.knie[i].classList.toggle('weg', w === 'zerschlagen')));
     // Marke: klein auf jeder Schwachstelle in Sicht wäre zu viel, darum nur auf dem Ziel des nächsten Hiebs, sonst blass auf der nächsten
     const b = innerWidth, h = innerHeight, ziel = K.ziel || (K.phase === 'kampf' && !K.regie ? ['Nacken', 'Knie_L', 'Knie_R'].map(n => G.zone(n)).filter(q => q.zustand === 'an' && (q.name !== 'Nacken' || G.kniet || !G.knie || G.name !== 'omen')).sort((x, y) => x.p.distanceToSquared(K.brust) - y.p.distanceToSquared(K.brust))[0] : null); let da = false;
@@ -85,12 +91,16 @@ export class Kampfanzeige {
   wegweiser(b, h, cam) {
     const K = this.K, w = !K.regie && !K.griffT ? K.wohin : null, e = this.t.ziel; this.setze('zielDa', !!w, q => e.classList.toggle('da', q)); if (!w) return;
     const m = Math.round(w.distanceTo(K.brust)), v = this._v.copy(w).applyMatrix4(cam.matrixWorldInverse), hinten = v.z > -0.1; v.copy(w).project(cam); if (hinten) { v.x *= -1; v.y = -0.6; const l = Math.abs(v.x); v.x = v.x / Math.max(0.01, l) * 2; }
-    const x = Math.max(-0.86, Math.min(0.86, v.x)), y = Math.max(-0.5, Math.min(0.74, v.y)); e.style.transform = `translate(${((x + 1) / 2 * b).toFixed(1)}px, ${((1 - y) / 2 * h).toFixed(1)}px)`; this.setze('zielM', m, q => { e.querySelector('span').textContent = q + ' m'; });
+    const x = Math.max(-0.86, Math.min(0.86, v.x)), y = Math.max(art() === 'touch' && Math.abs(x) > 0.42 ? 0.2 : -0.5, Math.min(0.74, v.y));   // nicht unter Stick und Knöpfe
+    e.style.transform = `translate(${((x + 1) / 2 * b).toFixed(1)}px, ${((1 - y) / 2 * h).toFixed(1)}px)`; this.setze('zielM', m, q => { e.querySelector('span').textContent = q + ' m'; });
   }
   hinweise(dt) {
     const K = this.K; let q = HINWEISE[this.nr], da = false;
     while (q && q.da(K, this.H) && (this.daT += dt) >= q.dauer) { this.nr++; this.daT = 0; this.ruhe = 0.5; q = HINWEISE[this.nr]; }
     this.ruhe = Math.max(0, (this.ruhe || 0) - dt); if (q && this.ruhe <= 0 && !K.regie && K.eingabe.gefangen && !K.griffT && K.phase !== 'verloren' && K.phase !== 'ende' && !this.satz && (!q.wann || q.wann(K))) da = true;
+    // was man nach ein paar Sekunden nicht ausprobiert, blockiert die nächsten Hinweise nicht
+    if (da && q.hoechstens && (this.zeigT = (this.zeigNr === this.nr ? this.zeigT : 0) + dt) > q.hoechstens) { this.nr++; this.daT = 0; this.ruhe = 0.5; da = false; } this.zeigNr = this.nr;
     if (da) this.setze('tippText', this.nr + art(), () => { this.t.tipp.innerHTML = this.text(q); }); this.setze('tipp', da, w => this.t.tipp.classList.toggle('da', w));
+    this.setze('zeig', da && q.zeig || '', w => { document.body.dataset.zeig = w; });
   }
 }

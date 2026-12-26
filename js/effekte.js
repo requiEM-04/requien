@@ -1,15 +1,15 @@
 // Bewegungs-Effekte (v0.10), alle in der Welt statt als Ebene über dem Bild:
 // - Windlinien: lange, spitz zulaufende Striche, die in der Luft stehen und an denen man vorbeizieht. Sie flackern nicht, zeigen
 //   echte Tiefe und lassen einen Schlauch um den Weg frei.
-// - Teilchen: Staub-Ballen in zwei harten Tönen, die sich von innen auflösen, und Keile (Funken, Windsplitter).
+// - Teilchen: weiche Staub-Ballen, die sich von den Rändern auflösen, und Keile (Funken, Splitter).
 // - Ringe: dünne, unregelmäßig gebrochene Ringe für Landung, Doppelsprung, Dash, Loslassen und Sammeln.
-// - Bänder: Luftfahnen an Händen und Füßen in Weiß und Eisblau.
+// - Bänder: schwache Luftfahnen an Händen und Füßen.
 // Jede Gruppe ist ein Zeichenaufruf; gerechnet wird auf der CPU in festen Feldern (nichts wird im Spiel neu angelegt).
-// Farben nur aus farben.js: Wind weiß/eisblau, Bewegung orange, Staub in der Farbe der Karte.
+// Farben nur aus farben.js: Wind warmes Weiß, Bewegung orange, Staub in der Farbe der Karte.
 import * as T from 'drei';
-import { FARBEN, PALETTE } from './farben.js?v=r0.1';
-import { rauschKarte } from './rauschbild.js?v=r0.1';
-import { RUHE } from './ruhe.js?v=r0.1';
+import { FARBEN, PALETTE } from './farben.js?v=r0.2';
+import { rauschKarte } from './rauschbild.js?v=r0.2';
+import { RUHE } from './ruhe.js?v=r0.2';
 
 const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, float, length, max, mix, normalize, positionGeometry, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } = T.TSL;
 const farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
@@ -48,9 +48,9 @@ function teilchenStoff() {
     const n = texture(rauschKarte(), vq.mul(0.17).add(vec2(vc.z.mul(3.1), vc.z.mul(7.7)))).rg;
     const r = length(vq), alter = vc.x;
     // Ballen: runde, gebeulte Form, löst sich mit dem Alter von den Rändern und durch Löcher auf
-    const form = float(0.94).sub(r).add(n.y.sub(0.5).mul(1.1)).sub(alter.mul(alter).mul(0.6)).sub(alter.mul(0.35)), aB = smoothstep(0.04, 0.08, form).mul(step(r, 1));
-    const ton = smoothstep(0.0, 0.05, oben.mul(0.55).add(n.x.sub(0.5)).add(form.mul(0.3)).sub(0.05));
-    const cB = mix(vd.rgb.mul(0.56), vd.rgb, ton);
+    const form = float(0.94).sub(r).add(n.y.sub(0.5).mul(1.1)).sub(alter.mul(alter).mul(0.6)).sub(alter.mul(0.35)), aB = smoothstep(0.0, 0.75, form).mul(smoothstep(1, 0.7, r)).mul(0.8);
+    const ton = smoothstep(-0.5, 0.6, oben.mul(0.55).add(n.x.sub(0.5)).add(form.mul(0.3)));
+    const cB = mix(vd.rgb.mul(0.62), vd.rgb, ton);
     // Keil: Spitze vorn, hinten auslaufend, weißer Kern
     const y = vq.y, breite = select(y.greaterThan(0.35), float(1).sub(y).div(0.65), y.add(1).div(1.35)), aK = step(abs(vq.x), breite.mul(float(1).sub(alter.mul(0.5))));
     const cK = mix(vd.rgb, vec3(1), step(abs(vq.x), breite.mul(0.34)).mul(0.8)).mul(vd.a.add(1));
@@ -69,7 +69,7 @@ function ringStoff() {
   m.colorNode = Fn(() => {
     const r = length(q), w = atan(q.y, q.x).div(6.2832), n = texture(rauschKarte(), vec2(w.mul(0.9).add(vc.z), vc.z.mul(3.3))).r, fein = texture(rauschKarte(), vec2(w.mul(3.0).add(vc.z), 0.3)).g;
     const aussen = float(0.97).sub(fein.mul(0.05)), dicke = vc.y.mul(float(1).sub(vc.x)).mul(n.mul(1.5).add(0.25));
-    const auf = step(aussen.sub(dicke), r).mul(step(r, aussen)), bruch = step(vc.x.mul(vc.x).mul(0.62).add(0.12), n);
+    const auf = smoothstep(aussen.sub(dicke.mul(1.8)), aussen.sub(dicke.mul(0.5)), r).mul(smoothstep(aussen, aussen.sub(dicke.mul(0.3)), r)), bruch = smoothstep(vc.x.mul(vc.x).mul(0.62).add(0.02), vc.x.mul(vc.x).mul(0.62).add(0.3), n);
     const kern = step(aussen.sub(dicke.mul(0.62)), r).mul(step(r, aussen.sub(dicke.mul(0.22))));
     return vec4(mix(vd.rgb, vec3(1), kern.mul(0.32)).mul(vd.a.add(1)), auf.mul(bruch).mul(vc.w));
   })();
@@ -86,7 +86,7 @@ function linienStoff() {
   const vx = varying(x), vy = varying(y), vc = varying(c), nah = varying(smoothstep(1.2, 3.4, weg));
   m.colorNode = Fn(() => {
     const kern = step(abs(vy), 0.42);
-    return vec4(mix(vec3(...F.eis), vec3(1), kern), vc.x.mul(mix(float(0.45), float(1), kern)).mul(nah).mul(smoothstep(1, 0.7, abs(vx))));
+    return vec4(vec3(...F.weiss), vc.x.mul(mix(float(0.45), float(1), kern)).mul(nah).mul(smoothstep(1, 0.7, abs(vx))));
   })();
   return m;
 }
@@ -112,7 +112,7 @@ class Baender {
     this._p = new T.Vector3(); this._t = new T.Vector3(); this._s = new T.Vector3(); this.staerke = 0; this.zeit = 0;
   }
   bild(dt, ziel, kamera, held, alterMax = 0.2) {
-    this.zeit += dt; this.staerke += (ziel - this.staerke) * Math.min(1, dt * (ziel > this.staerke ? 12 : 5)); this.st.value = Math.min(0.75, this.staerke * 0.75);
+    this.zeit += dt; this.staerke += (ziel - this.staerke) * Math.min(1, dt * (ziel > this.staerke ? 12 : 5)); this.st.value = this.staerke * 0.22;
     const an = this.staerke > 0.03, k = kamera.position;
     for (const B of this.b) {
       if (!an) { B.netz.visible = false; B.p.length = 0; continue; }
@@ -152,7 +152,7 @@ export class Effekte {
     const t = this.T[this.ti++ % this.T.length]; Object.assign(t, { an: true, x, y, z, vx, vy, vz, g, zieh, t: 0, d, r, r2: r * 0.3, l, art: 1, s: Math.random(), a, f, glut });
   }
   ring(p, q, r0, r1, d, { dicke = 0.2, a = 0.85, f = F.weiss, glut = 0.1, v = null } = {}) {
-    const t = this.R[this.ri++ % this.R.length]; t.an = true; t.p.copy(p); t.q.copy(q); if (v) t.v.copy(v); else t.v.set(0, 0, 0); t.t = 0; t.d = d; t.r0 = r0; t.r1 = r1; t.dicke = dicke; t.a = a; t.f = f; t.glut = glut; t.s = Math.random();
+    const t = this.R[this.ri++ % this.R.length]; t.an = true; t.p.copy(p); t.q.copy(q); if (v) t.v.copy(v); else t.v.set(0, 0, 0); t.t = 0; t.d = d; t.r0 = r0; t.r1 = r1; t.dicke = dicke; t.a = a * 0.4; t.f = f; t.glut = glut; t.s = Math.random();
   }
   linie(x, y, z, dx, dy, dz, l, b, d, a = 0.7) { const t = this.L[this.li++ % this.L.length]; Object.assign(t, { an: true, x, y, z, dx, dy, dz, l, b, t: 0, d, a, s: Math.random(), c: zuf(-0.12, 0.12) }); }
 
@@ -183,12 +183,9 @@ export class Effekte {
   }
   // Loslassen am Seil: v = Geschwindigkeit in 3D; perfekt = im besten Moment
   loslassen(p, v, perfekt) {
-    const l = Math.hypot(v.x, v.y, v.z) || 1, d = _w.set(v.x / l, v.y / l, v.z / l); _q.setFromUnitVectors(Z, d); _v.set(p.x, p.y + 0.9, p.z);
-    this.ring(_v, _q, 0.4, perfekt ? 2.9 : 1.7, perfekt ? 0.42 : 0.3, { dicke: perfekt ? 0.15 : 0.18, a: 0.9, f: perfekt ? F.orange : F.weiss, glut: perfekt ? 0.45 : 0 });
-    if (perfekt) {
-      this.ring(_v.addScaledVector(d, 1.2), _q, 0.3, 1.8, 0.36, { dicke: 0.14, a: 0.85, f: F.eis, glut: 0.1 });
-      for (let i = 0; i < 16; i++) { const w = i / 16 * 6.283, s = zuf(5, 8); _v.set(Math.cos(w), Math.sin(w), 0).applyQuaternion(_q); this.keil(p.x, p.y + 0.9, p.z, _v.x * s + v.x * 0.45, _v.y * s + v.y * 0.45, _v.z * s + v.z * 0.45, 0.04, 0.4, zuf(0.25, 0.4), { f: F.orange, glut: 0.9, g: 2, zieh: 2.5 }); }
-    }
+    const l = Math.hypot(v.x, v.y, v.z) || 1, d = _w.set(v.x / l, v.y / l, v.z / l), n = perfekt ? 10 : 5;
+    for (let i = 0; i < n; i++) this.ballen(p.x + zuf(-0.4, 0.4), p.y + zuf(0.5, 1.4), p.z + zuf(-0.4, 0.4), v.x * 0.4 + zuf(-2, 2), v.y * 0.4 + zuf(-2, 2), v.z * 0.4 + zuf(-2, 2), zuf(0.12, 0.22), zuf(0.3, 0.5), { a: 0.35, wachs: 3 });
+    if (perfekt) { _q.setFromUnitVectors(Z, d); for (let i = 0; i < 8; i++) { const w = i / 8 * 6.283, s = zuf(4, 7); _v.set(Math.cos(w), Math.sin(w), 0).applyQuaternion(_q); this.keil(p.x, p.y + 0.9, p.z, _v.x * s + v.x * 0.45, _v.y * s + v.y * 0.45, _v.z * s + v.z * 0.45, 0.025, 0.3, zuf(0.2, 0.35), { f: F.orange, glut: 0.7, g: 2, zieh: 2.5 }); } }
   }
   wandsprung(p, n) {
     _q.setFromUnitVectors(Z, _w.set(n.x, 0, n.z)); _v.set(p.x - n.x * 0.25, p.y + 0.5, p.z - n.z * 0.25);
@@ -202,16 +199,16 @@ export class Effekte {
     (this.zurKamera = this.zurKamera || new T.Quaternion()).copy(z.kamera.quaternion);
     const dx = v3 > 0.5 ? z.v.x / v3 : 0, dy = v3 > 0.5 && !z.boden ? z.vy / v3 : 0, dz = v3 > 0.5 ? z.v.z / v3 : 1;
     // Windlinien: ab 9 m/s, voll ab 24; stehen in der Luft vor der Figur, in einem Schlauch mit freier Mitte
-    const st = z.an ? Math.max(0, Math.min(1, (v3 - 9) / 15)) * ruhe : 0; this.st += (st - this.st) * Math.min(1, dt * 5);
+    const st = z.an ? Math.max(0, Math.min(1, (v3 - 13) / 17)) * ruhe : 0; this.st += (st - this.st) * Math.min(1, dt * 5);
     if (this.st > 0.03) {
-      this.linienRest += dt * (14 + 150 * this.st);
+      this.linienRest += dt * (6 + 58 * this.st);
       while (this.linienRest >= 1) {
         this.linienRest -= 1;
         const w = zuf(0, 6.283), r = 1.9 + Math.sqrt(Math.random()) * 7.5, vor = zuf(4, 14 + v3 * 0.75);
         _v.set(dx, dy, dz); const qx = _w.crossVectors(_v, Math.abs(dy) > 0.95 ? Z : T.Object3D.DEFAULT_UP).normalize(), hx = qx.y * dz - qx.z * dy, hy = qx.z * dx - qx.x * dz, hz = qx.x * dy - qx.y * dx;
         const c = Math.cos(w) * r, s = Math.sin(w) * r, y = f.y + 1 + dy * vor + qx.y * c + hy * s;
         if (z.boden && y < f.y + 0.25) continue;
-        this.linie(f.x + dx * vor + qx.x * c + hx * s, y, f.z + dz * vor + qx.z * c + hz * s, dx, dy, dz, (0.7 + v3 * 0.075) * zuf(0.6, 1.3), zuf(0.011, 0.026), zuf(0.35, 0.6), zuf(0.45, 1) * (0.35 + 0.65 * this.st));
+        this.linie(f.x + dx * vor + qx.x * c + hx * s, y, f.z + dz * vor + qx.z * c + hz * s, dx, dy, dz, (0.7 + v3 * 0.075) * zuf(0.6, 1.3), zuf(0.011, 0.026), zuf(0.35, 0.6), zuf(0.3, 0.8) * (0.2 + 0.32 * this.st));
       }
     }
     // Staub: Schritte beim schnellen Lauf, dichte Fahne im Slide, kurze Tupfer an der Lauf-Wand

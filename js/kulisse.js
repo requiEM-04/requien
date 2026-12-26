@@ -2,7 +2,7 @@
 // mit Tiefenkarte. Ein kleiner Shader verschiebt nahe und ferne Ebenen gegeneinander (Maus und ruhiges Schwanken), dazu ziehen
 // Nebelbänke zwischen den Stämmen, Kerzen und das Grün in der Maske atmen, Sporen steigen auf.
 // Ohne WebGL oder mit „Bewegung reduzieren“ steht das Bild still. Lädt kein drei.js.
-const BILD = new URL('../bilder/wald.webp?v=r0.1', import.meta.url).href, TIEFE = new URL('../bilder/wald_tiefe.webp?v=r0.1', import.meta.url).href;
+const BILD = new URL('../bilder/wald.webp?v=r0.2', import.meta.url).href, TIEFE = new URL('../bilder/wald_tiefe.webp?v=r0.2', import.meta.url).href;
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FS = `precision highp float;
@@ -16,8 +16,12 @@ void main(){
   vec2 m=vec2(mix(.62,.5,clamp(g.x,0.,1.)*step(.999,g.x)),.5);
   vec2 q=(v-.5)*g/1.07;vec2 ziel=vec2(.68,.66);
   vec2 u=m+q;float t=0.;
-  // Tiefe in vier Schritten suchen: nahe Teile verschieben sich mehr, beim Aufbruch wachsen sie schneller
-  for(int i=0;i<4;i++){t=texture2D(tiefe,vec2(u.x,1.-u.y)).r;vec2 z=(m+q-ziel)/(1.+zoom*(.8+t*.55))+ziel;u=z-schub*(t-.42);}
+  // Von nah nach fern suchen, welche Ebene hier zu sehen ist: nahe Teile verschieben sich mehr, beim Aufbruch wachsen sie schneller.
+  // Trifft der Strahl einen viel näheren Gegenstand, war dort verdeckter Hintergrund: dann den Hintergrund daneben nehmen, sonst steht die
+  // Figur doppelt da
+  vec2 w0=m+q-ziel,uv=u;
+  for(int i=0;i<16;i++){float e=1.-float(i)/15.;u=w0/(1.+zoom*(.8+e*.55))+ziel-schub*(e-.42);t=texture2D(tiefe,vec2(u.x,1.-u.y)).r;
+    if(t>=e){if(t>e+.14&&i>0){u=uv;t=e;}else u=w0/(1.+zoom*(.8+t*.55))+ziel-schub*(t-.42);break;}uv=u;}
   vec3 c=texture2D(bild,vec2(u.x,1.-u.y)).rgb;
   float hell=max(c.r,max(c.g,c.b)),warm=smoothstep(.12,.4,c.r-c.b)*smoothstep(.6,.95,hell);
   // Schwache Stellen glimmen, Kerzen atmen
@@ -26,17 +30,17 @@ void main(){
   // Nebelbänke: vor dem Fernen, hinter dem Nahen, nur unten
   vec2 w=u*vec2(16./9.,1.);
   for(int i=0;i<3;i++){float f=float(i),e=.1+f*.19;float s=fbm(vec2(w.x*(1.7+f*.6)-zeit*(.012+f*.011)+f*9.,w.y*(5.+f)+f*4.));
-    float d=smoothstep(.46,.62,s)*smoothstep(.40-f*.07,.12-f*.02,u.y)*step(t,e);c=mix(c,vec3(.31,.31,.56)*(1.-f*.12),d*.34);}
+    float d=smoothstep(.46,.62,s)*smoothstep(.40-f*.07,.12-f*.02,u.y)*step(t,e);c=mix(c,vec3(.60,.55,.45)*(1.-f*.14),d*.34);}
   // aufsteigende Lichter (Sporen)
   for(int i=0;i<22;i++){float f=float(i),r=h(vec2(f,2.7)),y=fract(r+zeit*(.008+.012*h(vec2(f,5.1)))),x=h(vec2(f,9.3))+.012*sin(zeit*.4+f);float e=.05+.6*h(vec2(f,1.9));
-    float l=length((u-vec2(x,y))*vec2(16./9.,1.)),gr=.0009+.0022*e;c+=mix(vec3(.72,.86,1.),vec3(1.,.78,.5),step(.7,h(vec2(f,4.4))))*(smoothstep(gr,gr*.45,l)+.16*smoothstep(gr*5.,0.,l))*step(t,e+.02)*sin(y*3.1416);}
+    float l=length((u-vec2(x,y))*vec2(16./9.,1.)),gr=.0009+.0022*e;c+=mix(vec3(1.,.95,.82),vec3(1.,.80,.52),step(.7,h(vec2(f,4.4))))*(smoothstep(gr,gr*.45,l)+.16*smoothstep(gr*5.,0.,l))*step(t,e+.02)*sin(y*3.1416);}
   vec2 r=(v-.5)*vec2(1.05,1.);c*=1.-.55*smoothstep(.35,.95,length(r)*1.35);
-  c=mix(vec3(.027,.043,.133),c*(1.-dunkel),da);
+  c=mix(vec3(.078,.067,.047),c*(1.-dunkel),da);
   gl_FragColor=vec4(c,1.);
 }`;
 
 export function kulisseStarten(canvas, { ruhig = false } = {}) {
-  const notbild = () => { canvas.style.background = `#070B22 url("${BILD}") 66% 50% / cover no-repeat`; };
+  const notbild = () => { canvas.style.background = `#14110C url("${BILD}") 66% 50% / cover no-repeat`; };
   let lauf = true, raf = 0, aufT = -1, daT = -1, t0 = performance.now(), mx = 0, my = 0, sx = 0, sy = 0, fertig = false;
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
   if (!gl) { notbild(); return { aufbruch() {}, stop() {} }; }

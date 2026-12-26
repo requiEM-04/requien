@@ -1,32 +1,31 @@
-// Stoffe (v0.10): das Toon-Material des Spiels als Knoten-Material mit eigenem Licht-Modell (Stil-Blatt 2 und 3).
-// - Genau die drei harten Stufen aus der Palette (Licht, Mitte, Schatten), dazu im Schatten eine ruhige Abstufung nach der
-//   Lage der Fläche, damit Formen auch auf der Nachtseite lesbar bleiben.
-// - Muster als Farbfläche, nicht als Foto: Mauer mit Fugen, die nur stellenweise frei liegt, Dachziegel, Blech mit Nieten,
-//   Bretter, Steinplatten mit nassen Stellen, in denen sich der Himmel spiegelt.
+// Stoffe: das Material des Spiels als Knoten-Material mit eigenem Licht-Modell. Diesiges Tageslicht, weich und verwittert.
+// - Jede Rolle hat drei Farben (Schatten, Mitte, Licht). Himmelslicht von oben füllt zwischen Schatten und Mitte, die Sonne zieht
+//   weich ins Licht. Keine harten Kanten, keine Umrisse.
+// - Muster (Mauer, Schindeln, Blech, Bretter, Rinde) und Rauschen für Schmutz, Moos und Ausbleichen stecken im Stoff, keine Bilder.
 // - Weltschatten kommt aus einer einmal gerechneten Karte (grafik.js), die Figur hat ihre eigene, scharfe.
-// - Laternen: die nächsten acht werfen warmes Licht in harten Ringen.
-// - Dunst: nach unten tief blauviolett (Höhe = Klarheit), in die Ferne die Himmelsfarbe der Blickrichtung.
+// - Laternen: die nächsten acht werfen warmes, weiches Licht.
+// - Dunst: der wichtigste Größenmaßstab. Was weit weg ist, wird blass und warm, unten liegt Bodennebel.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.1';
-import { rauschKarte } from './rauschbild.js?v=r0.1';
+import { PALETTE } from './farben.js?v=r0.2';
+import { rauschKarte } from './rauschbild.js?v=r0.2';
 
 const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
 
 export const LAMPEN_MAX = 8;
-// Licht kommt etwas steiler, als der Mond am Himmel steht: so bleibt er im Bild und die Dächer bekommen trotzdem Licht
-const mondRichtung = new T.Vector3(-0.33, 0.62, -0.70).normalize();
-const mondBild = new T.Vector3(-0.193, 0.40, -0.896).normalize();
+// Licht kommt etwas steiler, als die Sonne am Himmel steht: so bleibt sie im Bild und die Stege bekommen trotzdem Licht
+const sonnenRichtung = new T.Vector3(-0.42, 0.66, -0.62).normalize();
+const sonnenBild = new T.Vector3(-0.24, 0.36, -0.90).normalize();
 // Gemeinsame Werte aller Stoffe, start.js führt Zeit und Laternen nach
 export const WELT = {
   zeit: uniform(0),
-  mond: uniform(mondRichtung), mondBild: uniform(mondBild),
+  sonne: uniform(sonnenRichtung), sonnenBild: uniform(sonnenBild),
   dunstOben: uniform(27), dunstUnten: uniform(-9),
   weite: uniform(560),
   lampen: uniformArray(Array.from({ length: LAMPEN_MAX }, () => new T.Vector4(0, -9999, 0, 1)), 'vec4'),
   lampenZahl: uniform(LAMPEN_MAX, 'int'),
   nass: uniform(1),
 };
-export const MOND = mondRichtung;
+export const SONNE = sonnenRichtung;
 
 const C = h => color(h);
 const rausch = (uvN) => texture(rauschKarte(), uvN);
@@ -37,26 +36,26 @@ export const zufall2 = Fn(([p]) => {
   return fract(q.x.add(q.y).mul(q.z));
 }).setLayout({ name: 'vlZufall2', type: 'float', inputs: [{ name: 'p', type: 'vec2' }] });
 
-// ---------- Himmel ohne Sterne und Wolken: Verlauf, Mondschein, Stadtdunst am Horizont (für Kuppel, Dunst und Spiegelung) ----------
+// ---------- Himmel ohne Wolken: Verlauf und Schein der Sonne hinter dem Dunst (für Kuppel und Dunst) ----------
 export const himmelGrund = Fn(([d]) => {
-  const y = d.y, m = max(dot(d, WELT.mondBild), 0);
-  const c = mix(C(PALETTE.himmel[2]), C(PALETTE.himmel[1]), smoothstep(0.0, 0.26, y)).toVar();
-  c.assign(mix(c, C(PALETTE.himmel[0]), smoothstep(0.2, 0.78, y)));
-  c.addAssign(C('#8C6FA8').mul(exp(abs(y.sub(0.015)).mul(-16)).mul(0.16)));      // Stadtdunst am Horizont
-  c.addAssign(C(PALETTE.mondlicht).mul(pow(m, 5).mul(0.07).add(pow(m, 40).mul(0.12))));
-  return mix(C(PALETTE.tiefe[1]), c, smoothstep(-0.16, 0.0, y));
+  const y = d.y, m = max(dot(d, WELT.sonnenBild), 0);
+  const c = mix(C(PALETTE.himmel[2]), C(PALETTE.himmel[1]), smoothstep(0.02, 0.34, y)).toVar();
+  c.assign(mix(c, C(PALETTE.himmel[0]), smoothstep(0.3, 0.9, y)));
+  // von der Sonne weg wird der Dunst grauer und dunkler, zu ihr hin warm und hell
+  c.mulAssign(mix(vec3(0.70, 0.74, 0.76), vec3(1.02, 1.0, 0.97), smoothstep(-0.75, 0.8, dot(d, WELT.sonnenBild))));
+  c.addAssign(C(PALETTE.sonnlicht).mul(pow(m, 7).mul(0.13).add(pow(m, 48).mul(0.18))));
+  return mix(C(PALETTE.tiefe[1]), c, smoothstep(-0.2, 0.02, y));
 });
 
 // Dunst über eine fertige Farbe legen (p Weltpunkt)
 export const dunst = Fn(([farbe, p]) => {
-  const v = p.sub(cameraPosition), l = length(v), d = v.div(max(l, 0.001));
-  const c = farbe.toVar();
-  // Tiefe: unter den Dächern zieht der Dunst zu, aus der Nähe bleibt es klar
-  const h = smoothstep(WELT.dunstOben, WELT.dunstUnten, p.y).mul(smoothstep(6, 70, l));
-  const tief = mix(C('#343A74'), C('#20244F'), smoothstep(10, -14, p.y));
-  c.assign(mix(c, tief, h.mul(0.86)));
-  const f = float(1).sub(exp(pow(l.div(WELT.weite), 1.35).negate()));
-  c.assign(mix(c, himmelGrund(vec3(d.x, max(d.y, 0.0).mul(0.75).add(0.012), d.z)), f));
+  const v = p.sub(cameraPosition), l = length(v), d = v.div(max(l, 0.001)), c = farbe.toVar();
+  const zurSonne = smoothstep(-0.4, 1, dot(d, WELT.sonnenBild));
+  // Bodennebel: unten zieht es zu, aus der Nähe bleibt es klar
+  const h = smoothstep(WELT.dunstOben, WELT.dunstUnten, p.y).mul(smoothstep(12, 130, l));
+  c.assign(mix(c, mix(C(PALETTE.tiefe[1]), C(PALETTE.tiefe[0]), zurSonne), h.mul(0.7)));
+  const f = float(1).sub(exp(pow(l.div(WELT.weite), 1.25).negate()));
+  c.assign(mix(c, himmelGrund(vec3(d.x, max(d.y, 0.0).mul(0.7).add(0.03), d.z)), f));
   return c;
 });
 
@@ -144,32 +143,31 @@ const rinde = Fn(([pix]) => {
   const h = zufall2(vec2(s, 4.1)), y = q.y.div(h.mul(2.6).add(2.4)).add(h.mul(9)), g = fract(y), k = zufall2(vec2(s, floor(y)));
   const d = min(f, f.oneMinus()).mul(0.95), breit = w.b.mul(0.11).add(0.03), fern = clamp(float(0.5).div(pix), 0, 1);
   const riss = linie(d, breit, pix), bruch = linie(min(g, g.oneMinus()).mul(4).add(abs(f.sub(0.5)).mul(0.5)), float(0.05), pix).mul(step(0.4, k));
-  const moos = smoothstep(0.52, 0.55, rausch(vec2(q.x.mul(0.03).add(0.4), q.y.mul(0.03))).a.add(smoothstep(14, 0, q.y).mul(0.12)));
+  const moos = smoothstep(0.46, 0.68, rausch(vec2(q.x.mul(0.03).add(0.4), q.y.mul(0.03))).a.add(rausch(q.mul(0.17)).b.sub(0.5).mul(0.22)).add(smoothstep(24, 0, q.y).mul(0.2)));
   return vec4(k.sub(0.5).mul(0.3).mul(fern), max(riss, bruch).mul(0.95), linie(abs(d.sub(breit.add(0.06))), float(0.022), pix).mul(step(0.45, k)).mul(0.8), moos);
 });
 
 const MUSTER = { stein: 'mauer', stein2: 'mauer', stein3: 'mauer', dach: 'ziegel', schiefer: 'ziegel', metall: 'blech', eisen: 'blech', holz: 'bretter' };
 
 // ---------- Licht-Modell ----------
-class ToonLicht extends T.LightingModel {
+class WeichLicht extends T.LightingModel {
   constructor(stoff) { super(); this.s = stoff; }
   start(builder) {
-    this.k = float(0).toVar('vlMond'); this.fig = float(1).toVar('vlFigur');
+    this.k = float(0).toVar('rqSonne'); this.fig = float(1).toVar('rqFigur');
     super.start(builder);
   }
   // lightColor ist Lichtfarbe × Schatten; die Lichter sind weiß, darum reicht der Rotkanal
   direct({ lightDirection, lightColor, lightNode }) {
     if (lightNode.light.userData.nurFigur) { if (!this.s.o.figur) this.fig.mulAssign(lightColor.r); }
-    else this.k.addAssign(dot(normalView, lightDirection).clamp().mul(lightColor.r));
+    else this.k.addAssign(dot(normalView, lightDirection).mul(0.86).add(0.14).clamp().mul(lightColor.r));
   }
   finish(builder) { builder.context.outgoingLight.assign(faerben(this.s.o, this.k.mul(this.fig))); }
 }
 
-// aus dem Mondlicht-Anteil k die fertige Farbe
+// aus dem Sonnen-Anteil k die fertige Farbe
 function faerben(o, k0) {
   const [l, m, s] = PALETTE[o.rolle];
-  // Mondlicht bleibt Nachtlicht: die helle Stufe etwas zurückgenommen und kühler (Figur behält ihre volle Farbe)
-  const M = C(m), S = C(s), L = o.figur ? C(l) : mix(M, C(l), 0.64).mul(vec3(0.92, 0.97, 1.06));
+  const M = C(m), S = C(s), L = C(l);
   const p = positionWorld, n = normalWorld;
   const pix = max(length(dFdx(p)), length(dFdy(p))).toVar();
   const t = o.ton ? varying(attribute('ton', 'vec4')) : vec4(0.5, 0.5, 0.5, 0);
@@ -180,25 +178,28 @@ function faerben(o, k0) {
   else if (art === 'blech') mu.assign(blech(p, n, pix));
   else if (art === 'bretter') mu.assign(bretter(p, n, pix));
   else if (art === 'rinde') { mu.assign(rinde(pix)); }
-  const k = k0.add(rausch(p.xz.add(p.y).mul(0.21)).b.sub(0.5).mul(o.figur ? 0 : 0.05)).toVar();
-  const hell = smoothstep(0.585, 0.605, k), mitte = smoothstep(0.075, 0.095, k);
-  // Schattenseite: oben etwas heller (Himmel), zur Mondseite hin eine Spur, unten am dunkelsten
-  const seite = dot(n, normalize(vec3(WELT.mond.x, 0, WELT.mond.z)));
-  const Sx = mix(S, M, step(0.7, n.y).mul(0.3).add(step(0.15, seite).mul(0.13)).add(0.05)).mul(float(1).sub(step(n.y, -0.5).mul(0.25)));
-  const c = mix(mix(Sx, M, mitte), L, hell).toVar();
+  // Himmelslicht: oben hell, nach unten dunkel, zur Sonnenseite eine Spur wärmer
+  const seite = dot(n, normalize(vec3(WELT.sonne.x, 0, WELT.sonne.z))).mul(0.5).add(0.5);
+  const himmel = n.y.mul(0.5).add(0.5), fuell = himmel.mul(himmel).mul(0.62).add(seite.mul(0.2)).add(0.1);
+  const sonne = smoothstep(0.02, 0.92, k0);
+  const c = mix(S, M, clamp(fuell, 0, 1)).toVar();
+  c.assign(mix(c, mix(M, L, 0.86).mul(vec3(1.05, 1.0, 0.91)), sonne));
   if (o.ton) c.mulAssign(t.rgb.mul(2));
-  // Dächer und Böden etwas dunkler als die Wände im Mondlicht: Figur, Gold und Laternen heben sich ab
-  if (art === 'mauer') c.mulAssign(mix(vec3(1), vec3(0.76, 0.77, 0.84), step(0.75, n.y)));
-  // Muster
-  if (art) {
-    c.mulAssign(mu.x.add(1));
-    c.assign(mix(c, mix(S, c, 0.35), mu.y));
-    c.assign(mix(c, mix(M, L, mitte.mul(0.7).add(0.1)), mu.z.mul(mitte.mul(0.45).add(0.12))));
+  // Schmutz und Ausbleichen in zwei Größen
+  if (!o.figur) {
+    const q = select(abs(n.y).greaterThan(0.7), p.xz, vec2(p.x.mul(n.z).sub(p.z.mul(n.x)), p.y));
+    const grob = rausch(q.mul(0.016)).r.sub(0.5), fein = rausch(q.mul(0.13)).b.sub(0.5).mul(clamp(float(0.7).div(pix), 0, 1));
+    c.mulAssign(grob.mul(0.42).add(fein.mul(0.3)).add(1));
   }
-  if (art === 'rinde') { const [a, b, d] = PALETTE.laub; c.assign(mix(c, mix(mix(C(d), C(b), 0.3), mix(C(b), C(a), hell.mul(0.6)), mitte).mul(mu.x.add(1)), mu.w.mul(float(1).sub(mu.y.mul(0.6))).mul(0.85))); }
-  // Fasen fangen Licht: helle Kante um jede Form
-  if (o.ton) c.assign(mix(c, mix(mix(S, M, 0.62), mix(M, L, 0.85), mitte), t.a.mul(0.8)));
-  // Laternen: warmes Licht in drei harten Ringen
+  if (art) {
+    c.mulAssign(mu.x.mul(0.8).add(1));
+    c.assign(mix(c, S.mul(0.8), mu.y.mul(0.72)));
+    c.mulAssign(mu.z.mul(0.2).add(1));
+  }
+  // Moos in den Ritzen, auf der Schattenseite und unten
+  if (art === 'rinde' || art === 'ziegel' || art === 'mauer') { const [a, b, d] = PALETTE.moos, w = art === 'rinde' ? mu.w : smoothstep(0.55, 0.75, rausch(p.xz.add(p.y).mul(0.05)).a).mul(0.6); c.assign(mix(c, mix(mix(C(d), C(b), fuell), C(a), sonne.mul(0.8)).mul(mu.x.mul(0.6).add(1)), w.mul(float(1).sub(mu.y.mul(0.5))).mul(0.8))); }
+  // abgestoßene Kanten: heller, wo das Holz blank liegt
+  if (o.ton) c.assign(mix(c, mix(M, L, fuell.mul(0.6).add(sonne.mul(0.4))), t.a.mul(0.42)));
   if (o.lampen !== false) {
     const w = float(0).toVar();
     Loop({ start: int(0), end: WELT.lampenZahl, type: 'int', condition: '<' }, ({ i }) => {
@@ -206,34 +207,14 @@ function faerben(o, k0) {
       const a = clamp(float(1).sub(e.div(q.w)), 0, 1).mul(dot(n, d.div(max(e, 0.01))).mul(0.62).add(0.38).max(0));
       w.assign(max(w, a));
     });
-    w.addAssign(rausch(p.xz.add(p.y.mul(0.7)).mul(0.045)).r.sub(0.5).mul(0.10).mul(step(0.02, w)));
-    // Laternenlicht nimmt dem Stein das Violett (Mischen gäbe Rosa) und färbt nach der Helligkeit der Fläche: außen Bernstein, innen hell
-    const hellig = dot(c, vec3(0.2126, 0.7152, 0.0722)), stark = o.figur ? 0.16 : 1;
-    const aussen = smoothstep(0.10, 0.108, w).mul(0.42 * stark), mittel = smoothstep(0.33, 0.338, w).mul(0.62 * stark), innen = smoothstep(0.6, 0.608, w).mul(0.5 * stark);
-    const bernstein = C('#FFB765').mul(hellig.mul(1.55).add(0.03));
-    c.assign(mix(c, bernstein, aussen));
-    c.assign(mix(c, C('#FFBE6C').mul(hellig.mul(1.9).add(0.09)), mittel.mul(mu.y.mul(-0.5).add(1))));
-    c.assign(mix(c, C('#FFD08A').mul(hellig.mul(1.8).add(0.16)), innen.mul(mu.y.mul(-0.5).add(1))));
+    c.addAssign(C(PALETTE.lampe[1]).mul(w.mul(w)).mul(dot(c, vec3(0.3, 0.6, 0.1)).add(0.12)).mul(o.figur ? 0.4 : 0.9));
   }
   const V = normalize(cameraPosition.sub(p));
-  // Nasse Stellen: der Himmel spiegelt sich, hart begrenzt
-  if (art === 'mauer') {
-    const R = reflect(V.negate(), vec3(0, 1, 0)), sp = max(dot(R, WELT.mondBild), 0);
-    const nassF = himmelGrund(vec3(R.x, R.y.mul(0.8).add(0.03), R.z)).mul(1.15).add(C(PALETTE.mondlicht).mul(smoothstep(0.984, 0.99, sp).mul(mitte).mul(0.6)));
-    c.assign(mix(c, mix(nassF, c, 0.22), mu.w.mul(step(0.75, n.y)).mul(WELT.nass)));
-  }
-  // Metall: ein harter Glanzfleck
-  if (art === 'blech') {
-    const h = max(dot(normalize(V.add(WELT.mond)), n), 0);
-    c.addAssign(L.mul(smoothstep(0.93, 0.945, h).mul(0.5).mul(mitte)));
-  }
-  if (o.figur) {
-    // Kantenlicht: ringsum schmal in der hellen Stufe, zum Mond hin kräftig, damit die Figur vor jedem Hintergrund steht
-    const r = float(1).sub(max(dot(n, V), 0)), zumMond = dot(n, WELT.mond).mul(0.5).add(0.5);
-    c.assign(mix(c, L, smoothstep(0.62, 0.66, r).mul(0.55)));
-    c.assign(mix(c, C(PALETTE.mond), smoothstep(0.7, 0.74, r).mul(smoothstep(0.42, 0.5, zumMond)).mul(0.75)));
-  }
-  if (o.leucht) c.assign(max(c, M.mul(o.leucht)));
+  if (art === 'blech') { const h = max(dot(normalize(V.add(WELT.sonne)), n), 0); c.addAssign(L.mul(pow(h, 24).mul(0.35).mul(sonne))); }
+  // Gegenlicht: Kanten zur Sonne hin fangen einen weichen Schein, die Figur etwas mehr, damit sie sich vom Grund löst
+  const r = float(1).sub(max(dot(n, V), 0)), gegen = max(dot(V.negate(), WELT.sonnenBild), 0);
+  c.addAssign(C(PALETTE.sonnlicht).mul(pow(r, 3).mul(gegen).mul(himmel).mul(o.figur ? 0.3 : 0.14)));
+  if (o.leucht) c.assign(max(c, M.mul(o.leucht * 0.7)));
   return o.dunst === false ? c : dunst(c, p);
 }
 
@@ -244,11 +225,11 @@ export class Stoff extends T.NodeMaterial {
     if (o.beidseitig) this.side = T.DoubleSide;
   }
   customProgramCacheKey() { return super.customProgramCacheKey() + JSON.stringify(this.o); }
-  setupLightingModel() { return new ToonLicht(this); }
+  setupLightingModel() { return new WeichLicht(this); }
 }
 
 const fertig = new Map();
-// Toon-Material einer Rolle der Palette. o: figur (Kantenlicht, kein Muster), ton (Geometrie bringt das Attribut „ton“ mit:
+// Material einer Rolle der Palette. o: figur (mehr Gegenlicht, kein Muster), ton (Geometrie bringt das Attribut „ton“ mit:
 // Farbton und Kante), muster ('mauer' | 'ziegel' | 'blech' | 'bretter' | null), leucht (0 … 1 Mindesthelligkeit), lampen, dunst, beidseitig
 export function toon(rolle, o = {}) {
   const voll = { rolle, ...o }; if (o.figur && o.muster === undefined) voll.muster = null;

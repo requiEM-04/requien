@@ -1,9 +1,9 @@
 // Kamera hinter dem Helden, leicht über die rechte Schulter. Die Maus dreht (gefangen), das Mausrad zoomt.
 // Stößt die Kamera an eine Wand, rückt sie sofort heran und gleitet danach weich zurück.
 import * as T from 'drei';
-import { W } from './werte.js?v=r0.1';
-import { freieStrecke } from './physik.js?v=r0.1';
-import { RUHE } from './ruhe.js?v=r0.1';
+import { W } from './werte.js?v=r0.2';
+import { freieStrecke } from './physik.js?v=r0.2';
+import { RUHE } from './ruhe.js?v=r0.2';
 const NICK_MAX = 88 * Math.PI / 180;
 
 export class Verfolger {
@@ -81,6 +81,24 @@ export class Verfolger {
     this.gier += this.folgRate * dt;
   }
 
+  // senkrechtes Sichtfeld in Ruhe: der eingestellte Wert, auf breiten Bildern so weit enger, dass waagrecht W.kamBreit Grad bleiben
+  get grundSicht() { return Math.min(W.sichtfeld, 2 * Math.atan(Math.tan(W.kamBreit * Math.PI / 360) / Math.max(0.4, this.k.aspect)) * 180 / Math.PI); }
+
+  get sollAbstand() { return W.kamAbstand * this.zoom; }
+
+  // Mit Fingern und Controller dreht der linke Stick in der Luft auch den Blick: lenken heißt dann auch dorthin schauen
+  mitlenken(dt, S, x, an) {
+    const soll = an && !S.amBoden ? -Math.sign(x) * Math.max(0, Math.abs(x) - 0.15) / 0.85 * 1.5 : 0;
+    this.lenkRate = (this.lenkRate || 0) + (soll - (this.lenkRate || 0)) * Math.min(1, dt * 9); this.gier += this.lenkRate * dt;
+  }
+  // Einen Punkt im Bild halten (Requiem im Kampf, Ziel auf Knopfdruck): weich, je weiter weg vom Bild desto schneller. kraft 0 … 1
+  hinsehen(dt, fuss, p, kraft, { tempo = 3.4, hoch = true } = {}) {
+    const x = p.x - fuss.x, z = p.z - fuss.z, l = Math.hypot(x, z), w = Math.atan2(-x, -z) - this.gier, d = Math.atan2(Math.sin(w), Math.cos(w));
+    this.gier += Math.sign(d) * Math.min(Math.abs(d), Math.min(tempo, Math.abs(d) * 3.6) * dt * kraft);
+    if (hoch) { const nick = Math.max(-0.7, Math.min(0.75, Math.atan2(p.y - fuss.y - 1.6, Math.max(9, l)) * 0.82 - 0.06)); this.nick += (nick - this.nick) * Math.min(1, dt * 2.6 * kraft); }
+    return Math.abs(d);
+  }
+
   // Blickrichtung (normiert) und Rechts-Vektor auf dem Boden
   vorne(z) { return z.set(-Math.sin(this.gier), 0, -Math.cos(this.gier)); }
 
@@ -103,7 +121,7 @@ export class Verfolger {
     const hoch = this.hoch = Math.max(0, Math.min(1, ((this.tempo || 0) - W.rennen) / Math.max(1, W.hoechsttempo - W.rennen)));
     // Am Seil (M1): Sichtfeld 4° weiter; seilSeite (-1 … 1, Anker links/rechts vom Blick) setzt start.js je Bild
     this.seilIst = (this.seilIst || 0) + ((this.seilSeite != null ? 1 : 0) - (this.seilIst || 0)) * Math.min(1, dt * 5);
-    const tw = (5 * sprint + 8 * Math.sqrt(hoch) + (this.inLuft && this.tempo > 2 ? 2 : 0) + 4 * this.seilIst) * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
+    const tw = (2 * sprint + 5 * Math.sqrt(hoch) + (this.inLuft && this.tempo > 2 ? 1 : 0) + 2 * this.seilIst) * Math.min(1, RUHE.wackelF) * (1 - this.zielIst);
     this.tempoSicht = (this.tempoSicht || 0) + (tw - (this.tempoSicht || 0)) * Math.min(1, dt * 3);
     // Stöße (Luft-Dash, harte Landung): Sichtfeld kurz weiter, Kamera sackt kurz ab und federt zurück; folgen dem Wackel-Regler
     const ruhe = Math.min(1, RUHE.wackelF);
@@ -112,8 +130,8 @@ export class Verfolger {
     this.delleT = (this.delleT ?? 9) + dt;
     const gl = x => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
     this.delle = -(this.delleA || 0) * (this.delleT < 0.08 ? gl(this.delleT / 0.08) : 1 - gl((this.delleT - 0.08) / 0.35));
-    // zusammen höchstens +15° über dem eingestellten Sichtfeld (Stil-Blatt 5)
-    const fov = Math.min(W.sichtfeld + 15, W.sichtfeld - 12 * this.zielIst + this.tempoSicht + this.stossSicht * ruhe * (1 - this.zielIst));
+    // zusammen höchstens +10° über dem eingestellten Sichtfeld; waagrecht begrenzt, damit ein breites Handy nicht alles klein zeigt
+    const grund = this.grundSicht + 8 * this.egoIst, fov = Math.min(grund + 10, grund - 12 * this.zielIst + this.tempoSicht + this.stossSicht * 0.7 * ruhe * (1 - this.zielIst));
     if (Math.abs(this.k.fov - fov) > 0.01) { this.k.fov = fov; this.k.updateProjectionMatrix(); }
     // Drehpunkt über dem Kopf: in der Höhe weich (Stufen und Sprünge wackeln nicht), seitlich mit leichtem Nachziehen
     const ziel = this._ziel.set(fuss.x, fuss.y + W.kamHoehe, fuss.z);
@@ -177,17 +195,18 @@ export class Verfolger {
     const seilNeig = this.seilSeite != null ? -Math.max(-1, Math.min(1, this.seilSeite)) * 0.105 : 0;
     // beim Wandlauf vom Wand weg (bis 7°); wandSeite = Seite der Wand relativ zum Blick (setzt start.js)
     const wandNeig = this.wandSeite != null ? Math.max(-1, Math.min(1, this.wandSeite)) * 0.12 : 0;
-    const neigZiel = (Math.max(-0.044, Math.min(0.044, drehRate * 0.012)) * Math.min(1, sprint + (this.inLuft ? 0.5 : 0)) + seilNeig + wandNeig) * ruhe * (1 - this.zielIst);
+    const neigZiel = (Math.max(-0.044, Math.min(0.044, drehRate * 0.012)) * Math.min(1, sprint + (this.inLuft ? 0.5 : 0)) + seilNeig * (1 - 0.6 * this.egoIst) + wandNeig) * ruhe * (1 - this.zielIst);
     this.neig = (this.neig || 0) + (neigZiel - (this.neig || 0)) * Math.min(1, dt * (this.seilSeite != null ? 3 : this.wandSeite != null ? 5 : 6));
     this.k.rotation.set(this.nick, this.gier, this.neig);
     // Ego-Sicht: in 0,4 s vom Platz hinter der Schulter zu den Augen (Blickrichtung bleibt gleich, nur der Standort wandert);
     // das Auge folgt dem Kopf leicht geglättet, ein Stück vor dem Gesicht, damit der (ausgeblendete) Kopf nie ins Bild ragt
     this.egoIst += Math.max(-dt / 0.4, Math.min(dt / 0.4, this.ego - this.egoIst));
     if (this.egoIst > 0.001) {
-      if (!this._augeDa || sofort) { this._auge.copy(this.auge); this._augeDa = true; }
-      else this._auge.lerp(this.auge, 1 - Math.exp(-dt / 0.07));
+      // geglättet wird nur die Lage des Kopfes zum Fußpunkt (Nicken, Schwanken); der Flug selbst darf nicht nachziehen, sonst sieht man die eigene Brust
+      const rel = this._b.subVectors(this.auge, fuss);
+      if (!this._augeDa || sofort) { this._auge.copy(rel); this._augeDa = true; } else this._auge.lerp(rel, 1 - Math.exp(-dt / 0.09));
       const u = this.egoIst * this.egoIst * (3 - 2 * this.egoIst);
-      const a = this._a.copy(this._auge).add(this.vorne(this._b).multiplyScalar(0.14));
+      const a = this._a.copy(this._auge).add(fuss).addScaledVector(d, 0.22); a.y += 0.1;
       this.k.position.lerp(a, u);
     } else this._augeDa = false;
     // nach der Kamerafahrt weich zurück hinter den Helden
