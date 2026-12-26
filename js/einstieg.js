@@ -148,9 +148,9 @@ function menue() {
 
 // ---------- Los ----------
 if (!P.has('ohnefang')) {
-  try { kulisse = kulisseStarten($('#kulisse'), { ruhig: RUHIG }); } catch (e) { console.warn('Kulisse:', e); }
+  try { kulisse = kulisseStarten($('#kulisse'), { ruhig: RUHIG, welt: ETAPPEN[ersteEtappe()].welt }); } catch (e) { console.warn('Kulisse:', e); }
   kulisseBeimSpielWeg();
-  musikStart();
+  musikStart(false, ETAPPEN[ersteEtappe()].welt);
 } else $('#kulisse').classList.add('weg');
 if (P.has('ohnefang')) spiel();
 else if (P.has('direkt')) { ladenZeigen(); spiel(); }

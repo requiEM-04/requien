@@ -311,7 +311,7 @@ async function start() {
     haken.bild(dt, griffBild, grafik.breite, grafik.hoehe, eingabe.gefangen);
     anzeige.bild(dt);
     // Musik folgt dem Schwung: schnell hinauf, langsam wieder hinunter, damit sie nicht bei jedem Stehenbleiben abbricht
-    { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); musikSchwung(schwung, !eingabe.gefangen); }
+    { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); const P = kampf.phase, still = ['auftritt', 'tod', 'verloren'].includes(P); musikSchwung(P === 'kampf' ? 0.42 + 0.33 * kampf.G.wut + 0.25 * schwung : still ? 0 : schwung, !eingabe.gefangen && !kampf.immer, P === 'kampf' ? 'kampf' : still ? 'warten' : kampf.ort.stadt ? 'stadt' : 'wald'); }
     grafik.lichtFolgen(fz);
     weltBild?.(dt, grafik.kamera, fz);
     grafik.nachbild?.bild(zug);

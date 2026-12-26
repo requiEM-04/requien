@@ -72,6 +72,9 @@ const laden = async (etappe, { vorspann = false } = {}) => {
   await p.evaluate(v => { __tg.festDt = 1 / 60; __tg.schritte = 0; if (!v) __tg.kampf.gesehenVorspann = true; __tg.eingabe.fangen(); }, vorspann);
   await bilder(3); await p.evaluate(() => { __tg.ohneBild = true; });   // drei Bilder wirklich zeichnen, danach nur rechnen (viel schneller)
 };
+// Zählt, was nach dem Laden noch übersetzt oder in großen Stücken hochgeladen wird: das ruckt am Handy
+const nachladen = () => p.addInitScript(() => { const z = window.__neu = { shader: 0, netze: 0 }, P = WebGL2RenderingContext.prototype, l = P.linkProgram, d = P.bufferData;
+    P.linkProgram = function (...a) { z.shader++; return l.apply(this, a); }; P.bufferData = function (...a) { if ((typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0) > 20000) z.netze++; return d.apply(this, a); }; });
 const foto = async name => { if (!BILDER) return; await p.evaluate(() => { __tg.ohneBild = false; }); await bilder(1); await p.screenshot({ path: join(BILDER, name + '.png') }); await p.evaluate(() => { __tg.ohneBild = true; }); };
 const bilder = n => p.evaluate(n => new Promise(r => { __tg.schritte = n; const t = () => __tg.schritte > 0 ? requestAnimationFrame(t) : r(); t(); }), n);
 const zustand = () => p.evaluate(() => { const s = __tg.steuerung, h = __tg.haken; return { x: s.fuss.x, y: s.fuss.y, z: s.fuss.z, v: Math.hypot(s.v.x, s.v.z), v3: Math.hypot(s.v.x, s.vy, s.v.z), boden: s.amBoden, ereignis: s.ereignis, slide: !!s.slide, dash: !!s.luftDash, seile: h.seiten.filter(q => q.dran).length, gas: h.gas, gasAn: !!h.gasAn, etappe: __tg.kampf.etappe, phase: __tg.kampf.phase, herzen: __tg.kampf.herzen }; });
@@ -205,8 +208,7 @@ if (TEIL === 'touch') {
   await p.tap('[data-tafel-auf=einstellungen]'); pruef(await p.isVisible('[data-wahl="folgt"]') && !(await p.innerText('#hauptmenue [data-tafel=einstellungen]')).toUpperCase().includes('MAUS'), 'Einstellungen: „Kamera folgt“ da, keine Maus');
 
   // Nach dem Laden darf nichts mehr übersetzt oder in großen Stücken hochgeladen werden, das ruckt am Handy
-  await p.addInitScript(() => { const z = window.__neu = { shader: 0, netze: 0 }, P = WebGL2RenderingContext.prototype, l = P.linkProgram, d = P.bufferData;
-    P.linkProgram = function (...a) { z.shader++; return l.apply(this, a); }; P.bufferData = function (...a) { if ((typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0) > 20000) z.netze++; return d.apply(this, a); }; });
+  await nachladen();
   await laden(5);
   await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; });
   for (const [x, y, z] of [[0, 42.2, 98], [3, 42.2, 193], [89, 36.2, 85], [0, 20, 44]]) { await setze(x, y, z, 0); await bilder(2); await p.evaluate(() => { __tg.kam.gier += Math.PI; }); await bilder(2); }
@@ -265,6 +267,11 @@ if (TEIL === 'daumen') {
 
 // ---------- Stadt: Ankunft, drei Särge, Kanzel ----------
 if (TEIL === 'stadt') {
+  await nachladen(); await laden('zwei'); await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; });
+  for (const [x, y, z] of [[0, 42.2, 95], [142, 42.2, 166], [-106, 20, 100], [0, 30, 40], [60, 50, 40]]) { await setze(x, y, z, 0); await bilder(2); await p.evaluate(() => { __tg.kam.gier += Math.PI; }); await bilder(2); }
+  await p.evaluate(() => { const K = __tg.kampf; K.regie && K.szeneAus(); K.haken.alleLoesen(); for (const u of K.uebung) u.setzen('an'); for (const m of K.menschen) m.f.huelle.visible = true; }); await bilder(3);
+  await p.evaluate(() => { const K = __tg.kampf, G = K.G; K.verletzen({ x: 0, y: 1, z: 1 }, 10); K.schockwelle(G.p.clone(), 20); K.schnitt(G.zone('Nacken').p.clone(), G.p.clone().set(0, 0, -1), 1); }); await bilder(4);
+  const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Stadt, Zwillinge, Särge: nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
   await laden('stadt', { vorspann: true }); await bilder(90); pruef(await p.evaluate(() => !!__tg.kampf.regie ) && (await text('#kampf .satz')).length > 10, 'Ankunft läuft mit Untertiteln'); await foto('ankunft');
   await p.keyboard.press('Space'); await bilder(3); pruef(await p.evaluate(() => !__tg.kampf.regie), 'Ankunft lässt sich überspringen');
   await bilder(30); await p.evaluate(() => { __tg.ohneBild = false; }); await bilder(3); const marke = await p.evaluate(() => { const m = document.querySelector('#kampf .ziel'), r = m.getBoundingClientRect(); return { x: r.left, y: r.top, t: m.textContent.trim() }; }); await p.evaluate(() => { __tg.ohneBild = true; });
@@ -288,6 +295,7 @@ if (TEIL === 'stadt') {
 if (TEIL === 'zwei') {
   await laden('zwei'); pruef(await p.evaluate(() => __tg.kampf.trupp.length === 2), 'Zwei Requien im Westhof');
   const q = await daumen(150); pruef(q.sieg && q.tode < 2, `Zwillinge: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren`);
+  await laden('zwei'); const m = await spieler(4500, 1), z = await zustand(); pruef(z.etappe === 8, 'Zwillinge mit zwei einzelnen Seilen (Maus): ' + bericht(m));
 }
 
 // ---------- Controller (nachgestellt) ----------
