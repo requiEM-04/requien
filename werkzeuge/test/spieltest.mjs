@@ -176,8 +176,8 @@ if (TEIL === 'siedlung') {
   const q = await spieler(2700, 2), z = await zustand(); pruef(z.etappe === 1, 'Zum Ausguck geschwungen (' + (q.i / 60).toFixed(0) + ' s)');
   pruef(await p.evaluate(() => localStorage.getItem('requien.stand')) === '1', 'Spielstand gemerkt');
 }
-for (const [teil, nr, name] of [['novize', 1, 'Der Novize'], ['buesser', 2, 'Der Büßer'], ['kantorin', 3, 'Die Kantorin'] /* wartet auf ihr Lied, dauert länger */, ['kuester', 4, 'Der Küster']]) if (TEIL === teil) {
-  await laden(nr); const q = await spieler(teil === 'kantorin' ? 5700 : 4500, 1), z = await zustand(); pruef(z.etappe === nr + 1 && z.herzen === 4, name + ' erlöst, nächste Etappe mit vollen Herzen: ' + bericht(q)); pruef(q.tempo > 12, 'Im Fluss geblieben');
+for (const [teil, nr, name] of [['novize', 1, 'Der Novize'], ['buesser', 2, 'Der Büßer'], ['kantorin', 3, 'Die Kantorin'] /* wartet auf ihr Lied, dauert länger */, ['kuester', 4, 'Der Küster'] /* hoch oben, braucht mehrere Anflüge */]) if (TEIL === teil) {
+  await laden(nr); const q = await spieler(['kantorin', 'kuester'].includes(teil) ? 5700 : 4500, 1), z = await zustand(); pruef(z.etappe === nr + 1 && z.herzen === 4, name + ' erlöst, nächste Etappe mit vollen Herzen: ' + bericht(q)); pruef(q.tempo > 12, 'Im Fluss geblieben');
 }
 if (TEIL === 'omen') {
   await laden(5); const q = await spieler(4200, 3), z = await zustand(); pruef(z.phase === 'ende', 'Omen erlöst: ' + bericht(q)); await bilder(30); await foto('ende');
@@ -311,6 +311,7 @@ if (TEIL === 'prior') {
   const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
   await laden('prior'); const q = await daumen(150); pruef(q.sieg && q.tode < 2, `Prior: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren, dreht höchstens ${q.drehung.toFixed(0)}° je Sekunde`);
   await bilder(700); pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.isHidden('#kampf .ende [data-e=weiter]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '9' && +localStorage.getItem('requien.prior') > 0), 'Schlusstafel, alles geschafft, Bestzeit'); await foto('prior_ende');
+  await laden('prior'); const m = await spieler(5700, 1); pruef((await zustand()).phase === 'ende', 'Prior mit zwei einzelnen Seilen (Maus): ' + bericht(m));
 }
 
 // ---------- Controller (nachgestellt) ----------
