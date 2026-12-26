@@ -13,9 +13,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="REQUIEN">
-  <link rel="stylesheet" href="css/stil.css?v=r0.2">
-  <link rel="stylesheet" href="css/menue.css?v=r0.2">
-  <link rel="stylesheet" href="css/kampf.css?v=r0.2">
+  <link rel="stylesheet" href="css/stil.css?v=r0.3">
+  <link rel="stylesheet" href="css/menue.css?v=r0.3">
+  <link rel="stylesheet" href="css/kampf.css?v=r0.3">
   <script type="importmap">
     { "imports": {
       "drei": "./vendor/gpu/drei-gpu.js?v=r187",
@@ -40,10 +40,15 @@
     <nav class="menue" aria-label="Hauptmenü">
       <button class="punkt haupt" data-spiel="weiter"><span class="raute l"></span><em>Spielen</em><small></small><span class="raute r"></span></button>
       <div class="trenner"></div>
-      <button class="punkt" data-spiel="neu" hidden><span class="raute l"></span>Neu beginnen<span class="raute r"></span></button>
+      <button class="punkt" data-tafel-auf="kapitel" hidden><span class="raute l"></span>Kapitel<span class="raute r"></span></button>
       <button class="punkt" data-tafel-auf="steuerung"><span class="raute l"></span>Steuerung<span class="raute r"></span></button>
       <button class="punkt" data-tafel-auf="einstellungen"><span class="raute l"></span>Einstellungen<span class="raute r"></span></button>
     </nav>
+    <div class="glas einstellungen" data-tafel="kapitel" hidden>
+      <h2>Kapitel</h2>
+      <div class="kapitel" data-kapitel></div>
+      <button class="zurueck">Zurück</button>
+    </div>
     <div class="glas einstellungen" data-tafel="einstellungen" hidden>
       <h2>Einstellungen</h2>
       <div data-einstellungs-zeilen></div>
@@ -54,7 +59,7 @@
       <div data-steuerung></div>
       <button class="zurueck">Zurück</button>
     </div>
-    <div class="fuss"><p class="vollbild-tipp">Ganzer Bildschirm: Teilen, dann „Zum Home-Bildschirm“</p>REQUIEN · r0.2</div>
+    <div class="fuss"><p class="vollbild-tipp">Ganzer Bildschirm: Teilen, dann „Zum Home-Bildschirm“</p>REQUIEN · r0.3</div>
   </div>
 
   <canvas id="welt" aria-label="Spielwelt"></canvas>
@@ -82,7 +87,7 @@
       </div>
     </div>
     <div class="tipp" id="ladeTipp" aria-live="off"></div>
-    <div class="fuss">REQUIEN · r0.2</div>
+    <div class="fuss">REQUIEN · r0.3</div>
   </div>
 
   <!-- Pause: gleiche Bausteine wie das Hauptmenü -->
@@ -121,7 +126,7 @@
   <!-- Handy hochkant: der Wald braucht Breite -->
   <div id="drehen" class="tafel"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 10h20v44H22zM29 48h6"/></svg><b>Dreh dein Handy quer</b><p>Dreht sich nichts? Schalte im Kontrollzentrum die Ausrichtungssperre aus.</p></div>
 
-  <script type="module" src="js/einstieg.js?v=r0.2"></script>
-  <script type="module" src="js/ui_pause.js?v=r0.2"></script>
+  <script type="module" src="js/einstieg.js?v=r0.3"></script>
+  <script type="module" src="js/ui_pause.js?v=r0.3"></script>
 </body>
 </html>

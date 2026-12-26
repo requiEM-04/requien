@@ -2,21 +2,22 @@
 // Danach der Ladebildschirm über derselben Kulisse: Balken mit Prozent, Tipps zum Schwingen und Kämpfen. Ist das Spiel da
 // (start.js blendet #laden aus), blendet die Kulisse weich aus und hält an.
 // Mit ?ohnefang (automatische Prüfungen) geht es ohne Kulisse gleich ins Spiel, mit ?direkt ohne Menü.
-import './browser_tasten.js?v=r0.2';
-import { art } from './geraet.js?v=r0.2';
-import { padText } from './pad.js?v=r0.2';
-import './padmenue.js?v=r0.2';
-import { einstellungenBauen } from './einstellungen.js?v=r0.2';
-import { musikStart } from './musik.js?v=r0.2';
-import { STATIONEN } from './namen.js?v=r0.2';
-import { STUFEN, standLesen, bestLesen, alsZeit } from './stand.js?v=r0.2';
-import { kulisseStarten } from './kulisse.js?v=r0.2';
+import './browser_tasten.js?v=r0.3';
+import { art } from './geraet.js?v=r0.3';
+import { padText } from './pad.js?v=r0.3';
+import './padmenue.js?v=r0.3';
+import { einstellungenBauen } from './einstellungen.js?v=r0.3';
+import { musikStart } from './musik.js?v=r0.3';
+import { STATIONEN } from './namen.js?v=r0.3';
+import { ETAPPEN, LETZTE, ersteEtappe } from './etappen.js?v=r0.3';
+import { STUFEN, standLesen, bestLesen, alsZeit } from './stand.js?v=r0.3';
+import { kulisseStarten } from './kulisse.js?v=r0.3';
 
 const P = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const RUHIG = P.has('ruhig') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let kulisse = null;
-const spiel = () => import('./start.js?v=r0.2');
+const spiel = () => import('./start.js?v=r0.3');
 
 // Was das Spiel gleich braucht, schon während des Menüs in den Zwischenspeicher holen (nur laden, nicht auswerten)
 const VORAUS = [
@@ -28,7 +29,6 @@ function vorausLaden() {
 }
 
 // ---------- Ladebildschirm ----------
-const stufe = () => window.__start === 'neu' ? 0 : standLesen();
 const TIPPS_ALLE = [
   'Je schneller du bist, desto tiefer geht der Schnitt. Hol Schwung, bevor du zuschlägst.',
   'Hellgrüne Stellen sind schwach: der Nacken und bei den Großen auch die Knie.',
@@ -60,7 +60,7 @@ const TIPPS_PAD = [
   'Hat er dich gepackt, drück schnell {R1}, um dich loszuschneiden.', ...TIPPS_ALLE,
 ];
 function ladenZeigen() {
-  $('#ladeOrt').textContent = STATIONEN[stufe()][0];
+  $('#ladeOrt').textContent = STATIONEN[ersteEtappe()][0];
   const laden = $('#laden'), tipp = $('#ladeTipp'), balken = $('#ladeBalken'), prozent = $('#ladeProzent'), text = $('#ladeText');
   laden.hidden = false;
   if (text.textContent === 'Starte …') text.textContent = 'Lade Spiel …';
@@ -112,12 +112,14 @@ function menue() {
   const tafeln = [...hm.querySelectorAll('[data-tafel]')], nav = hm.querySelector('nav');
   const tafelAuf = name => { for (const t of tafeln) t.hidden = t.dataset.tafel !== name; nav.hidden = !!name; document.body.classList.toggle('einstellungen-offen', !!name); };
 
-  // Mit Spielstand heißt der erste Punkt „Weiterspielen“ und nennt, wer als Nächstes wartet; nach dem Sieg geht es wieder gegen Omen
-  const stand = standLesen(), haupt = hm.querySelector('.haupt'), best = bestLesen();
+  // Mit Spielstand heißt der erste Punkt „Weiterspielen“ und nennt, wer als Nächstes wartet; ist alles geschafft, geht es noch einmal gegen den Letzten
+  const stand = standLesen(), haupt = hm.querySelector('.haupt'), best = bestLesen(ETAPPEN[LETZTE].id);
   if (stand) {
-    haupt.querySelector('em').textContent = stand === STUFEN ? 'Omen herausfordern' : 'Weiterspielen';
-    haupt.querySelector('small').textContent = stand === STUFEN ? (best ? 'Bestzeit ' + alsZeit(best) : '') : STATIONEN[stand][0];
-    hm.querySelector('[data-spiel=neu]').hidden = false;
+    haupt.querySelector('em').textContent = stand === STUFEN ? 'Noch einmal' : 'Weiterspielen';
+    haupt.querySelector('small').textContent = STATIONEN[stand][0] + (stand === STUFEN && best ? ' · ' + alsZeit(best) : '');
+    // Kapitel: alles, was man schon erreicht hat, das erste heißt von vorn beginnen
+    hm.querySelector('[data-tafel-auf=kapitel]').hidden = false; const liste = hm.querySelector('[data-kapitel]');
+    for (let i = 0; i <= Math.min(stand, LETZTE); i++) { const k = document.createElement('button'); k.type = 'button'; k.dataset.spiel = i ? 'k' + i : 'neu'; k.innerHTML = '<i></i><span></span>'; k.firstChild.textContent = i + 1; k.lastChild.textContent = i ? STATIONEN[i][0] : 'Von vorn'; liste.append(k); }
   }
   // Aufbruch: Menü weicht, Kulisse rückt näher, dann der Ladebildschirm über derselben Szene; das Spiel lädt schon los
   let los = false;

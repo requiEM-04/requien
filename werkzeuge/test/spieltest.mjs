@@ -36,7 +36,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- Versionen: jeder Modul-Import trägt dieselbe ?v=, nur requien.-Schlüssel ----------
-const VERSION = 'r0.2';
+const VERSION = 'r0.3';
 if (TEIL === 'menue') {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)], falsch = [];
   for (const f of dateien) {
@@ -92,11 +92,11 @@ const spieler = (n, saat = 1) => p.evaluate(([n, saat]) => new Promise(fertig =>
     if (K.regie) { if (K.regie.t > 1) e.gedrueckt.add('Space'); } else if (K.griffT) { if (i % 14 === 0) e.gedrueckt.add('Hieb'); } else if (K.phase !== 'verloren') {
       an('KeyW'); B.t--; Q.n++; Q.tempo += Math.hypot(S.v.x, S.vy, S.v.z); if (S.amBoden) Q.boden++;
       if (i % 25 === 0) { B.fx = (Math.random() - 0.5) * 0.25; B.fy = (Math.random() - 0.5) * 0.18; }
-      const G = K.G, w = K.wohin, u = K.etappe ? null : K.uebung.find(u => u.zustand === 'an'), h = 10 + 18 * G.mass; let z;
+      const G = K.G, w = K.wohin, u = K.E.uebung ? K.uebung.find(u => u.zustand === 'an') : null, h = 10 + 18 * G.mass; let z;
       if (w) z = u ? u.p : { x: w.x, y: Math.max(w.y, 14), z: w.z };
       else {
         if (B.t <= 0) { B.modus = B.modus === 'weg' ? 'an' : 'weg'; B.t = B.modus === 'weg' ? 70 + Math.random() * 60 : 150 + Math.random() * 120; }
-        const auf = ['Nacken', 'Knie_L', 'Knie_R'].map(q => G.zone(q)).find(q => q.zustand === 'an');
+        const auf = G.schwachstellen.map(q => G.zone(q)).find(q => q.zustand === 'an');
         z = B.modus === 'weg' ? { x: S.fuss.x * 1.6 - G.p.x * 0.6 + (S.fuss.z - G.p.z) * 0.8, y: h, z: S.fuss.z * 1.6 - G.p.z * 0.6 - (S.fuss.x - G.p.x) * 0.8 } : auf ? auf.p : { x: G.p.x + 10, y: h, z: G.p.z + 14 };
       }
       const k = g.kam.k.position, dx = z.x - k.x, dz = z.z - k.z, zw = Math.atan2(-dx, -dz) + B.fx - g.kam.gier, zn = Math.max(-0.9, Math.min(0.9, Math.atan2(z.y - k.y, Math.hypot(dx, dz)) + 0.1)) + B.fy - g.kam.nick;
@@ -123,7 +123,7 @@ if (TEIL === 'menue') {
 // ---------- Hauptmenü, Einstellungen, Spielstand ----------
 if (TEIL === 'menue') {
   await p.goto('http://requien.test/?webgl'); await p.waitForSelector('body.menue-da #hauptmenue:not([hidden])');
-  pruef(await p.title() === 'REQUIEN: Cut the Saints' && await p.isVisible('.punkt.haupt') && await p.isHidden('[data-spiel=neu]') && (await text('.punkt.haupt em')) === 'Spielen', 'Erster Besuch: Titel, „Spielen“, kein „Neu beginnen“');
+  pruef(await p.title() === 'REQUIEN: Cut the Saints' && await p.isVisible('.punkt.haupt') && await p.isHidden('[data-tafel-auf=kapitel]') && (await text('.punkt.haupt em')) === 'Spielen', 'Erster Besuch: Titel, „Spielen“, keine Kapitel');
   await p.click('[data-tafel-auf=einstellungen]'); pruef(await p.isVisible('#hauptmenue [data-tafel=einstellungen]'), 'Einstellungen öffnen');
   await p.click('#hauptmenue [data-wahl="grafik"] [data-wert="leicht"]'); await p.click('#hauptmenue [data-wahl="blitze"] [data-wert="gedaempft"]'); await p.click('#hauptmenue [data-wahl="wackeln"] [data-wert="halb"]'); await p.click('#hauptmenue [data-ton-aus]');
   const ls = await p.evaluate(() => ({ ...localStorage }));
@@ -132,9 +132,10 @@ if (TEIL === 'menue') {
   await p.keyboard.press('Escape'); pruef(await p.isHidden('#hauptmenue [data-tafel=einstellungen]') && await p.isVisible('nav.menue'), 'Esc schließt die Einstellungen');
   await p.click('[data-tafel-auf=steuerung]'); pruef(await p.isVisible('#hauptmenue .liste.nur-maus') && await p.isHidden('#hauptmenue .liste.nur-touch'), 'Steuerung zeigt Maus und Tastatur'); await p.click('[data-tafel=steuerung] .zurueck');
   await p.evaluate(() => { localStorage.setItem('requien.stand', '6'); localStorage.setItem('requien.omen', '83.4'); }); await p.reload(); await p.waitForSelector('body.menue-da');
-  pruef((await text('.punkt.haupt')).includes('Omen herausfordern') && (await text('.punkt.haupt')).includes('1:23'), 'Nach dem Sieg: Omen herausfordern, Bestzeit');
+  pruef((await text('.punkt.haupt')).includes('Weiterspielen') && (await text('.punkt.haupt')).includes('Immerruh'), 'Nach Omen geht es in der Stadt weiter');
+  await p.click('[data-tafel-auf=kapitel]'); pruef(await p.locator('[data-kapitel] button').count() === 7 && (await text('[data-kapitel] button:nth-child(6)')).includes('Omen'), 'Kapitel: alles Erreichte lässt sich noch einmal spielen'); await p.click('[data-tafel=kapitel] .zurueck');
   await p.evaluate(() => localStorage.setItem('requien.stand', '1')); await p.reload(); await p.waitForSelector('body.menue-da');
-  pruef((await text('.punkt.haupt')).includes('Weiterspielen') && (await text('.punkt.haupt')).includes('Der Novize') && await p.isVisible('[data-spiel=neu]'), 'Mit Spielstand: Weiterspielen beim Novizen, Neu beginnen');
+  pruef((await text('.punkt.haupt')).includes('Weiterspielen') && (await text('.punkt.haupt')).includes('Der Novize') && await p.isVisible('[data-tafel-auf=kapitel]'), 'Mit Spielstand: Weiterspielen beim Novizen, Kapitel');
   // Vom Menü bis ins Spiel, Pause und zurück ins Menü
   await p.click('.punkt.haupt'); await p.waitForSelector('#pause:not([hidden])', { timeout: 60000 });
   pruef((await text('#pauseTitel')) === 'Der Novize' && (await text('#los em')) === 'Los', 'Geladen: Auftrag und „Los“');
@@ -177,7 +178,7 @@ for (const [teil, nr, name] of [['novize', 1, 'Der Novize'], ['buesser', 2, 'Der
 }
 if (TEIL === 'omen') {
   await laden(5); const q = await spieler(4200, 3), z = await zustand(); pruef(z.phase === 'ende', 'Omen erlöst: ' + bericht(q)); await bilder(30); await foto('ende');
-  pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '6' && +localStorage.getItem('requien.omen') > 0), 'Schlusstafel, Stand und Bestzeit');
+  pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '6' && +localStorage.getItem('requien.omen') > 0) && (await text('#kampf .ende [data-e=weiter]')).includes('Immerruh'), 'Schlusstafel, Stand, Bestzeit, weiter in die Stadt');
   pruef(await p.isHidden('#pause') && await p.evaluate(() => !document.body.classList.contains('gefangen')), 'Maus frei, keine Pause darüber'); await p.click('#kampf .ende [data-e=noch]'); await bilder(5); const n = await zustand(); pruef(n.phase !== 'ende' && n.herzen === 4 && await p.isHidden('#kampf .ende'), '„Noch einmal“ beginnt den Kampf neu');
 }
 if (TEIL === 'niederlage') {

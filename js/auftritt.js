@@ -5,9 +5,9 @@
 // - Aufstehen von ganz unten und ganz nah am Boden, damit man die Masse spürt; die letzte Einstellung steht hinter dem Spieler und geht
 //   ohne Schnitt in die Spielkamera über.
 import * as T from 'drei';
-import { NAMEN } from './namen.js?v=r0.2';
-import { PALETTE } from './farben.js?v=r0.2';
-import { freieStrecke } from './physik.js?v=r0.2';
+import { NAMEN } from './namen.js?v=r0.3';
+import { PALETTE } from './farben.js?v=r0.3';
+import { freieStrecke } from './physik.js?v=r0.3';
 
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), zuf = (a, b) => a + Math.random() * (b - a), farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 const F = { staub: farbe(PALETTE.staub[1]), erde: farbe(PALETTE.rinde[2]), holz: farbe(PALETTE.rinde[1]), laub: farbe(PALETTE.laub[1]) };

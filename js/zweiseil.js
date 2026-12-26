@@ -8,11 +8,11 @@
 //   (Stick oder Blick). Steht ein Halt quer zur gewünschten Richtung oder liegt er hinter einem, löst sich das Seil und greift neu.
 // - Gas: Springen in der Luft tippen = Stoß (kurz unverwundbar), halten = Schub.
 import * as T from 'drei';
-import { W } from './werte.js?v=r0.2';
-import { GRIFF } from './steuerung.js?v=r0.2';
-import { freieStrecke } from './physik.js?v=r0.2';
-import { Seil } from './seil.js?v=r0.2';
-import { lenken, winkel } from './lenken.js?v=r0.2';
+import { W } from './werte.js?v=r0.3';
+import { GRIFF } from './steuerung.js?v=r0.3';
+import { freieStrecke } from './physik.js?v=r0.3';
+import { Seil } from './seil.js?v=r0.3';
+import { lenken, winkel } from './lenken.js?v=r0.3';
 
 export const REICHWEITE = 95, HOECHST = 36;                        // m, m/s
 const ZUG = 13.5, ZUG_TEMPO = 28, AUFBAU = 0.95, FLIEGT = 0.14;      // m/s² je Seil, darüber zieht es nicht weiter, s bis zum vollen Zug, s Flugzeit des Hakens

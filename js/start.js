@@ -1,32 +1,32 @@
 // REQUIEN: startet Grafik und Physik, baut die Welt (wald.js oder stadt.js), lädt Figur und Riesen und läuft dann in einer Schleife mit festem Takt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=r0.2';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.2';
-import { physikStart, Kapsel } from './physik.js?v=r0.2';
-import { NAMEN, STATIONEN } from './namen.js?v=r0.2';
-import { ETAPPEN, ersteEtappe } from './etappen.js?v=r0.2';
-import { stimmungSetzen } from './farben.js?v=r0.2';
-import { toon } from './stoffe.js?v=r0.2';
-import { Effekte } from './effekte.js?v=r0.2';
-import { Eingabe } from './eingabe.js?v=r0.2';
-import { Verfolger } from './kamera.js?v=r0.2';
-import { Figur } from './figur.js?v=r0.2';
-import { Steuerung } from './steuerung.js?v=r0.2';
-import { Pruefstand } from './pruefstand.js?v=r0.2';
-import { Regler } from './regler.js?v=r0.2';
-import { W } from './werte.js?v=r0.2';
-import { GRIFF } from './steuerung.js?v=r0.2';
-import { Bewegungston } from './bewegungston.js?v=r0.2';
-import { einstellungenBauen } from './einstellungen.js?v=r0.2';
-import { Anzeige } from './anzeige.js?v=r0.2';
-import { RUHE } from './ruhe.js?v=r0.2';
-import { musikStart, musikSchwung } from './musik.js?v=r0.2';
-import { Bildtakt } from './bildtakt.js?v=r0.2';
-import { SICHT, HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.2';
-import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.2';
-import { padPause } from './padmenue.js?v=r0.2';
-import { wachHalten } from './wach.js?v=r0.2';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.2';
+import { Nachbild } from './nachbild.js?v=r0.3';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.3';
+import { physikStart, Kapsel } from './physik.js?v=r0.3';
+import { NAMEN, STATIONEN } from './namen.js?v=r0.3';
+import { ETAPPEN, ersteEtappe } from './etappen.js?v=r0.3';
+import { stimmungSetzen } from './farben.js?v=r0.3';
+import { toon } from './stoffe.js?v=r0.3';
+import { Effekte } from './effekte.js?v=r0.3';
+import { Eingabe } from './eingabe.js?v=r0.3';
+import { Verfolger } from './kamera.js?v=r0.3';
+import { Figur } from './figur.js?v=r0.3';
+import { Steuerung } from './steuerung.js?v=r0.3';
+import { Pruefstand } from './pruefstand.js?v=r0.3';
+import { Regler } from './regler.js?v=r0.3';
+import { W } from './werte.js?v=r0.3';
+import { GRIFF } from './steuerung.js?v=r0.3';
+import { Bewegungston } from './bewegungston.js?v=r0.3';
+import { einstellungenBauen } from './einstellungen.js?v=r0.3';
+import { Anzeige } from './anzeige.js?v=r0.3';
+import { RUHE } from './ruhe.js?v=r0.3';
+import { musikStart, musikSchwung } from './musik.js?v=r0.3';
+import { Bildtakt } from './bildtakt.js?v=r0.3';
+import { SICHT, HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.3';
+import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.3';
+import { padPause } from './padmenue.js?v=r0.3';
+import { wachHalten } from './wach.js?v=r0.3';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.3';
 
 const Q = new URLSearchParams(location.search);
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
@@ -61,7 +61,7 @@ addEventListener('unhandledrejection', ev => fehler(ev.reason));
 async function start() {
   const canvas = $('#welt');
   // Je Etappe eine Welt: der Wald (wald.js) oder die Stadt (stadt.js). Geladen wird nur, was gebraucht wird; ihr Himmel gilt, bevor Stoffe entstehen
-  const KARTE = await (ETAPPEN[ersteEtappe()].welt === 'stadt' ? import('./stadt.js?v=r0.2') : import('./wald.js?v=r0.2'));
+  const KARTE = await (ETAPPEN[ersteEtappe()].welt === 'stadt' ? import('./stadt.js?v=r0.3') : import('./wald.js?v=r0.3'));
   stimmungSetzen(KARTE.STIMMUNG);
   let { stufe, eigen } = gewaehlteStufe();
   // Handy: hat Safari die Seite beim letzten Mal beendet (zu wenig Speicher), bleibt die Marke stehen und es startet auf „leicht“

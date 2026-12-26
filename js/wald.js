@@ -6,18 +6,18 @@
 // Der Wald gehört einem Orden: In hohlen Stämmen setzt er seine Toten bei. Davor stehen Kerzen, darüber wachen Heiligenmasken.
 // Wenige Zeichenaufrufe: alles, was steht, wird je Stoff und Feld zu einem Netz gebacken (Haufen).
 import * as T from 'drei';
-import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.2';
-import { PALETTE } from './farben.js?v=r0.2';
-import { SONNE, WELT, toon, glut } from './stoffe.js?v=r0.2';
-import { Bau, vieleck } from './baukasten.js?v=r0.2';
-import { Lichter } from './lichter.js?v=r0.2';
-import { himmelBauen } from './himmel.js?v=r0.2';
-import { NAMEN } from './namen.js?v=r0.2';
-import { Haufen, werkstatt } from './werkstatt.js?v=r0.2';
+import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.3';
+import { PALETTE } from './farben.js?v=r0.3';
+import { SONNE, WELT, toon, glut } from './stoffe.js?v=r0.3';
+import { Bau, vieleck } from './baukasten.js?v=r0.3';
+import { Lichter } from './lichter.js?v=r0.3';
+import { himmelBauen } from './himmel.js?v=r0.3';
+import { NAMEN } from './namen.js?v=r0.3';
+import { Haufen, werkstatt } from './werkstatt.js?v=r0.3';
 
-export { Zweiseil as Seile } from './zweiseil.js?v=r0.2';
-export { Kampf } from './kampf.js?v=r0.2';
-export { KampfTouch as Finger } from './kampftouch.js?v=r0.2';
+export { Zweiseil as Seile } from './zweiseil.js?v=r0.3';
+export { Kampf } from './kampf.js?v=r0.3';
+export { KampfTouch as Finger } from './kampftouch.js?v=r0.3';
 
 // Orte: Haltepunkte (p Lage, blick Blickrichtung) und Lichtungen (Mitte der kleineren Gegner)
 const M = 1.6;

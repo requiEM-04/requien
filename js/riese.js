@@ -3,9 +3,9 @@
 // Wechsel: es laufen nie zwei Clips zugleich. Der Unterschied zwischen alter und neuer Haltung klingt samt Restschwung aus,
 // außen (Hand, Finger, Kopf) später als am Rumpf. So trägt jede Bewegung ihre Masse in die nächste, und kein Glied springt.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.2';
-import { Stoff, WELT, dunst } from './stoffe.js?v=r0.2';
-import { rindenDaten } from './rindenbild.js?v=r0.2';
+import { PALETTE } from './farben.js?v=r0.3';
+import { Stoff, WELT, dunst } from './stoffe.js?v=r0.3';
+import { rindenDaten } from './rindenbild.js?v=r0.3';
 
 const { Fn, abs, attribute, cameraPosition, clamp, color, dot, float, floor, fract, fwidth, max, min, mix, mod, normalGeometry, normalWorld, normalize, positionGeometry, positionWorld, select, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } = T.TSL;
 const klemm = (x, a, b) => Math.max(a, Math.min(b, x));

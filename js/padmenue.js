@@ -1,9 +1,9 @@
 // Menüs mit dem Controller: Stick oder Steuerkreuz wählt, A nimmt, B geht zurück, links/rechts stellt eine Zeile der Einstellungen,
 // L1/R1 blättert in der Pause, der rechte Stick rollt lange Tafeln. Die Auswahl ist die Klasse .pf (nicht der Fokus des Browsers,
 // sonst drücken manche Browser den Knopf selbst noch einmal). Unten steht eine Leiste, was die Tasten tun.
-import { K, padMenueSetzen, padTexte, beiPadWeg } from './pad.js?v=r0.2';
-import { PAD, beiWechsel } from './geraet.js?v=r0.2';
-import { klangGesperrt } from './klang.js?v=r0.2';
+import { K, padMenueSetzen, padTexte, beiPadWeg } from './pad.js?v=r0.3';
+import { PAD, beiWechsel } from './geraet.js?v=r0.3';
+import { klangGesperrt } from './klang.js?v=r0.3';
 
 const $ = s => document.querySelector(s);
 const sichtbar = e => !!e && e.getClientRects().length > 0;
@@ -31,7 +31,7 @@ function ebene() {
   }
   return null;
 }
-const punkte = feld => feld ? [...feld.querySelectorAll('.punkt, .zeile, .zurueck, .ende button, #fehlerNeu, #ladeNeu')].filter(sichtbar) : [];
+const punkte = feld => feld ? [...feld.querySelectorAll('.punkt, .zeile, .kapitel button, .zurueck, .ende button, #fehlerNeu, #ladeNeu')].filter(sichtbar) : [];
 
 let wahl = null, inTafel = false, halt = '', warte = 0, schnell = 0;
 function waehlen(e) {

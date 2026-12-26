@@ -4,18 +4,18 @@
 // Gleiche Schnittstelle wie wald.js. Jeder Turm ist ein fester Zylinder { x, z, r, h }: Seile, Ausweichen und Zielhilfe arbeiten
 // damit genau wie mit Baumstämmen. Die Nischen sind gerechnet (stoffe.js, nischen), nicht gebaut.
 import * as T from 'drei';
-import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.2';
-import { PALETTE } from './farben.js?v=r0.2';
-import { SONNE, WELT, NISCHE, toon, glut } from './stoffe.js?v=r0.2';
-import { Bau, vieleck } from './baukasten.js?v=r0.2';
-import { Lichter } from './lichter.js?v=r0.2';
-import { himmelBauen } from './himmel.js?v=r0.2';
-import { NAMEN } from './namen.js?v=r0.2';
-import { Haufen, werkstatt } from './werkstatt.js?v=r0.2';
+import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.3';
+import { PALETTE } from './farben.js?v=r0.3';
+import { SONNE, WELT, NISCHE, toon, glut } from './stoffe.js?v=r0.3';
+import { Bau, vieleck } from './baukasten.js?v=r0.3';
+import { Lichter } from './lichter.js?v=r0.3';
+import { himmelBauen } from './himmel.js?v=r0.3';
+import { NAMEN } from './namen.js?v=r0.3';
+import { Haufen, werkstatt } from './werkstatt.js?v=r0.3';
 
-export { Zweiseil as Seile } from './zweiseil.js?v=r0.2';
-export { Kampf } from './kampf.js?v=r0.2';
-export { KampfTouch as Finger } from './kampftouch.js?v=r0.2';
+export { Zweiseil as Seile } from './zweiseil.js?v=r0.3';
+export { Kampf } from './kampf.js?v=r0.3';
+export { KampfTouch as Finger } from './kampftouch.js?v=r0.3';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), M = 1.6, HOEHE = 104 * M;
 export const NAME = NAMEN.stadt, STIMMUNG = 'abend';

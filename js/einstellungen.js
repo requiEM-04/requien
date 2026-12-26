@@ -1,9 +1,9 @@
 // Einstellungen (v0.10): eine Tafel für Hauptmenü und Pause, aus einer Stelle gebaut: Grafik, Töne, Musik, Blitze, Wackeln, Maus oder Controller.
 // Alles wirkt sofort und bleibt im Browser gespeichert. Keine Klick-Töne.
-import { tonZeile, tonAnwenden, tonLesen, musikZeile } from './ton_einstellung.js?v=r0.2';
-import { RUHE, ruheSetzen } from './ruhe.js?v=r0.2';
-import { TOUCH, PAD, HILFE, SICHT, folgtSetzen, kanteSetzen, padMerken, festSetzen, sichtSetzen, knoepfeSetzen } from './geraet.js?v=r0.2';
-import { W, speichern } from './werte.js?v=r0.2';
+import { tonZeile, tonAnwenden, tonLesen, musikZeile } from './ton_einstellung.js?v=r0.3';
+import { RUHE, ruheSetzen } from './ruhe.js?v=r0.3';
+import { TOUCH, PAD, HILFE, SICHT, folgtSetzen, kanteSetzen, padMerken, festSetzen, sichtSetzen, knoepfeSetzen } from './geraet.js?v=r0.3';
+import { W, speichern } from './werte.js?v=r0.3';
 
 const GRAFIK = 'requien.grafik';   // gleicher Schlüssel wie grafik.js (ohne drei.js zu laden)
 const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };

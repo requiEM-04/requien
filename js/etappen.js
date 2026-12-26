@@ -1,6 +1,6 @@
 // Der Ablauf des Spiels: welche Etappe in welcher Welt spielt, wer dort wartet und wo man beginnt. Ohne drei.js, damit das Menü
 // und start.js ihn vor dem Laden lesen können. Neue Etappen hinten anhängen: der Spielstand (stand.js) zählt die Plätze dieser Liste.
-import { standLesen } from './stand.js?v=r0.2';
+import { standLesen } from './stand.js?v=r0.3';
 
 // start = Haltepunkt (ORTE der Welt), gegner = wer dort wartet (GEGNER unten, auch mehrere zugleich), wach = ab diesem Abstand erwacht
 // er, flug = Höhe, auf der die Seile einen mit Fingern und Controller tragen (etwa Nackenhöhe), decke = darüber wird jeder Aufstieg
@@ -30,8 +30,8 @@ export const GEGNER = {
   zwei2: { art: 'schmal', ort: 'west', ab: [-4, 10], blick: 1.35, hoch: 20.5, modell: 11, kerben: 2, tempo: 0.68, dreh: 25, pause: [1.8, 2.8], raum: 22, angriffe: ['Wischen_L', 'Wischen_R'] },
 };
 export const platz = id => ETAPPEN.findIndex(e => e.id === id);
-// Womit es losgeht: ?etappe=<id oder Nummer>, sonst die Wahl aus dem Menü (neu = von vorn), sonst der Spielstand
+// Womit es losgeht: ?etappe=<id oder Nummer>, sonst die Wahl aus dem Menü (neu = von vorn, k5 = Kapitel an Platz 5), sonst der Spielstand
 export function ersteEtappe() {
   const q = new URLSearchParams(location.search).get('etappe'); if (q != null) return Math.max(0, Math.min(LETZTE, platz(q) >= 0 ? platz(q) : +q || 0));
-  return window.__start === 'neu' ? 0 : Math.min(LETZTE, standLesen());
+  const w = window.__start || ''; return w === 'neu' ? 0 : Math.min(LETZTE, /^k\d+$/.test(w) ? +w.slice(1) : standLesen());
 }

@@ -6,23 +6,23 @@
 //   Tempo beim Druck auf die Taste. Zu langsam prallt am stehenden Riesen ab.
 // - Treffer: Bild steht kurz, dann Zeitlupe, Splitter, die Figur springt vom Körper weg und hat gleich wieder Raum zum Schwingen.
 import * as T from 'drei';
-import { Gegner } from './gegner.js?v=r0.2';
-import { Riese } from './riese.js?v=r0.2';
-import { Kampfton } from './kampfton.js?v=r0.2';
-import { Kampfanzeige } from './kampfanzeige.js?v=r0.2';
-import { fliegen, umlenken } from './zweiseil.js?v=r0.2';
-import { PALETTE } from './farben.js?v=r0.2';
-import { standMerken } from './stand.js?v=r0.2';
-import { NAMEN, SAETZE, VORSPANN } from './namen.js?v=r0.2';
-import { RUHE } from './ruhe.js?v=r0.2';
-import { lenken } from './lenken.js?v=r0.2';
-import { ruetteln } from './pad.js?v=r0.2';
-import { art, SICHT } from './geraet.js?v=r0.2';
-import { toon } from './stoffe.js?v=r0.2';
-import { ETAPPEN, LETZTE, GEGNER, ersteEtappe } from './etappen.js?v=r0.2';
-import { Klingen } from './klingen.js?v=r0.2';
-import { auftritt } from './auftritt.js?v=r0.2';
-import { ankunft, sargAuf, kanzelBlick, menschenBauen, stadtBild } from './stadtszenen.js?v=r0.2';
+import { Gegner } from './gegner.js?v=r0.3';
+import { Riese } from './riese.js?v=r0.3';
+import { Kampfton } from './kampfton.js?v=r0.3';
+import { Kampfanzeige } from './kampfanzeige.js?v=r0.3';
+import { fliegen, umlenken } from './zweiseil.js?v=r0.3';
+import { PALETTE } from './farben.js?v=r0.3';
+import { standMerken } from './stand.js?v=r0.3';
+import { NAMEN, SAETZE, VORSPANN } from './namen.js?v=r0.3';
+import { RUHE } from './ruhe.js?v=r0.3';
+import { lenken } from './lenken.js?v=r0.3';
+import { ruetteln } from './pad.js?v=r0.3';
+import { art, SICHT } from './geraet.js?v=r0.3';
+import { toon } from './stoffe.js?v=r0.3';
+import { ETAPPEN, LETZTE, GEGNER, ersteEtappe } from './etappen.js?v=r0.3';
+import { Klingen } from './klingen.js?v=r0.3';
+import { auftritt } from './auftritt.js?v=r0.3';
+import { ankunft, sargAuf, kanzelBlick, menschenBauen, stadtBild } from './stadtszenen.js?v=r0.3';
 
 const RAND = 238, DECKE = 64, HERZEN = 4, SCHON = 1.6;   // m um die Mitte, m Höhe, Herzen, s unverwundbar nach einem Treffer
 const HIEB = ['Hieb', 'KeyE', 'KeyF'], farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
