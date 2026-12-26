@@ -49,7 +49,7 @@ export function ankunft(K) {
   const s = Math.sin(O.blick), c = Math.cos(O.blick), ab = K.kam.sollAbstand, cn = Math.cos(0.08), hinter = [a.x + s * cn * ab + c * 0.55, a.y + 1.95 + Math.sin(0.08) * ab, a.z + c * cn * ab - s * 0.55], vorn = [hinter[0] - s * 40, hinter[1] - 40 * Math.tan(0.08), hinter[2] - c * 40], u = K.uebung[0], U = u.p, sg = Math.sin(u.gier), cg = Math.cos(u.gier), am = (q, h, v) => [U.x + q * cg + v * sg, U.y + h, U.z - q * sg + v * cg];
   K.szeneAn([[0, [30, 96, 118], [0, 40, -120], 52], [4.7, [16, 74, 74], [0, 44, -120], 46], [4.72, [64, 40, 28], [74, 47, 9], 50], [9.1, [58, 58, 34], [74, 60, 9], 46],
     [9.12, am(9, 3.4, 9), am(0, 0.4, 0), 44], [13.2, am(5.4, 1.9, 5.4), am(0, 0.1, 0), 38],
-    [13.22, [hinter[0] + s * 7, hinter[1] + 2.4, hinter[2] + c * 7], vorn, 50], [17.6, hinter, vorn, K.kam.grundSicht]], { welt: true, dauer: 17.6, skipAb: 0.5,
+    [13.22, [hinter[0] + s * 3.4, hinter[1] + 1.4, hinter[2] + c * 3.4], vorn, 50], [17.6, hinter, vorn, K.kam.grundSicht]], { welt: true, dauer: 17.6, skipAb: 0.5,
     bild: t => {
       const z = ANKUNFT.find(v => t >= v[0] && t < v[1]); K.anzeige.untertitel(z?.[2] || ''); if (!titel && t > 13.6) { titel = true; K.anzeige.ort(NAMEN.stadt, NAMEN.stadtUnter); }
       for (const k of [9.7, 9.96, 10.2, 11.9, 12.16, 12.4]) if (t >= k && schlag < k) { schlag = k; K.ton.klopfen(1); K.ruettle(0.12); }
