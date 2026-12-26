@@ -111,6 +111,7 @@ body.einstellungen-offen #hauptmenue .marke .zeichen { display: none; }
 .glas .wahl button:hover:not(:disabled), .glas .wahl button:is(:focus-visible, .pf) { color: var(--ui-schrift); box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .6); }
 .glas .wahl button.an, .glas .wahl button.an:hover:not(:disabled) { color: var(--signal-hell); background: rgba(232, 121, 43, .14); box-shadow: inset 0 0 0 1px var(--signal); }
 .kapitel { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .6rem; max-height: 56vh; overflow-y: auto; }
+@media (max-height: 480px) { .kapitel { grid-template-columns: repeat(3, 1fr); gap: .45rem .5rem; max-height: 62vh; } .kapitel button { gap: .55rem !important; padding: .3rem .6rem !important; letter-spacing: .03em !important; } }
 .kapitel button { --f: 7px; display: flex; align-items: center; gap: .8rem; min-height: 40px; padding: .3rem .9rem; border: 0; cursor: pointer; clip-path: var(--fase); text-align: left; font: 600 13px/1.15 var(--schrift); letter-spacing: .08em; color: var(--ui-schrift); background: rgba(20, 17, 12, .45); box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .22); }
 .kapitel button i { font-style: normal; min-width: 1.1em; text-align: right; color: var(--signal-hell); font-variant-numeric: tabular-nums; }
 .kapitel button:hover, .kapitel button:is(:focus-visible, .pf) { color: #fff; outline: none; box-shadow: inset 0 0 0 1px var(--signal); background: rgba(232, 121, 43, .14); }

@@ -5,7 +5,8 @@
 // ein Mensch mit zwei Daumen schaffen, nicht nur ein Bot.
 // Fallen beide Knie, kniet er und der Nacken liegt offen. Je mehr Kerben im Nacken, desto wütender wird er.
 // Der Prior hat statt der Knie zwei Masken am Hinterkopf (masken): er sieht damit nach hinten und schlägt auch dorthin. Bricht eine, nimmt er
-// die Hände vom Nacken vors Gesicht; sind beide weg, ist er hinten blind und deckt den Nacken nur noch nach einem Schnitt.
+// die Hände vom Nacken vors Gesicht. Sind beide weg, bleiben die Hände dort: er ist hinten blind, schlägt auf
+// gut Glück um sich und deckt den Nacken nur noch kurz nach einem Schnitt. Wo die Hände sind, weiß das Modell (riese.js, verhuellt).
 import * as T from 'drei';
 
 const winkel = a => Math.atan2(Math.sin(a), Math.cos(a)), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -75,7 +76,7 @@ export class Gegner {
     this.M.arbeitet = !!this.angriff;
     if (this.nackenZu > 0 && !this.kniet && (this.nackenZu -= dt) <= 0) { this.nacken(true); }
     if (this.knieT > 0 && (this.knieT -= dt) <= 0) for (const n of this.paar) if (this.zone(n).zustand === 'aus') this.zone(n).setzen('an');
-    if (this.zustand === 'fest') { this.arm(dt, 0); if (this.offen) this.zone('Nacken').setzen(this.clipT >= this.offen[0] && this.clipT <= this.offen[1] ? 'an' : 'aus'); return; }                 // Szene oder einzelner Clip führt
+    if (this.zustand === 'fest') { this.arm(dt, 0); if (this.offen) this.zone('Nacken').setzen(this.clipT >= this.offen[0] && (this.blind || this.clipT <= this.offen[1]) ? 'an' : 'aus'); return; }                 // Szene oder einzelner Clip führt
     if (this.zustand === 'taumel') { this.arm(dt, 0); this.taumelT -= dt; if (this.taumelT <= 0) this.aufstehen(); return; }
     if (this.angriff) { this.angreifen(dt, f, w); return; }
     this.drehPause -= dt;
@@ -105,7 +106,7 @@ export class Gegner {
     if (h > 13 && d < 15 && a > 1.9 && this.zone('Nacken').zustand === 'an') dazu('Nacken_Schutz', 2.2 + this.kerben, { art: 'schutz' });
     if (d > 9 && d < 62 && a < 0.6 && this.M.hat('Sprung')) dazu('Sprung', 5, { art: 'sprung' });
     // Der Prior schlägt mit den Rückenarmen nach hinten, solange das Gesicht auf der Seite sieht. Blind schlägt er auf gut Glück zu
-    if (this.masken && h > 4 && h < 34 && d < 27 && a > 1.5) { const t = this.blind && Math.random() < 0.5 ? (s === 'L' ? 'R' : 'L') : s; dazu('Hinten_' + t, this.zone('Maske_' + t).zustand === 'zerschlagen' && !this.blind ? 0.8 : 3, { art: 'hand', s: t, hinten: true }); }
+    if (this.masken && h > 4 && h < 34 && d < 21 && a > 1.5) { const t = this.blind && Math.random() < 0.5 ? (s === 'L' ? 'R' : 'L') : s; dazu('Hinten_' + t, this.zone('Maske_' + t).zustand === 'zerschlagen' && !this.blind ? 0.8 : 3, { art: 'hand', s: t, hinten: true }); }
     // Das Klagelied der Kantorin: überall in ihrer Nähe, vor allem wenn man hinter ihr ist. Dabei hebt sich der Schleier
     if (this.name === 'weide' && d < 46) dazu('Droehnen', a > 1.3 ? 4 : 2.2, { art: 'lied' });
     if (!L.length) { this.kalt = 0.15; return; }
@@ -119,17 +120,17 @@ export class Gegner {
     if (o.art !== 'schutz') { this.k.ton.knarren(this.angriff.von / tempo, 1 / Math.sqrt(this.mass)); this.k.warnen(this, this.angriff); } else this.k.ton.knarren(0.4, 1.3);
   }
   arm(dt, w, s = this.armS || 'R', p = this.k.brust) { this.armW += (w - this.armW) * Math.min(1, dt * (w > this.armW ? 7 : 5)); this.armS = s; this.M.zielArm(s, p, this.armW); }
-  ende(pause = null) { this.angriff = null; const [a, b] = this.pause; this.kalt = pause ?? (a + Math.random() * (b - a)) * (1 - 0.35 * this.wut); this.zeige('Stehen', { blende: 0.4 }); if (this.zone('Nacken').zustand === 'aus' && this.lebt && !(this.nackenZu > 0)) this.zone('Nacken').setzen('an'); }
+  ende(pause = null) { this.angriff = null; if (this.masken && this.lebt) for (const n of this.paar) if (this.zone(n).zustand === 'aus') this.zone(n).setzen('an'); const [a, b] = this.pause; this.kalt = pause ?? (a + Math.random() * (b - a)) * (1 - 0.35 * this.wut); this.zeige('Stehen', { blende: 0.4 }); if (this.zone('Nacken').zustand === 'aus' && this.lebt && !(this.nackenZu > 0)) this.zone('Nacken').setzen('an'); }
   angreifen(dt, f, w) {
     const A = this.angriff; A.t += dt * A.tempo; const im = A.t >= A.von && A.t <= A.bis;
     // Beim Ausholen dreht er noch mit und zielt, im Schlag nicht mehr: rechtzeitig wegziehen lohnt sich
     if (A.t < A.von * 0.8 && A.art !== 'schutz') { const q = 0.5 * dt; this.gier += klemm(w, -q, q); A.ziel.copy(f).addScaledVector(this.k.tempo3, Math.min(0.5, (A.von - A.t) / A.tempo * 0.55)); }   // zielt dorthin, wo man gleich ist
     if (A.art === 'hand' || A.art === 'griff') {
-      const zu = A.t > A.von * 0.72 && A.t < A.bis ? (A.art === 'griff' ? 0.9 : 0.6) : 0; this.arm(dt, zu, A.s, A.ziel);
-      const zh = this.zone('Hand_' + A.s), h = _d.copy(zh.a), g = _e.copy(zh.b); if (this.handDa && dt) this.handV.subVectors(h, this.handA).divideScalar(dt); (this.handA ||= new T.Vector3()).copy(h); this.handDa = true;
+      const zu = A.t > A.von * 0.72 && A.t < A.bis ? (A.art === 'griff' ? 0.9 : 0.6) : 0; this.arm(dt, A.hinten ? 0 : zu, A.s, A.ziel);
+      const R_ = A.hinten ? 'R' : '', zh = this.zone(R_ + 'Hand_' + A.s), h = _d.copy(zh.a), g = _e.copy(zh.b); if (this.handDa && dt) this.handV.subVectors(h, this.handA).divideScalar(dt); (this.handA ||= new T.Vector3()).copy(h); this.handDa = true;
       if (im && !A.getroffen) {
         const ba = _a.subVectors(g, h), u = klemm(_b.subVectors(f, h).dot(ba) / Math.max(0.01, ba.dot(ba))), l = _c.copy(h).addScaledVector(ba, u).distanceTo(f);
-        const n = A.art === 'hand' ? this.naehe(f, _f, c => c.n === 'Unterarm_' + A.s) : 9;
+        const n = A.art === 'hand' ? this.naehe(f, _f, c => c.n === R_ + 'Unterarm_' + A.s) : 9;
         if (l < Math.max(2.1, (A.art === 'griff' ? 3.4 : 3.6) * this.mass) || n < 1.3) { A.getroffen = true; if (A.art === 'griff') { if (this.k.greifen(this)) { this.gegriffen = true; this.zustand = 'fest'; this.angriff = null; this.arm(1, 0); this.zeige('Halten_R', { blende: 0.2 }); return; } } else this.k.verletzen(this.handV.lengthSq() > 4 ? _f.copy(this.handV).normalize() : _f.subVectors(f, this.p).setY(0).normalize(), 14 + 10 * this.mass); }
       }
       if (im && !A.zisch) { A.zisch = true; this.k.ton.wucht(); this.k.luftzug(h, this.handV); }
@@ -163,7 +164,8 @@ export class Gegner {
     zone.setzen('zerschlagen');
     if (this.masken) {
       // Er schlägt die Hände vors zerbrochene Gesicht und lässt den Nacken so lange frei, wie es der Clip sagt
-      const n = 'Gesicht_' + zone.name.slice(-1); this.angriff = null; this.arm(1, 0); this.zustand = 'fest'; this.nackenZu = 1e9; this.offen = this.M.daten(n).offen;
+      const n = 'Gesicht_' + zone.name.slice(-1); this.angriff = null; this.arm(1, 0); this.zustand = 'fest'; this.nackenZu = 1e9; const o = this.paar.find(q => this.zone(q).zustand === 'an'); if (o) this.zone(o).setzen('aus');   // das andere Gesicht dreht er dabei weg: zwei in einem Zug gibt es nicht
+      this.offen = this.M.daten(n).offen;
       this.zeige(n, { neu: true, blende: 0.1, beiEnde: () => { if (this.zustand !== 'fest' || !this.lebt) return; this.offen = null; this.nacken(this.blind); this.zustand = 'ruhe'; this.ende(0.4); } }); return this.blind ? 'blind' : 'maske';
     }
     const o = this.zone(zone.name === 'Knie_L' ? 'Knie_R' : 'Knie_L');

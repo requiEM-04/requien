@@ -15,7 +15,7 @@ if (BILDER) mkdirSync(BILDER, { recursive: true });
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 
 // ---------- Verteiler: ohne --teil je Teil ein Prozess, höchstens vier zugleich ----------
-const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'kantorin', 'kuester', 'omen', 'niederlage', 'touch', 'daumen', 'pad', 'stadt', 'zwei'];
+const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'kantorin', 'kuester', 'omen', 'niederlage', 'touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior'];
 const TEIL = arg.includes('--teil') ? arg[arg.indexOf('--teil') + 1] : null;
 if (!TEIL) {
   const nur = arg.includes('--nur') ? arg[arg.indexOf('--nur') + 1].split(',') : TEILE, schlange = [...nur];
@@ -51,7 +51,7 @@ if (TEIL === 'menue') {
 }
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync'] });
-const ctx = await b.newContext(['touch', 'daumen', 'pad', 'stadt', 'zwei'].includes(TEIL) ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
+const ctx = await b.newContext(['touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior'].includes(TEIL) ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
 await ctx.route('http://requien.test/**', r => {
   const u = new URL(r.request().url());
   let f = join(W, decodeURIComponent(u.pathname));
@@ -242,7 +242,7 @@ const daumen = max => p.evaluate(max => new Promise(async fertig => {
   while (t < max && K.trupp.some(q => q.lebt)) {
     if (G !== K.G) { G = K.G; gier = G.gier; }
     const n = G.zone('Nacken'), x = S.fuss.x - G.p.x, z = S.fuss.z - G.p.z, w = Math.atan2(x, z) - G.gier;
-    wahr.push({ d: Math.hypot(x, z), a: Math.atan2(Math.sin(w), Math.cos(w)), auf: n.zustand === 'an' || G.kniet, knie: ['Knie_L', 'Knie_R'].some(q => G.zone(q).zustand === 'an'), bereit: !!K.ziel, griff: K.griffT > 0, phase: K.phase });
+    wahr.push({ d: Math.hypot(x, z), a: Math.atan2(Math.sin(w), Math.cos(w)), auf: n.zustand === 'an' || G.kniet, knie: G.paar.some(q => G.zone(q).zustand === 'an'), bereit: !!K.ziel, griff: K.griffT > 0, phase: K.phase });
     const W = wahr[Math.max(0, wahr.length - 9)]; if (wahr.length > 12) wahr.shift(); stickT -= 1 / 15; kalt -= 1 / 15; let hieb = false;
     if (W.griff) { if (kalt <= 0) { hieb = true; kalt = 0.17; } } else {
       if (stickT <= 0) {
@@ -296,6 +296,21 @@ if (TEIL === 'zwei') {
   await laden('zwei'); pruef(await p.evaluate(() => __tg.kampf.trupp.length === 2), 'Zwei Requien im Westhof');
   const q = await daumen(150); pruef(q.sieg && q.tode < 2, `Zwillinge: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren`);
   await laden('zwei'); const m = await spieler(4500, 1), z = await zustand(); pruef(z.etappe === 8, 'Zwillinge mit zwei einzelnen Seilen (Maus): ' + bericht(m));
+}
+
+// ---------- Der Prior: drei Gesichter, Hände über dem Nacken ----------
+if (TEIL === 'prior') {
+  await nachladen(); await laden('prior'); await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; }); await bilder(2); await p.evaluate(() => { __tg.ohneBild = true; });
+  const zeigen = async name => { await p.evaluate(() => { __tg.ohneBild = false; }); await bilder(2); await p.evaluate(() => { __tg.ohneBild = true; }); await foto(name); };
+  await p.evaluate(() => { const K = __tg.kampf, G = K.G; K.gesehen = { prior: true }; K.auftritt(); K.verletzenEcht = K.verletzen; K.verletzen = () => false; G.waehlen = () => {}; K.S.lenker = () => 0; }); await bilder(20);
+  const lage = () => p.evaluate(() => { const G = __tg.kampf.G; return ['Nacken', 'Maske_L', 'Maske_R'].map(n => G.zone(n).zustand).join(' ') + (G.blind ? ' blind' : ''); }), hieb = n => p.evaluate(n => { const G = __tg.kampf.G; return G.treffer(G.zone(n), 25); }, n);
+  pruef(await lage() === 'aus an an', 'Hände über dem Nacken, zwei Masken im Rücken');
+  pruef(await hieb('Maske_L') === 'maske', 'Eine Maske bricht'); await bilder(90); await zeigen('prior_maske'); pruef(await lage() === 'an zerschlagen aus', 'Der Nacken liegt frei, die andere Maske dreht er weg');
+  pruef(await hieb('Nacken') === 'kerbe', 'Erster Schnitt'); await bilder(300); pruef(await lage() === 'aus zerschlagen an', 'Danach ist er wieder zu');
+  pruef(await hieb('Maske_R') === 'blind', 'Zweite Maske: blind'); await bilder(620); pruef(await lage() === 'an zerschlagen zerschlagen blind', 'Blind bleibt der Nacken frei'); await zeigen('prior_blind');
+  const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
+  await laden('prior'); const q = await daumen(150); pruef(q.sieg && q.tode < 2, `Prior: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren, dreht höchstens ${q.drehung.toFixed(0)}° je Sekunde`);
+  await bilder(700); pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.isHidden('#kampf .ende [data-e=weiter]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '9' && +localStorage.getItem('requien.prior') > 0), 'Schlusstafel, alles geschafft, Bestzeit'); await foto('prior_ende');
 }
 
 // ---------- Controller (nachgestellt) ----------

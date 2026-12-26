@@ -60,7 +60,7 @@ function stoffFuer(n, art) { const rolle = n === 'maske' ? 'maske' : ROLLE[art] 
 
 const UNTEN = new T.Vector3(0, -1, 0), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion();
 // Nachlauf beim Wechsel, je Knochen: Rumpf zuerst, Finger zuletzt
-const NACH = [[/^(F\d|D)[bc][LR]$/, 1.85], [/^(F\d|D)a[LR]$/, 1.65], [/^Hand/, 1.5], [/^(Unterarm|Dreh|Kopf|Maske)/, 1.35], [/^(Oberarm|Hals)/, 1.18], [/^(Schulter|Brust)/, 1.08]], nachlauf = n => (NACH.find(([r]) => r.test(n)) || [0, 1])[1];
+const NACH = [[/^R?(F\d|D)[bc][LR]$/, 1.85], [/^R?(F\d|D)a[LR]$/, 1.65], [/^R?Hand/, 1.5], [/^(R?Unterarm|R?Dreh|Kopf|Maske)/, 1.35], [/^(R?Oberarm|Hals)/, 1.18], [/^(Schulter|Brust)/, 1.08]], nachlauf = n => (NACH.find(([r]) => r.test(n)) || [0, 1])[1];
 // Schneller als so (rad/s) schwingt beim Wechsel kein Glied: weite Wege brauchen bei der Masse ihre Zeit
 const SCHNELL = 4.2;
 const wendung = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -73,10 +73,11 @@ function auslauf(x0, v0, t1, o, K) {
 }
 const stelle = (K, o, t, t1) => t >= t1 ? 0 : ((((K[o] * t + K[o + 1]) * t + K[o + 2]) * t + K[o + 3]) * t + K[o + 4]) * t + K[o + 5];
 
-const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Kopflicht: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
+// Der Prior hat keine Knie, dafür zwei Masken am Hinterkopf: sie nutzen deren Plätze
+const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Maske_L: 1, Maske_R: 2, Kopflicht: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
 
 // Arten: 'omen' (26 m), 'schmal' (11 m), 'vier' (9 m, auf allen vieren), 'hoch' (32 m, Stelzenbeine, trägt seine Maske als Laterne),
-// 'weide' (20 m, zieht sich mit den Armen, Schleier vor dem Nacken)
+// 'weide' (20 m, zieht sich mit den Armen, Schleier vor dem Nacken), 'prior' (26 m, gleitet, drei Masken, zweites Armpaar betet über dem Nacken)
 export class Riese {
   constructor(art = 'omen') {
     this.art = art;
@@ -91,11 +92,12 @@ export class Riese {
     w.traverse(o => {
       if (!o.isMesh) return;
       const g = o.geometry; for (const n of ['ton', 'zone']) if (g.attributes['_' + n]) { g.setAttribute(n, g.attributes['_' + n]); g.deleteAttribute('_' + n); }
-      const n = o.material.name; o.material = n === 'glut' ? glutStoff(this.kraft, this.art === 'hoch' || this.art === 'weide') : stoffFuer(n, this.art); o.frustumCulled = false; o.castShadow = n !== 'glut'; o.receiveShadow = true; this.netze.push(o);
+      const n = o.material.name; o.material = n === 'glut' ? glutStoff(this.kraft, ['hoch', 'weide', 'prior'].includes(this.art)) : stoffFuer(n, this.art); o.frustumCulled = false; o.castShadow = n !== 'glut'; o.receiveShadow = true; this.netze.push(o);
     });
     w.scale.setScalar(groesse); this.groesse = groesse; this.gruppe.add(w); this.knoten = {}; w.traverse(o => { if (o.name) this.knoten[o.name] = o; });
     this.#knochenMerken(w); this.mischer = new T.AnimationMixer(w); this.clips = {}; for (const c of glb.animations) this.clips[c.name] = c;
-    this.zonen = {}; this.anker = [];
+    this.zonen = {}; this.anker = []; this.scherben = []; this.blindW = { L: 0, R: 0 };
+    for (const s of ['L', 'R']) for (let i = 1; this.knoten[`Scherbe${i}${s}`]; i++) { const k = this.knoten[`Scherbe${i}${s}`]; this.scherben.push({ s, k, ort: k.position.clone(), p: new T.Vector3(), q: new T.Quaternion(), v: new T.Vector3(), achse: new T.Vector3(), w: 0, t: -1 }); }
     for (const [n, k] of Object.entries(this.knoten)) {
       if (n.startsWith('Zone_')) this.zonen[n.slice(5)] = this.#zoneBauen(n.slice(5), k);
       else if (n.startsWith('Anker_')) this.anker.push({ name: n.slice(6), knoten: k, p: new T.Vector3() });
@@ -106,7 +108,7 @@ export class Riese {
     const riese = this, e = k.userData, bis = new T.Vector3(...e.bis), nr = e.schwach ? GLUTNR[name] : undefined, a = new T.Vector3(), b = new T.Vector3(), m = new T.Vector3();
     return { name, knoten: k, r: e.radius * this.groesse, schwach: !!e.schwach, lage: nr === undefined ? 'aus' : 'an', get zustand() { return this.lage === 'an' && nr === 0 && riese.verhuellt ? 'aus' : this.lage; },
       get a() { return a.setFromMatrixPosition(k.matrixWorld); }, get b() { return b.copy(bis).applyMatrix4(k.matrixWorld); }, get p() { return m.copy(this.a).add(this.b).multiplyScalar(0.5); },   // Kapsel von a nach b, p = Mitte
-      setzen(z) { this.lage = z; if (nr !== undefined) riese.kraft.array[nr] = STAERKE[z] ?? 1; } };
+      setzen(z) { this.lage = z; if (nr !== undefined) riese.kraft.array[nr] = STAERKE[z] ?? 1; if (name.startsWith('Maske_')) riese.#zerspringen(name.slice(6), z === 'zerschlagen'); } };
   }
   #knochenMerken(w) {
     let L = null; w.traverse(o => { if (o.isSkinnedMesh && !L) L = o.skeleton.bones; }); const n = L.length;
@@ -171,6 +173,22 @@ export class Riese {
     for (let i = 0; i < L.length; i++) { const x = stelle(R.K, i * 6, R.t, R.dauer[i]); if (Math.abs(x) < 1e-5) continue; const s = Math.sin(x / 2); L[i].quaternion.premultiply(q1.set(R.achse[i * 3] * s, R.achse[i * 3 + 1] * s, R.achse[i * 3 + 2] * s, Math.cos(x / 2))); }
     const p = stelle(R.pk, 0, R.t, R.pd); this.wurzel.position.x += R.pr[0] * p; this.wurzel.position.y += R.pr[1] * p; this.wurzel.position.z += R.pr[2] * p;
   }
+  // Maske am Hinterkopf (nur Prior): 'zerschlagen' lässt drei Stücke abspringen, jeder andere Zustand setzt sie wieder ein
+  #zerspringen(s, ab) {
+    for (const o of this.scherben) {
+      if (o.s !== s || (ab && o.t >= 0)) continue; const k = o.k; if (!ab) { o.t = -1; k.position.copy(o.ort); k.quaternion.identity(); k.scale.setScalar(1); continue; }
+      const m = this.groesse, z = Math.random; o.t = 0; o.p.setFromMatrixPosition(k.matrixWorld); k.getWorldQuaternion(o.q); v1.setFromMatrixPosition(this.knoten.Kopf.matrixWorld); o.v.copy(o.p).sub(v1).setY(0).normalize().multiplyScalar((2.2 + 2.6 * z()) * m); o.v.y = (0.6 + 2 * z()) * m;
+      o.v.x += (z() - 0.5) * 2 * m; o.v.z += (z() - 0.5) * 2 * m; o.achse.set(z() - 0.5, z() - 0.5, z() - 0.5).normalize(); o.w = 1.2 + 2.2 * z();
+    }
+  }
+  #scherbenBild(dt) {
+    const boden = this.gruppe.position.y + 0.3 * this.groesse;
+    for (const o of this.scherben) {
+      if (o.t < 0) continue; const k = o.k; o.t += dt;
+      if (o.p.y > boden) { o.v.y -= 9.8 * dt; o.p.addScaledVector(o.v, dt); o.q.premultiply(q1.setFromAxisAngle(o.achse, o.w * dt)); if (o.p.y <= boden) { o.p.y = boden - 1e-3; o.t = Math.max(o.t, 5); } }
+      k.parent.getWorldQuaternion(q2).invert(); k.position.copy(o.p); k.parent.worldToLocal(k.position); k.quaternion.copy(q2).multiply(o.q); k.scale.setScalar(klemm((9 - o.t) / 1.2, 1e-4, 1));      // liegt kurz am Boden und versinkt
+    }
+  }
   zone(n) { return this.zonen[n] || null; }
   k(n) { return this.knoten[n] || null; }
   punkt(n, ziel = new T.Vector3()) { const k = this.knoten[n]; return k ? ziel.setFromMatrixPosition(k.matrixWorld) : null; }
@@ -200,6 +218,7 @@ export class Riese {
     this.#setzen(this.soll); this.mischer.update(dt); this.#lesen(this.soll);      // der Mischer schreibt nur, was sich ändert; darum steht vorher wieder seine letzte Haltung
     if (this.wunsch) { this.#restStarten(this.wunsch); this.wunsch = 0; }
     this.#restAnwenden(dt); if (dt > 0) { const h = this.davor; this.davor = this.jetzt; this.jetzt = h; this.#lesen(h); this.dtDavor = dt; } else { this.#lesen(this.jetzt); this.#lesen(this.davor); }
+    this.#blindBild(dt);
     this.#schwingen(dt); this.gruppe.updateMatrixWorld(true);
     if (a) {
       const t = a.time; this.zeit = t;
@@ -211,12 +230,22 @@ export class Riese {
       if (!d.schleife && t >= d.dauer - 0.001 && this.ende) { const f = this.ende; this.ende = null; f(); }
     }
     this.#blicken(dt); for (const s of ['L', 'R']) this.#greifen(s, dt);
-    // Schleier der Kantorin: hebt sich, solange der Clip es sagt (offen). Nur dann liegt der Nacken frei
+    // Schleier der Kantorin, Hände des Priors: offen, solange der Clip es sagt. Nur dann liegt der Nacken frei
     const s = a && d.offen && a.time >= d.offen[0] && a.time <= d.offen[1] ? 1 : 0; this.auf += (s - this.auf) * (dt > 0 ? 1 - Math.exp(-dt * (s ? 4.5 : 2.6)) : 0);
-    this.#pendeln(dt);
+    this.#pendeln(dt); this.#scherbenBild(dt);
   }
-  // Der Schleier verdeckt den Nacken (nur Kantorin)
-  get verhuellt() { return this.art === 'weide' && this.auf < 0.35; }
+  // Schleier (Kantorin) oder gefaltete Hände (Prior) verdecken den Nacken
+  get verhuellt() { return (this.art === 'weide' || this.art === 'prior') && this.auf < 0.35 && Math.max(this.blindW.L, this.blindW.R) < 0.6; }
+  // Prior, beide hinteren Masken zerschlagen: je eine Hand hält das eigene Gesicht zu (Haltung aus dem Clip 'Blind', über jede andere
+  // Bewegung gelegt), der Nacken liegt frei. Steht der Nacken auf 'aus' (nach einem Schnitt), falten sich die Hände wieder darüber
+  #blindBild(dt) {
+    const B = this.clips.Blind, z = this.zonen; if (!B) return; const n = this.name || '', a = this.aktion, d = a?.getClip().userData, blind = z.Maske_L.lage === 'zerschlagen' && z.Maske_R.lage === 'zerschlagen';
+    this.blindSpur ||= B.tracks.filter(t => /^R/.test(t.name) && t.name.endsWith('.quaternion')).map(t => ({ k: this.knoten[t.name.split('.')[0]], s: t.name.split('.')[0].slice(-1), f: t.createInterpolant() }));
+    const eigen = /^(Taumeln|Tod|Treffer|Auftritt|Schlafen)/.test(n), gesicht = n.startsWith('Gesicht_'), an = blind && !eigen && (gesicht ? a.time > d.offen[1] - 0.7 : z.Nacken.lage === 'an'), W = this.blindW;
+    for (const s of ['L', 'R']) { const soll = an && n !== 'Hinten_' + s ? 1 : 0; W[s] += Math.sign(soll - W[s]) * Math.min(Math.abs(soll - W[s]), dt / 1.1); }
+    if (W.L + W.R <= 0) return; this.blindT = ((this.blindT || 0) + dt) % B.duration;
+    for (const b of this.blindSpur) { const w = W[b.s]; if (w > 0) b.k.quaternion.slerp(q1.fromArray(b.f.evaluate(this.blindT)), w * w * (3 - 2 * w)); }
+  }
   // Dreht das Spiel den Riesen, kommt der Oberkörper hinterher und schwingt einmal nach
   #schwingen(dt) {
     const s = this.schwung, y = this.gruppe.rotation.y; if (s.gier === null || dt <= 0) { s.gier = y; return; }
