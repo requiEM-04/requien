@@ -13,7 +13,7 @@ const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
 // Das Requiem steht rechts im Bild, davor hängt die Figur an zwei Seilen; links bleibt es ruhig für das Menü
 const PROBE = A.includes('--probe'), WELT = A.includes('--welt') ? A[A.indexOf('--welt') + 1] : 'wald', { wer, BLICK, FIGUR, RIESE, SEILE } = {
   wald: { wer: 'omen', BLICK: { p: [-12, 17, 62], z: [-2, 27, 14], fov: 54 }, FIGUR: { p: [-10.7, 15.7, 55], v: [7, 2, -8] }, RIESE: { p: [14, 0, 8], gier: -0.32 }, SEILE: [[-34, 46, 10], [10, 66, 0]] },
-  stadt: { wer: 'prior', BLICK: { p: [-16, 30, 78], z: [-3, 37, 14], fov: 56 }, FIGUR: { p: [-14.9, 28.4, 71], v: [7, 2, -8] }, RIESE: { p: [16, 0, 0], gier: -0.3 }, SEILE: [[-40, 62, 14], [12, 84, -6]] },
+  stadt: { wer: 'prior', BLICK: { p: [-16, 30, 78], z: [-3, 37, 14], fov: 56 }, FIGUR: { p: [-17.4, 27.2, 71], v: [7, 2, -8] }, RIESE: { p: [16, 0, 0], gier: -0.3 }, SEILE: [[-40, 62, 14], [12, 84, -6]] },
 }[WELT];
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: PROBE ? { width: 1280, height: 720 } : { width: 2560, height: 1440 } });

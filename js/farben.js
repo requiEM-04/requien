@@ -1,12 +1,18 @@
-// Zentrales Farb-Blatt (Wald im Morgendunst). Effekte und Oberfläche nehmen Farben nur von hier, nie feste Werte im Effekt-Code.
+// Zentrales Farb-Blatt (kranker Wald in rostrotem Dunst). Effekte und Oberfläche nehmen Farben nur von hier, nie feste Werte im Effekt-Code.
 // Stufen je Rolle: [Licht, Mitte, Schatten], dazwischen läuft das Licht weich (stoffe.js). Alles erdig und verwittert, satte Farbe
-// gibt es nur, wo sie etwas bedeutet: Glut-Orange = Seile, Gas, Bewegung. Hellgrün (schwach) = nur Schwachstellen.
+// gibt es nur, wo sie etwas bedeutet: Glut-Orange = Seile, Gas, Bewegung. Hellgrün (schwach) = nur Schwachstellen. Rot = Blut und Fleisch,
+// nass oder geronnen, leuchtet nie.
 export const PALETTE = {
-  // Himmel und Dunst: blasse Sonne hinter Wolken
-  himmel: ['#8C938F', '#ADAC9D', '#CFC4AB'],      // oben, Mitte, Horizont
-  tiefe: ['#A8A08A', '#7F7A68', '#4F4B40'],       // Bodennebel: hell zur Sonne, Mitte, dunkel
-  wolke: ['#D6CDB8', '#A9A698', '#83857F'],
-  sonnlicht: '#FFE7BC', sonne: '#FFF4DC',
+  // Himmel und Dunst: entzündete Sonne hinter rostigem Dunst
+  himmel: ['#2C2325', '#523A38', '#7D4F42'],      // oben, Mitte, Horizont
+  tiefe: ['#5A342B', '#382120', '#1C1111'],       // Bodennebel: hell zur Sonne, Mitte, dunkel
+  wolke: ['#96685A', '#5C4342', '#352A2C'],
+  sonnlicht: '#FFB07E', sonne: '#FFC296',
+  // Blut und Wunden
+  blut: ['#A3241B', '#5E0F0D', '#1F0505'],
+  fleisch: ['#B5675A', '#7A332D', '#2E1010'],
+  narbe: ['#C9A08C', '#94635A', '#3F2420'],
+  knochen: ['#D8CBAE', '#9C8C6E', '#443A2B'],
   // Bauten
   stein: ['#A79F8E', '#746D5F', '#3A362F'],
   stein2: ['#9A988E', '#696861', '#35342F'],
@@ -22,9 +28,10 @@ export const PALETTE = {
   hell: ['#DDD2BC', '#A59A85', '#554D40'],
   staub: ['#B7A88C', '#8C7F68', '#5C5344'],
   // Wald
-  rinde: ['#A08B6E', '#65543F', '#2C251D'],
-  laub: ['#828654', '#4C5236', '#22271C'],
-  moos: ['#7F8350', '#4B5031', '#23261A'],
+  erde: ['#5A4337', '#35261F', '#17100E'],       // feuchter Waldboden
+  rinde: ['#967A66', '#5C473B', '#281D19'],
+  laub: ['#84603F', '#4D362A', '#221614'],
+  moos: ['#7C7049', '#4A422D', '#231D17'],
   pilz: ['#C2AE8B', '#8A7758', '#453A2B'],
   // Figur
   kohle: ['#625A4E', '#3D372F', '#1A1613'],      // Kapuze, Kragen, Zipfel: Filz
@@ -52,8 +59,8 @@ export const PALETTE = {
 // Stimmung je Welt: tauscht Himmel, Dunst und Sonnenlicht aus, bevor die Stoffe entstehen (start.js). Der Wald ist die Grundstimmung
 export const STIMMUNG = {
   abend: {   // die Stadt: letzte Stunde vor der Nacht, schwerer Rauch von tausend Kerzen
-    himmel: ['#585D63', '#857C73', '#B99C7F'], tiefe: ['#8E7A63', '#5F564C', '#38332D'], wolke: ['#C2AB90', '#827B77', '#5B5B5F'],
-    sonnlicht: '#FFCF9E', sonne: '#FFE3B8',
+    himmel: ['#241C22', '#442D30', '#764435'], tiefe: ['#54302A', '#321F21', '#190F12'], wolke: ['#8A5A4C', '#4E383B', '#2C2329'],
+    sonnlicht: '#FF9F6C', sonne: '#FFB383',
   },
 };
 export const stimmungSetzen = name => { if (STIMMUNG[name]) Object.assign(PALETTE, STIMMUNG[name]); };

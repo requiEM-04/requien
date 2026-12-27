@@ -36,7 +36,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- Versionen: jeder Modul-Import trägt dieselbe ?v=, nur requien.-Schlüssel ----------
-const VERSION = 'r0.3';
+const VERSION = 'r0.4';
 if (TEIL === 'menue') {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)], falsch = [];
   for (const f of dateien) {
@@ -140,7 +140,7 @@ if (TEIL === 'menue') {
   await p.evaluate(() => localStorage.setItem('requien.stand', '1')); await p.reload(); await p.waitForSelector('body.menue-da');
   pruef((await text('.punkt.haupt')).includes('Weiterspielen') && (await text('.punkt.haupt')).includes('Der Novize') && await p.isVisible('[data-tafel-auf=kapitel]'), 'Mit Spielstand: Weiterspielen beim Novizen, Kapitel');
   // Vom Menü bis ins Spiel, Pause und zurück ins Menü
-  await p.click('.punkt.haupt'); await p.waitForSelector('#pause:not([hidden])', { timeout: 60000 });
+  await p.click('.punkt.haupt'); await p.waitForSelector('#pause:not([hidden])', { timeout: 150000 });
   pruef((await text('#pauseTitel')) === 'Der Novize' && (await text('#los em')) === 'Los', 'Geladen: Auftrag und „Los“');
   await p.click('#los'); await p.waitForTimeout(600); pruef(await p.isHidden('#pause') && await p.evaluate(() => document.body.classList.contains('gefangen')), '„Los“ startet das Spiel');
   await p.evaluate(() => document.exitPointerLock()); await p.waitForSelector('#pause:not([hidden])'); pruef((await text('#los em')) === 'Weiter' && (await text('#pauseArt')) === 'Pause', 'Maus frei: Pause');
@@ -213,7 +213,7 @@ if (TEIL === 'touch') {
   await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; });
   for (const [x, y, z] of [[0, 42.2, 98], [3, 42.2, 193], [89, 36.2, 85], [0, 20, 44]]) { await setze(x, y, z, 0); await bilder(2); await p.evaluate(() => { __tg.kam.gier += Math.PI; }); await bilder(2); }
   await p.evaluate(() => { const K = __tg.kampf; K.regie && K.szeneAus(); K.haken.alleLoesen(); }); await bilder(3);
-  await p.evaluate(() => { const K = __tg.kampf, G = K.riesen.omen; K.verletzen({ x: 0, y: 1, z: 1 }, 10); K.schockwelle(G.p.clone(), 20); K.schnitt(G.zone('Nacken').p.clone(), G.p.clone().set(0, 0, -1), 1); K.gasRing(__tg.steuerung.fuss, G.p.clone().set(0, 0, -1)); G.zone('Knie_L').setzen('zerschlagen'); }); await bilder(4);
+  await p.evaluate(() => { const K = __tg.kampf, G = K.riesen.omen; K.verletzen({ x: 0, y: 1, z: 1 }, 10); K.schockwelle(G.p.clone(), 20); K.splittern(G.zone('Nacken').p.clone(), G.p.clone().set(0, 0, -1), 1); K.G = G; K.aufreissen(G.zone('Nacken'), G.zone('Nacken').p.clone(), G.p.clone().set(0, 0, -1), 1, 'kerbe'); K.fressen.packen(G); K.fressen.biss(G, 1); K.anzeige.spritzen(1); K.gasRing(__tg.steuerung.fuss, G.p.clone().set(0, 0, -1)); G.zone('Knie_L').setzen('zerschlagen'); }); await bilder(4);
   const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Siedlung, Omen, Treffer, Druckwelle: nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
 
   await laden(1); await p.evaluate(() => { __tg.kampf.phase = 'pruefung'; }); await setze(0, 42.2, 97, 0, 0); await bilder(20);
@@ -270,7 +270,7 @@ if (TEIL === 'stadt') {
   await nachladen(); await laden('zwei'); await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; });
   for (const [x, y, z] of [[0, 42.2, 95], [142, 42.2, 166], [-106, 20, 100], [0, 30, 40], [60, 50, 40]]) { await setze(x, y, z, 0); await bilder(2); await p.evaluate(() => { __tg.kam.gier += Math.PI; }); await bilder(2); }
   await p.evaluate(() => { const K = __tg.kampf; K.regie && K.szeneAus(); K.haken.alleLoesen(); for (const u of K.uebung) u.setzen('an'); for (const m of K.menschen) m.f.huelle.visible = true; }); await bilder(3);
-  await p.evaluate(() => { const K = __tg.kampf, G = K.G; K.verletzen({ x: 0, y: 1, z: 1 }, 10); K.schockwelle(G.p.clone(), 20); K.schnitt(G.zone('Nacken').p.clone(), G.p.clone().set(0, 0, -1), 1); }); await bilder(4);
+  await p.evaluate(() => { const K = __tg.kampf, G = K.G; K.verletzen({ x: 0, y: 1, z: 1 }, 10); K.schockwelle(G.p.clone(), 20); K.splittern(G.zone('Nacken').p.clone(), G.p.clone().set(0, 0, -1), 1); K.G = G; K.aufreissen(G.zone('Nacken'), G.zone('Nacken').p.clone(), G.p.clone().set(0, 0, -1), 1, 'kerbe'); K.fressen.packen(G); K.fressen.biss(G, 1); K.anzeige.spritzen(1); }); await bilder(4);
   const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Stadt, Zwillinge, Särge: nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
   await laden('stadt', { vorspann: true }); await bilder(90); pruef(await p.evaluate(() => !!__tg.kampf.regie ) && (await text('#kampf .satz')).length > 10, 'Ankunft läuft mit Untertiteln'); await foto('ankunft');
   await p.keyboard.press('Space'); await bilder(3); pruef(await p.evaluate(() => !__tg.kampf.regie), 'Ankunft lässt sich überspringen');

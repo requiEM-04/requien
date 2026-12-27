@@ -4,6 +4,7 @@
 // - Sicheln liegen im Rückhandgriff am Unterarm an. Beim Ausholen wirbeln sie nach vorn und schneiden mit der hohlen Seite.
 // - Das Rad dreht sich mit der Seillänge: Werfen spult ab, Ziehen und Lösen spulen auf. Das Seil glüht nur, solange es arbeitet.
 import * as T from 'drei';
+import { PALETTE } from './farben.js?v=r0.4';
 
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), weich = u => u * u * (3 - 2 * u);
 const SPUR = 12, DAUER = 0.36;
@@ -25,15 +26,15 @@ export class Klingen {
       const spitze = new T.Object3D(), wurzel = new T.Object3D(); spitze.position.set(SPITZE[0] * s, SPITZE[1], SPITZE[2]); wurzel.position.set(WURZEL[0] * s, WURZEL[1], WURZEL[2]); sichel.add(spitze, wurzel);
       const geo = new T.BufferGeometry(), idx = []; geo.setAttribute('position', new T.BufferAttribute(new Float32Array(SPUR * 6), 3).setUsage(T.DynamicDrawUsage)); const uv = new Float32Array(SPUR * 4); for (let i = 0; i < SPUR; i++) uv.set([i / (SPUR - 1), 0, i / (SPUR - 1), 1], i * 4); geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
       for (let i = 0; i < SPUR - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(idx);
-      const m = new T.NodeMaterial(); Object.assign(m, { lights: false, fog: false, transparent: true, depthWrite: false, side: T.DoubleSide }); const { uv: U, color, vec4, uniform, mix } = T.TSL, kraft = uniform(0), q = U();
-      // Spur: heller Saum an der Spitze, nach innen und nach hinten weich auslaufend
-      m.colorNode = vec4(mix(color('#C9B899'), color('#FFF6E4'), q.y.mul(q.y)), q.x.oneMinus().pow(1.6).mul(q.y.pow(1.5)).mul(kraft));
+      const m = new T.NodeMaterial(); Object.assign(m, { lights: false, fog: false, transparent: true, depthWrite: false, side: T.DoubleSide }); const { uv: U, color, vec4, uniform, mix } = T.TSL, kraft = uniform(0), rot = this.rot ||= uniform(0), q = U();
+      // Spur: heller Saum an der Spitze, nach innen und nach hinten weich auslaufend; nach einem Treffer zieht sie Blut mit
+      m.colorNode = vec4(mix(mix(color('#C9B899'), color('#FFF6E4'), q.y.mul(q.y)), mix(color(PALETTE.blut[1]), color(PALETTE.blut[0]), q.y), rot), q.x.oneMinus().pow(1.6).mul(q.y.pow(1.5)).mul(kraft));
       const spur = new T.Mesh(geo, m); spur.frustumCulled = false; spur.renderOrder = 4; szene.add(spur);
       this.arme.push({ s, ober, unter, hand, sichel, greifer, spitze, wurzel, spur, kraft, wSeil: 0, wFrei: 0, alt: [], haken: 1 });
     }
   }
   // treffer = true: Schlag beginnt gleich im Durchziehen
-  schlag(treffer = false) { this.t = treffer ? 0.09 : 0; this.wechsel = !this.wechsel; }
+  schlag(treffer = false, blut = false) { this.t = treffer ? 0.09 : 0; if (blut) this.rot.value = 1; else if (!treffer) this.rot.value *= 0.5; this.wechsel = !this.wechsel; }
   richte(knochen, kind, ziel, w) { if (w < 0.01) return; _a.setFromMatrixPosition(knochen.matrixWorld); _b.setFromMatrixPosition(kind.matrixWorld).sub(_a).normalize(); _c.copy(ziel).lerp(_b, 1 - w); if (_c.lengthSq() < 1e-4) return; this.held.dreheZu(knochen, _b, _c.normalize()); knochen.updateMatrixWorld(true); }
   // Sichel um den Griff stellen: 0 = am Unterarm angelegt, 1 = nach vorn geschlagen (dreht sich durch die Faust)
   stellen(a, u) {

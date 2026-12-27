@@ -3,7 +3,7 @@
 // warten = nur ein tiefer Ton (Aufwachen, letzter Schnitt, Niederlage). Gewechselt wird immer am Taktanfang.
 // Je schneller man unterwegs ist (im Kampf: je weiter der Kampf), desto mehr Lagen kommen dazu. In der Pause klingt es wie durch eine Tür.
 // Eigener Schieber (ton_einstellung.js), unabhängig von den Effekt-Tönen.
-import { musikEingang } from './klang.js?v=r0.3';
+import { musikEingang } from './klang.js?v=r0.4';
 
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 // Klänge je Takt: [Bass, vier Töne der Fläche], dunkle Dreiklänge in enger Lage; es = der fremde Klang kurz vor dem Schluss
@@ -11,7 +11,7 @@ const K = { dm: [38, 50, 57, 62, 65], b: [34, 50, 58, 62, 65], gm: [43, 50, 55, 
 const form = t => t.split(' ').map(n => K[n]);
 // melodie: je Takt [Sechzehntel, Ton]; schritte = Sechzehntel je Takt
 const STUECKE = {
-  wald: { bpm: 96, schritte: 16, form: form('dm dm b b gm gm a4 a dm dm f c gm es a4 a'), melodie: [
+  wald: { bpm: 84, schritte: 16, form: form('dm dm b b gm gm a4 a dm dm f c gm es a4 a'), melodie: [
     [[0, 74]], [[8, 77], [12, 76]], [[0, 77]], [[8, 74], [12, 72]], [[0, 70]], [[8, 69], [12, 70]], [[0, 74]], [[0, 73]],
     [[0, 74], [8, 81]], [[8, 79], [12, 77]], [[0, 81]], [[0, 79], [12, 76]], [[0, 74], [8, 77]], [[0, 75], [8, 79]], [[0, 74]], [[0, 73]]] },
   stadt: { bpm: 69, schritte: 12, orgel: true, form: form('dm dm gm dm b f es a dm c b f gm dm a4 a'), melodie: [
@@ -54,10 +54,10 @@ export class Stueck {
       else for (const w of [-7, 6]) this.osz('sawtooth', hz(m), t, t + dauer + 2.4, p, w + j); });
     const s = this.huelle(t, 0.8, Math.max(0.1, dauer - 0.8), 1.6, 0.04 * v, this.aus); this.osz('sine', hz(k[0] < 36 ? k[0] + 12 : k[0]), t, t + dauer + 2, s);
   }
-  // Stimme: ferner Chor auf „u“, zwei leicht verstimmte Sänger, weicher Einsatz, eine Oktave tiefer als notiert
+  // Stimme: ferner Chor auf „u“, zwei leicht verstimmte Sänger, weicher Einsatz, eine Oktave tiefer als notiert. Fast jede zweite kippt und sackt weg (krank)
   stimme(t, m, v) {
-    const f = hz(m - 12), p = this.ac.createStereoPanner(); p.pan.value = ((m * 7) % 9 - 4) / 9; p.connect(this.aus); for (const [z, a] of [[this.hall, 0.9], [this.echo, 0.2]]) { const g = this.ac.createGain(); g.gain.value = a; p.connect(g); g.connect(z); }
-    for (const [mitte, q, a] of [[330, 3.5, 1], [780, 6, 0.5]]) { const k = this.ac.createBiquadFilter(); k.type = 'bandpass'; k.frequency.value = mitte; k.Q.value = q; const g = this.huelle(t, 0.16, 0.3, 1.5, v * 2.2 * a, p); k.connect(g); for (const c of [-8, 7]) this.osz('sawtooth', f, t, t + 2.9, k, c); }
+    const f = hz(m - 12), krank = Math.random() < 0.45 ? 40 + Math.random() * 70 : 0, p = this.ac.createStereoPanner(); p.pan.value = ((m * 7) % 9 - 4) / 9; p.connect(this.aus); for (const [z, a] of [[this.hall, 0.9], [this.echo, 0.2]]) { const g = this.ac.createGain(); g.gain.value = a; p.connect(g); g.connect(z); }
+    for (const [mitte, q, a] of [[330, 3.5, 1], [780, 6, 0.5]]) { const k = this.ac.createBiquadFilter(); k.type = 'bandpass'; k.frequency.value = mitte; k.Q.value = q; const g = this.huelle(t, 0.16, 0.3, 1.5, v * 2.2 * a, p); k.connect(g); for (const c of [-8, 7]) { const o = this.osz('sawtooth', f, t, t + 2.9, k, c); if (krank) o.detune.setTargetAtTime(c - krank, t + 0.35, 0.8); } }
   }
   // Kurz gestrichen: zwei verstimmte Saiten, der Bogen setzt hart an und lässt los
   streich(t, m, d, v, i) {
@@ -98,6 +98,8 @@ export class Stueck {
       if (i > 0.75) for (const [m, pan] of [[k[4] + 12, -0.35], [k[3] + 12, 0.35]]) this.hoch(t, m, T_, pan, 0.02);
       return;
     }
+    // Ein Herz unter dem Boden, solange es ruhig ist, und alle vier Takte ein Ton, der sich am Grundton reibt
+    if (i <= 0.4) { this.trommel(t, 0.055); this.trommel(t + 3 * S16, 0.034); if (b % 4 === 2) { const m = k[0] < 36 ? k[0] + 12 : k[0]; for (const [q, p] of [[m + 13, -0.4], [m + 1, 0.4]]) this.hoch(t, q, T_ * 1.6, p, 0.011); } }
     if (i > 0.16 && schritte) { const laut = 0.032 + 0.022 * i; this.bass(t, k[0], T_ * 0.8, laut, i * 0.5); if (i > 0.45) this.bass(t + (schritte - 4) * S16, k[0], S16 * 3, laut * 0.7, i * 0.5); }
     yield;
     // Im Flug: Streicher in Achteln, erst leise und dunkel

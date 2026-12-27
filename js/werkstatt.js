@@ -1,10 +1,10 @@
 // Werkstatt: Bauteile, aus denen beide Welten entstehen (wald.js, stadt.js): Stämme, Äste, Laub, Heiligenmasken, Laternen, Banner,
 // Lichtbahnen und Schwebstaub. Die Welt gibt ihre Sammler (H, B), Stoffe (S), den Zufall (rnd, zw) und den Maßstab M herein.
 import * as T from 'drei';
-import { festeSaeule } from './physik.js?v=r0.3';
-import { PALETTE } from './farben.js?v=r0.3';
-import { SONNE, WELT } from './stoffe.js?v=r0.3';
-import { vieleck } from './baukasten.js?v=r0.3';
+import { festeSaeule } from './physik.js?v=r0.4';
+import { PALETTE } from './farben.js?v=r0.4';
+import { SONNE, WELT } from './stoffe.js?v=r0.4';
+import { vieleck } from './baukasten.js?v=r0.4';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 
@@ -32,7 +32,7 @@ export class Haufen {
 
 export function werkstatt({ H, B, S, lichter, rnd, zw, welt, staemme, M, HOEHE }) {
   // Rippen im Umriss, unten Brettwurzeln, nach oben schlanker. loch = Winkel einer Höhlung am Fuß (Beisetzung)
-  const stamm = (x, z, r, { seg = 28, hoehe = HOEHE, oben = 0.62, stufen = [0, 1, 2.6, 5.2, 9.5, 16, 28, 48, 78, 115, 1e9], fest = true, ton = null, loch = null } = {}) => {
+  const stamm = (x, z, r, { seg = 28, hoehe = HOEHE, oben = 0.62, stufen = [0, 1, 2.6, 5.2, 9.5, 16, 28, 48, 78, 115, 1e9], fest = true, ton = null, loch = null, naht = 0.04 } = {}) => {
     const pos = [], nor = [], tn = [], uv = [], idx = [], n = 5 + Math.floor(rnd() * 4), f1 = zw(0, 6.3), f2 = zw(0, 6.3), dreh = zw(-0.012, 0.012) / M, hell = ton ?? zw(0.42, 0.56), schief = [zw(-2.4, 2.4), zw(-2.4, 2.4)];
     const R = (w, y) => {
       const u = 1 - (1 - oben) * Math.min(1, y / hoehe), fl = Math.exp(-y / (3.4 * M)), wt = w + y * dreh;
@@ -46,7 +46,7 @@ export function werkstatt({ H, B, S, lichter, rnd, zw, welt, staemme, M, HOEHE }
       const p = P(i, y), a = P(i + 0.25, y), b = P(i - 0.25, y), o = P(i, y + 0.4), u = P(i, Math.max(0, y - 0.4)), t = [a[0] - b[0], 0, a[2] - b[2]], s = [o[0] - u[0], o[1] - u[1], o[2] - u[2]];
       const nx = s[1] * t[2] - s[2] * t[1], ny = s[2] * t[0] - s[0] * t[2], nz = s[0] * t[1] - s[1] * t[0], l = Math.hypot(nx, ny, nz) || 1;
       pos.push(...p); nor.push(nx / l, ny / l, nz / l); uv.push(i / seg * Math.PI * 2 * r, y);
-      const w = i / seg * Math.PI * 2, tief = loch != null && Math.abs(Math.atan2(Math.sin(w - loch), Math.cos(w - loch))) < 0.3 && y < 5 * M ? 0.35 : 1, k = hell * (0.8 + 0.26 * Math.min(1, y / 60)) * tief; tn.push(k, k * 0.98, k * 1.03, 0);
+      const w = i / seg * Math.PI * 2, tief = loch != null && Math.abs(Math.atan2(Math.sin(w - loch), Math.cos(w - loch))) < 0.3 && y < 5 * M ? 0.35 : 1, k = hell * (0.8 + 0.26 * Math.min(1, y / 60)) * tief; tn.push(k, k * 0.98, k * 1.03, naht);
     } });
     for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + seg + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     H.dazu(S.rinde, x, z, { pos, nor, ton: tn, uv, idx });
@@ -72,7 +72,7 @@ export function werkstatt({ H, B, S, lichter, rnd, zw, welt, staemme, M, HOEHE }
   };
 
   // Heiligenmaske: ovales, stilles Gesicht mit geschlossenen Augen, verwittert, mit einem Riss. m = Lage, r = halbe Breite
-  const maske = (m, r, hell = 0.62, riss = 1) => {
+  const maske = (m, r, hell = 0.62, riss = 1, blut = 0.9) => {
     const N = 16, M = 20, pos = [], nor = [], tn = [], uv = [], idx = [], g = (x, c, b) => Math.exp(-(((x - c) / b) ** 2));
     const tiefe = (u, v) => { const d = Math.min(1, u * u + v * v), a = Math.abs(u);
       return 0.62 * Math.sqrt(1 - d) + 0.2 * g(u, 0, 0.1) * g(v, -0.02, 0.24) + 0.1 * g(v, 0.27, 0.07) * g(a, 0.36, 0.26) - 0.17 * g(a, 0.37, 0.17) * g(v, 0.12, 0.09) + 0.07 * g(a, 0.37, 0.15) * g(v, 0.08, 0.05) + 0.07 * g(u, 0, 0.17) * g(v, -0.44, 0.045) - 0.05 * g(u, 0, 0.2) * g(v, -0.5, 0.025) + 0.05 * g(v, 0.62, 0.05); };
@@ -81,7 +81,9 @@ export function werkstatt({ H, B, S, lichter, rnd, zw, welt, staemme, M, HOEHE }
     for (let j = 0; j <= M; j++) for (let i = 0; i <= N * 2; i++) {
       const [u, v, p] = P(i / 2, j), a = P(i / 2 + 0.3, Math.max(0.6, j))[2].sub(P(i / 2 - 0.3, Math.max(0.6, j))[2]), b = P(i / 2, j + 0.3)[2].sub(P(i / 2, j - 0.3)[2]), n = V().crossVectors(b, a).normalize(); if (n.z < 0) n.negate();
       const sp = Math.abs(u - 0.22 - 0.1 * Math.sin(v * 9) - v * 0.18) < 0.022 && v > -0.1, au = g(Math.abs(u), 0.37, 0.16) * g(v, 0.055, 0.022), mu = g(u, 0, 0.17) * g(v, -0.47, 0.02), k = hell * (sp && riss ? 0.35 : 1) * (1 - 0.7 * au) * (1 - 0.65 * mu) * (j === M ? 0.6 : 1) * (0.92 + 0.08 * Math.sin(u * 13 + v * 17));
-      p.applyMatrix4(m); n.applyMatrix3(n3).normalize(); pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); tn.push(k, k, k * 1.02, 0); uv.push(0, 0);
+      // Tränen: aus den geschlossenen Augen läuft es dunkel über die Wangen, aus dem Mund übers Kinn
+      const tr = Math.min(1, blut * ((v < 0.05 ? 1 : 0) * g(Math.abs(u), 0.38 + 0.03 * Math.sin(v * 11 + u * 3), 0.07) * (v > -0.35 - 0.4 * Math.abs(Math.sin(u * 7 + r)) ? 1 : 0.15) + 0.8 * (v < -0.46 ? 1 : 0) * g(u, 0.03, 0.1)));
+      p.applyMatrix4(m); n.applyMatrix3(n3).normalize(); pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); tn.push(k * (1 - 0.5 * tr), k * (1 - 0.9 * tr), k * 1.02 * (1 - 0.9 * tr), 0); uv.push(0, 0);
     }
     for (let j = 0; j < M; j++) for (let i = 0; i < N * 2; i++) { const a = j * (N * 2 + 1) + i, b = a + N * 2 + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     H.dazu(S.maske, m.elements[12], m.elements[14], { pos, nor, ton: tn, uv, idx });

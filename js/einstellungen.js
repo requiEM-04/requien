@@ -1,9 +1,9 @@
-// Einstellungen (v0.10): eine Tafel für Hauptmenü und Pause, aus einer Stelle gebaut: Grafik, Töne, Musik, Blitze, Wackeln, Maus oder Controller.
+// Einstellungen (v0.10): eine Tafel für Hauptmenü und Pause, aus einer Stelle gebaut: Grafik, Töne, Musik, Blitze, Wackeln, Blut, Maus oder Controller.
 // Alles wirkt sofort und bleibt im Browser gespeichert. Keine Klick-Töne.
-import { tonZeile, tonAnwenden, tonLesen, musikZeile } from './ton_einstellung.js?v=r0.3';
-import { RUHE, ruheSetzen } from './ruhe.js?v=r0.3';
-import { TOUCH, PAD, HILFE, SICHT, folgtSetzen, kanteSetzen, padMerken, festSetzen, sichtSetzen, knoepfeSetzen } from './geraet.js?v=r0.3';
-import { W, speichern } from './werte.js?v=r0.3';
+import { tonZeile, tonAnwenden, tonLesen, musikZeile } from './ton_einstellung.js?v=r0.4';
+import { RUHE, ruheSetzen } from './ruhe.js?v=r0.4';
+import { TOUCH, PAD, HILFE, SICHT, folgtSetzen, kanteSetzen, padMerken, festSetzen, sichtSetzen, knoepfeSetzen } from './geraet.js?v=r0.4';
+import { W, speichern } from './werte.js?v=r0.4';
 
 const GRAFIK = 'requien.grafik';   // gleicher Schlüssel wie grafik.js (ohne drei.js zu laden)
 const lies = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -13,7 +13,7 @@ const laut = (name, art) => `<div class="zeile"><span>${name}</span><div class="
 // ziel: Element, das die Zeilen bekommt. stufe(): aktuelle Grafikstufe, beiStufe(wert): im Spiel sofort umschalten
 export function einstellungenBauen(ziel, { stufe = () => lies(GRAFIK) || 'mittel', beiStufe = null } = {}) {
   ziel.innerHTML = wahl('Grafik', 'grafik', [['leicht', 'Leicht'], ['mittel', 'Mittel'], ['hoch', 'Hoch']]) + laut('Töne', 'ton') + laut('Musik', 'musik')
-    + wahl('Blitze', 'blitze', [['voll', 'Voll'], ['gedaempft', 'Gedämpft']]) + wahl('Wackeln', 'wackeln', [['voll', 'Voll'], ['halb', 'Halb'], ['aus', 'Aus']])
+    + wahl('Blitze', 'blitze', [['voll', 'Voll'], ['gedaempft', 'Gedämpft']]) + wahl('Wackeln', 'wackeln', [['voll', 'Voll'], ['halb', 'Halb'], ['aus', 'Aus']]) + wahl('Blut', 'blut', [['voll', 'Voll'], ['wenig', 'Wenig']])
     + wahl('Sicht', 'sicht', [['schulter', 'Schulter'], ['ich', 'Ich']]) + wahl('Blick aufs Requiem', 'fest', [['an', 'Von selbst'], ['aus', 'Frei']])
     + '<div class="nur-touch">' + wahl('Seil-Knopf', 'knoepfe', [['einer', 'Einer'], ['zwei', 'Links und rechts']]) + '</div>'
     + wahl('Sprunghilfe', 'kante', [['an', 'An'], ['aus', 'Aus']])
@@ -27,7 +27,7 @@ export function einstellungenBauen(ziel, { stufe = () => lies(GRAFIK) || 'mittel
     k.forEach(b => { b.onclick = () => { setzen(b.dataset.wert); zeigen(); }; }); zeigen(); return zeigen;
   };
   const grafik = an('grafik', stufe, w => { try { localStorage.setItem(GRAFIK, w); } catch (e) { /* ohne Speicher */ } beiStufe?.(w); });
-  for (const art of ['blitze', 'wackeln']) an(art, () => RUHE[art], w => ruheSetzen(art, w));
+  for (const art of ['blitze', 'wackeln', 'blut']) an(art, () => RUHE[art], w => ruheSetzen(art, w));
   an('folgt', () => TOUCH.folgt ? 'an' : 'aus', w => folgtSetzen(w === 'an'));
   an('sicht', () => SICHT.ich ? 'ich' : 'schulter', w => sichtSetzen(w === 'ich'));
   an('fest', () => SICHT.fest ? 'an' : 'aus', w => festSetzen(w === 'an'));

@@ -4,8 +4,8 @@
 // Ohne WebGL oder mit „Bewegung reduzieren“ steht das Bild still. Lädt kein drei.js.
 // je Welt: Bild, Tiefe und wohin die Fahrt beim Aufbruch geht (die Maske des Requiems, Anteil von links und unten)
 const WELTEN = {
-  wald: { bild: new URL('../bilder/wald.webp?v=r0.3', import.meta.url).href, tiefe: new URL('../bilder/wald_tiefe.webp?v=r0.3', import.meta.url).href, ziel: [0.68, 0.66] },
-  stadt: { bild: new URL('../bilder/stadt.webp?v=r0.3', import.meta.url).href, tiefe: new URL('../bilder/stadt_tiefe.webp?v=r0.3', import.meta.url).href, ziel: [0.6, 0.62] },
+  wald: { bild: new URL('../bilder/wald.webp?v=r0.4', import.meta.url).href, tiefe: new URL('../bilder/wald_tiefe.webp?v=r0.4', import.meta.url).href, ziel: [0.68, 0.66] },
+  stadt: { bild: new URL('../bilder/stadt.webp?v=r0.4', import.meta.url).href, tiefe: new URL('../bilder/stadt_tiefe.webp?v=r0.4', import.meta.url).href, ziel: [0.6, 0.62] },
 };
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
@@ -45,7 +45,7 @@ void main(){
 
 export function kulisseStarten(canvas, { ruhig = false, welt = 'wald' } = {}) {
   const { bild: BILD, tiefe: TIEFE, ziel } = WELTEN[welt] || WELTEN.wald;
-  const notbild = () => { canvas.style.background = `#14110C url("${BILD}") 66% 50% / cover no-repeat`; };
+  const notbild = () => { canvas.style.background = `#140C0B url("${BILD}") 66% 50% / cover no-repeat`; };
   let lauf = true, raf = 0, aufT = -1, daT = -1, t0 = performance.now(), mx = 0, my = 0, sx = 0, sy = 0, fertig = false;
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
   if (!gl) { notbild(); return { aufbruch() {}, stop() {} }; }

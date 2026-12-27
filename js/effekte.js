@@ -7,9 +7,9 @@
 // Jede Gruppe ist ein Zeichenaufruf; gerechnet wird auf der CPU in festen Feldern (nichts wird im Spiel neu angelegt).
 // Farben nur aus farben.js: Wind warmes Weiß, Bewegung orange, Staub in der Farbe der Karte.
 import * as T from 'drei';
-import { FARBEN, PALETTE } from './farben.js?v=r0.3';
-import { rauschKarte } from './rauschbild.js?v=r0.3';
-import { RUHE } from './ruhe.js?v=r0.3';
+import { FARBEN, PALETTE } from './farben.js?v=r0.4';
+import { rauschKarte } from './rauschbild.js?v=r0.4';
+import { RUHE } from './ruhe.js?v=r0.4';
 
 const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, float, length, max, mix, normalize, positionGeometry, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } = T.TSL;
 const farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
@@ -17,7 +17,7 @@ const F = { weiss: farbe(FARBEN.wind.kern), eis: farbe(FARBEN.wind.rand), orange
 const zuf = (a, b) => a + Math.random() * (b - a);
 
 // Feld aus Instanzen: feste Zahl, Attribute zu je vier Werten, lebende Einträge stehen vorn
-class Feld {
+export class Feld {
   constructor(szene, zahl, namen, form, stoff, ordnung = 3) {
     this.zahl = zahl; this.namen = namen; this.n = 0;
     const g = this.g = new T.InstancedBufferGeometry(); g.index = form.index; g.setAttribute('position', form.attributes.position);
@@ -29,8 +29,8 @@ class Feld {
   fertig(n) { this.netz.visible = n > 0; if (!n) return; this.g.instanceCount = n; for (const k of this.namen) this.a[k].needsUpdate = true; }
 }
 
-const flaeche = (sx = 1, sy = 1) => new T.PlaneGeometry(2, 2, sx, sy);
-function grundstoff() { const m = new T.NodeMaterial(); m.lights = false; m.fog = false; m.transparent = true; m.depthWrite = false; m.side = T.DoubleSide; return m; }
+export const flaeche = (sx = 1, sy = 1) => new T.PlaneGeometry(2, 2, sx, sy);
+export function grundstoff() { const m = new T.NodeMaterial(); m.lights = false; m.fog = false; m.transparent = true; m.depthWrite = false; m.side = T.DoubleSide; return m; }
 
 // ---------- Teilchen ----------
 function teilchenStoff() {

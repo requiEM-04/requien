@@ -4,18 +4,19 @@
 // Gleiche Schnittstelle wie wald.js. Jeder Turm ist ein fester Zylinder { x, z, r, h }: Seile, Ausweichen und Zielhilfe arbeiten
 // damit genau wie mit Baumstämmen. Die Nischen sind gerechnet (stoffe.js, nischen), nicht gebaut.
 import * as T from 'drei';
-import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.3';
-import { PALETTE } from './farben.js?v=r0.3';
-import { SONNE, WELT, NISCHE, toon, glut } from './stoffe.js?v=r0.3';
-import { Bau, vieleck } from './baukasten.js?v=r0.3';
-import { Lichter } from './lichter.js?v=r0.3';
-import { himmelBauen } from './himmel.js?v=r0.3';
-import { NAMEN } from './namen.js?v=r0.3';
-import { Haufen, werkstatt } from './werkstatt.js?v=r0.3';
+import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.4';
+import { PALETTE } from './farben.js?v=r0.4';
+import { SONNE, WELT, NISCHE, toon, glut } from './stoffe.js?v=r0.4';
+import { Bau, vieleck } from './baukasten.js?v=r0.4';
+import { Lichter } from './lichter.js?v=r0.4';
+import { himmelBauen } from './himmel.js?v=r0.4';
+import { NAMEN } from './namen.js?v=r0.4';
+import { Haufen, werkstatt } from './werkstatt.js?v=r0.4';
+import { schrecken, schreckenStoffe } from './schrecken.js?v=r0.4';
 
-export { Zweiseil as Seile } from './zweiseil.js?v=r0.3';
-export { Kampf } from './kampf.js?v=r0.3';
-export { KampfTouch as Finger } from './kampftouch.js?v=r0.3';
+export { Zweiseil as Seile } from './zweiseil.js?v=r0.4';
+export { Kampf } from './kampf.js?v=r0.4';
+export { KampfTouch as Finger } from './kampftouch.js?v=r0.4';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), M = 1.6, HOEHE = 104 * M;
 export const NAME = NAMEN.stadt, STIMMUNG = 'abend';
@@ -49,9 +50,9 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
     nischen: toon('grab', { ton: true, muster: 'nischen' }), mauer: toon('grab', { ton: true, muster: 'mauer' }), glatt: toon('grab', { ton: true, muster: null }), boden: toon('stein2', { ton: true, muster: 'mauer' }), dach: toon('schindel', { ton: true, muster: 'ziegel' }),
     sarg: toon('sarg', { ton: true, muster: null }), maske: toon('maske', { ton: true, muster: null, beidseitig: true }), banner: toon('banner', { ton: true, muster: null, beidseitig: true }), tuch: toon('banner', { ton: true, muster: null, beidseitig: true }), schnitt: toon('hell', { ton: true, muster: null, beidseitig: true }),
     kerze: glut(PALETTE.lampe[0], 1.5), fenster: glut(PALETTE.lampe[1], 1.02), wachs: toon('hell', { ton: true, muster: null }), nacht: toon('dunkel', { ton: true, muster: null }) };
-  for (const n of ['dunkel', 'holz', 'eisen', 'seil', 'sarg', 'banner', 'schnitt', 'kerze', 'fenster', 'wachs', 'nacht', 'laub', 'rinde', 'boden']) S[n].weit = true;   // je ein Netz für die ganze Stadt
+  schreckenStoffe(S); for (const n of ['fleisch', 'knochen', 'haut', 'strick', 'dunkel', 'holz', 'eisen', 'seil', 'sarg', 'banner', 'schnitt', 'kerze', 'fenster', 'wachs', 'nacht', 'laub', 'rinde', 'boden']) S[n].weit = true;   // je ein Netz für die ganze Stadt
   const staemme = [], stege = [];
-  const { stamm, ast, ballen, maske, lage, strahlenBauen, staubBauen } = werkstatt({ H, B, S, lichter, rnd, zw, welt, staemme, M, HOEHE });
+  const { stamm, ast, ballen, maske, lage, strahlenBauen, staubBauen } = werkstatt({ H, B, S, lichter, rnd, zw, welt, staemme, M, HOEHE }), graus = schrecken({ H, B, S, rnd, zw });
 
   // ---------- Formen ----------
   // Drehkörper: profil = [[Radius, Höhe], …] von unten nach oben, je Abschnitt eine harte Kante, rundum weich. raster = Nischen auf die Wand
@@ -130,6 +131,7 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
     B.quader(S.boden, new T.Matrix4().makeRotationY(w).setPosition(mx, y - 0.1, mz), l / 2, 0.12, br / 2 + 0.25, { fase: 0.04, ohne: '-y' }); for (const s of [1, -1]) B.quader(S.glatt, new T.Matrix4().makeRotationY(w).multiply(new T.Matrix4().makeTranslation(0, 0, s * br / 2)).premultiply(new T.Matrix4().makeTranslation(mx, y + 0.45, mz)), l / 2, 0.5, 0.22, { fase: 0.08 });
     const dq = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), w); festerQuader(welt, V(mx, y - 1.2, mz), V(l / 2, 1.2, br / 2), dq);
     for (const f of [-0.28, 0.28]) lichter.laterne(V(mx + dx * l * f, y + 1.3, mz + dz * l * f), 8, 1.2);
+    for (let k = 0, m = Math.round(l / 7); k < m; k++) { const f = (k + 0.5) / m - 0.5, s = k % 2 ? 1 : -1; graus.sack(V(mx + dx * l * f - dz * s * br * 0.36, y - 1.4, mz + dz * l * f + dx * s * br * 0.36), zw(2.4, 5) + hoch * (1 - Math.min(1, Math.abs(f) * 2.4)) * 0.4, zw(2.3, 3.2)); }
   };
   for (const [i, j, y] of [[1, 0, 25], [4, 5, 27], [11, 7, 24], [13, 12, 60], [14, 13, 26], [9, 8, 70], [15, 9, 28], [16, 10, 58], [2, 1, 62], [3, 4, 58]]) bruecke(i, j, y);
 
@@ -165,16 +167,22 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   { let n = 0; alle.forEach(([x, z, r, h], i) => { if (i < 6 || SAERGE.some(q => q[0] === i) || n > 15) return; const w = zw(0, 6.283), y = zw(26, 62); n++; zuSarg(sargM(konsole(i, w, y), 0.02)); });
     // Kräne: Balken aus der Wand, Kette, daran ein Sarg
     for (let k = 0; k < 20; k++) { const i = 7 + Math.floor(rnd() * (alle.length - 7)), [x, z, r, h] = alle[i], w = zw(0, 6.283), y = zw(58, 96), q = auf(r, y), c = Math.cos(w), s = Math.sin(w), l = zw(8, 26), X = x + c * (q + 4.6), Z = z + s * (q + 4.6); if (amWeg(X, Z, 9)) continue;
-      B.balken(S.holz, V(x + c * (q - 0.5), y, z + s * (q - 0.5)), V(x + c * (q + 5.4), y + 0.6, z + s * (q + 5.4)), 0.5); B.balken(S.holz, V(x + c * (q - 0.2), y - 4, z + s * (q - 0.2)), V(x + c * (q + 3.4), y + 0.3, z + s * (q + 3.4)), 0.34); for (const d of [-0.9, 0.9]) B.balken(S.eisen, V(X, y + 0.4, Z), V(X - s * d, y - l + 1.2, Z + c * d), 0.09); zuSarg(new T.Matrix4().makeRotationY(-w + Math.PI / 2 + zw(-0.2, 0.2)).setPosition(X, y - l, Z).multiply(new T.Matrix4().makeScale(1.45, 1.45, 1.45)), 0.42); } }
+      B.balken(S.holz, V(x + c * (q - 0.5), y, z + s * (q - 0.5)), V(x + c * (q + 5.4), y + 0.6, z + s * (q + 5.4)), 0.5); B.balken(S.holz, V(x + c * (q - 0.2), y - 4, z + s * (q - 0.2)), V(x + c * (q + 3.4), y + 0.3, z + s * (q + 3.4)), 0.34); if (k % 2) { for (const [d, f] of [[-1.3, 0.7], [0, 1], [1.4, 0.55]]) graus.sack(V(X - s * d, y + 0.3, Z + c * d), l * f, zw(2.4, 3.2)); continue; } for (const d of [-0.9, 0.9]) B.balken(S.eisen, V(X, y + 0.4, Z), V(X - s * d, y - l + 1.2, Z + c * d), 0.09); zuSarg(new T.Matrix4().makeRotationY(-w + Math.PI / 2 + zw(-0.2, 0.2)).setPosition(X, y - l, Z).multiply(new T.Matrix4().makeScale(1.45, 1.45, 1.45)), 0.42); } }
 
   // ---------- Der Dom: eine Fassade um den hohlen Baum ----------
-  { const z0 = -128; stamm(0, z0 - 34, 25, { seg: 44, loch: Math.PI / 2, fest: true, ton: 0.46 });
+  { const z0 = -128; stamm(0, z0 - 34, 25, { seg: 44, loch: Math.PI / 2, fest: true, ton: 0.46, naht: 0.7 });
     for (const s of [-1, 1]) { turm([s * 31, z0 + 2, 8.6, 104, 2], { ton: 0.5 }); alle.push([s * 31, z0 + 2, 8.6]); }
     const F = (st, p, t = 0.48, k = 0) => B.flaeche(st, p, [t, t, t], k), bogen = (r, k, z, o = 1.55) => { const p = []; for (let i = 0; i <= 12; i++) { const u = i / 12, x = r * (1 - 2 * u), a = 1 - Math.abs(1 - 2 * u); p.push([x, k + r * o * Math.sin(Math.acos(1 - a)) , z]); } return p; };
     // Wand mit Giebel, darin gestaffelte Spitzbögen, innen Schwärze und Licht
-    F(S.mauer, [[-25, 0, z0], [25, 0, z0], [25, 52, z0], [0, 84, z0], [-25, 52, z0]]); F(S.mauer, [[-25, 52, z0], [0, 84, z0], [0, 84, z0 - 6], [-25, 52, z0 - 6]].reverse(), 0.55); F(S.mauer, [[25, 52, z0], [25, 52, z0 - 6], [0, 84, z0 - 6], [0, 84, z0]].reverse(), 0.55);
-    for (let k = 0; k < 5; k++) { const r = 13.5 - k * 1.5, z = z0 + 0.12 + k * 0.05, st = k === 4 ? S.nacht : k % 2 ? S.mauer : S.glatt; F(st, [[-r, 0, z], [r, 0, z], ...bogen(r, 15, z)], k === 4 ? 0.3 : k % 2 ? 0.36 : 0.56); }
-    for (let k = 0; k < 26; k++) { const a = zw(-6.2, 6.2), h = zw(1.2, 20) * (1 - Math.abs(a) / 11); B.kiste(S.kerze, a, z0 + 0.5, 0.16, 0.05, h, h + 0.42, { fase: 0.01 }); } lichter.laterne(V(0, 5, z0 + 6), 26, 7);
+    const oben = x => 84 - 32 * Math.abs(x) / 25, TOR = 13.5, rahmen = bogen(TOR, 15, z0); for (const s of [-1, 1]) { const p = [[s * TOR, 0, z0], [s * 25, 0, z0], [s * 25, 52, z0], [s * TOR, oben(TOR), z0]]; F(S.mauer, s > 0 ? p : p.reverse()); }
+    for (let i = 0; i < 12; i++) { const a = rahmen[i], b = rahmen[i + 1]; F(S.mauer, [a, [a[0], oben(a[0]), z0], [b[0], oben(b[0]), z0], b]); }
+     F(S.mauer, [[-25, 52, z0], [0, 84, z0], [0, 84, z0 - 6], [-25, 52, z0 - 6]].reverse(), 0.55); F(S.mauer, [[25, 52, z0], [25, 52, z0 - 6], [0, 84, z0 - 6], [0, 84, z0]].reverse(), 0.55);
+    // Gestaffelter Bogen, jeder Absatz springt zurück; dahinter kein Kirchenschiff, sondern der Schlund des Baums
+    for (let k = 0; k < 4; k++) { const r0 = TOR - k * 1.5, r1 = r0 - 1.5, z = z0 + 0.1 - k * 0.9, a = [[r0, 0, z], ...bogen(r0, 15, z), [-r0, 0, z]], b = [[r1, 0, z], ...bogen(r1, 15, z), [-r1, 0, z]], c = b.map(q => [q[0], q[1], z - 0.9]); for (let i = 0; i < a.length - 1; i++) { F(k % 2 ? S.mauer : S.glatt, [a[i], a[i + 1], b[i + 1], b[i]], k % 2 ? 0.36 : 0.56); F(S.glatt, [b[i], b[i + 1], c[i + 1], c[i]], 0.4); } }
+    graus.schlund((a, y, b) => V(b, 1 + y, z0 - 2.6 + a), { h: 27, w: 7.4, tief: 11, vor: 1.4, rippen: 7, dick: 2.2 }); for (const q of [-9.6, 9.6]) lichter.laterne(V(q, 6.2, z0 + 3.4), 15, 3.2); for (const [a, h] of [[-2.6, 6], [2.9, 8], [0.4, 11]]) graus.sack(V(a, 23, z0 - 4), h, 3.2);
+    // Adern des Baums wachsen aus dem Tor die Fassade hinauf und über die Stufen auf den Platz
+    for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const p = [], y0 = 7 + k * 4.4, e = 17 + k * 7; for (let i = 0; i <= 10; i++) { const u = i / 10, q = s * (7.2 + (13 + k * 1.4) * u + Math.sin(u * 9 + k) * 0.7), y = y0 + e * u * (0.35 + 0.65 * u) + Math.sin(u * 13 + k * 2) * 0.7; p.push(V(q, Math.min(y, oben(q) - 1.5), z0 + (u < 0.08 ? -1 : 0.5))); } graus.strang(S.fleisch, p, u => (0.62 - 0.05 * k) * (1 - 0.8 * u) * (1 + 0.2 * Math.sin(u * 30)), 6, u => 0.36 - 0.06 * u); }
+    for (let k = 0; k < 7; k++) { const w = Math.PI / 2 + (k - 3) * 0.3; graus.ranke((k - 3) * 4, z0 + 14, w, zw(16, 34), zw(0.5, 0.95)); }
     for (const s of [-1, 1]) for (const [a, h, b] of [[16.4, 46, 1.7], [23.6, 50, 1.9]]) { B.kiste(S.glatt, s * a, z0 + 0.9, b, 2.4, 0, h, { fase: 0.2, ton: [0.52, 0.52, 0.51] }); B.turm(S.glatt, s * a, z0 + 0.9, vieleck(4, b * 0.9), [[1, h], [0.02, h + 8]], {}); }
     maske(lage(V(0, 47, z0 + 0.6), 0, 0.06), 9.2, 0.62); for (const [a, h, r] of [[-13.4, 36, 2.5], [13.4, 36, 2.5], [-20, 45, 2], [20, 45, 2]]) maske(lage(V(a, h, z0 + 0.4), 0, 0.05), r, 0.56, 0);
     for (let k = 1; k < 9; k++) for (const s of [-1, 1]) { const x = s * 25 * (1 - k / 9), y = 52 + 32 * k / 9; B.kiste(S.glatt, x, z0 + 0.5, 0.7, 1.6, y - 3, y + 2.6, { fase: 0.1 }); }
@@ -189,11 +197,21 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
   dreh(S.glatt, 0, -10, [[31, 0.02], [31, 0.1], [29.6, 0.1], [29.6, 0.02]], 64, { ton: 0.6 }); dreh(S.glatt, 0, -10, [[48, 0.02], [48, 0.1], [47.2, 0.1], [47.2, 0.02]], 72, { ton: 0.56 });
   for (let k = 0; k < 28; k++) { const w = k / 28 * 6.283, x = Math.sin(w) * 52, z = -10 + Math.cos(w) * 52; if (staemme.some(b => Math.hypot(b.x - x, b.z - z) < b.r * 1.4 + 2)) continue; B.kiste(S.glatt, x, z, 1.5, 1.5, 0, 1.3, { dreh: w, fase: 0.15 }); kerzen(V(x, 1.3, z), 4, 0.4, 1, 0, 0.4); kerzen(V(x, 0, z), 5, 1.8, 1, 0, 1.6); if (k % 2) lichter.laterne(V(x, 2, z), 10, 1.6); }
   dreh(S.glatt, ORTE.west.x, ORTE.west.z, [[38, 0.02], [38, 0.1], [37, 0.1], [37, 0.02]], 64, { ton: 0.58 }); for (let k = 0; k < 20; k++) { const w = k / 20 * 6.283, x = ORTE.west.x + Math.sin(w) * 40, z = ORTE.west.z + Math.cos(w) * 40; B.kiste(S.glatt, x, z, 2.2, 1, 0, 2.6, { dreh: w, fase: 0.12, ton: [0.48, 0.48, 0.47] }); kerzen(V(x - Math.sin(w) * 1.4, 0, z - Math.cos(w) * 1.4), 4, 1.2, Math.cos(w), -Math.sin(w), 0.3); if (k % 3 === 0) lichter.laterne(V(x - Math.sin(w) * 1.6, 1.4, z - Math.cos(w) * 1.6), 10, 1.4); }
+  // ---------- Schlachtplatz: Rinnen zum Baum, Knochen an den Rändern, Menschen an den Kränen ----------
+  for (const [a, b, q] of [[[-26, 18], [-6, -112], 1.5], [[26, 18], [6, -112], 1.5], [[0, 34], [0, -112], 1.9], [[-58, 4], [-9, -56], 1.2], [[58, 4], [9, -56], 1.2]]) graus.rinnsal(V(a[0], 0, a[1]), V(b[0], 0, b[1]), q);
+  graus.flecken.push([0, 0, -10, 9, { art: 1 }], [-7, 0, -4, 5, {}], [8, 0, -16, 5.5, {}], [0, 0, -112, 11, { art: 1 }]);
+  { const frei = (x, z, a = 1.6) => !staemme.some(b => Math.hypot(b.x - x, b.z - z) < b.r * 1.4 + a);
+    for (let k = 0; k < 13; k++) { const w = k / 13 * 6.283 + 0.2, d = zw(56, 64), x = Math.sin(w) * d, z = -10 + Math.cos(w) * d; if (frei(x, z, 3) && !(Math.abs(x) < 16 && z < -40)) graus.reste(x, z, zw(2.4, 4), 15); }
+    for (let k = 0; k < 9; k++) { const w = zw(0, 6.283), d = zw(20, 46), x = Math.sin(w) * d, z = -10 + Math.cos(w) * d; if (frei(x, z)) graus.reste(x, z, zw(0.9, 1.5), 4); }
+    for (let k = 0; k < 9; k++) { const w = k / 9 * 6.283, d = zw(30, 35), x = ORTE.west.x + Math.sin(w) * d, z = ORTE.west.z + Math.cos(w) * d; if (frei(x, z, 3)) graus.reste(x, z, zw(2.2, 3.4), 13); }
+    for (const s of [-1, 1]) graus.reste(s * 16, -106, 4.6, 24); }
+  // Auf der Kanzel wird gepredigt und geschlachtet: eine Lache, von der es über den Rand läuft
+  graus.flecken.push([0, STEG, 93, 2.6, { art: 1 }], [2.4, STEG, 97, 1.3, {}], [-1.6, STEG, 90.6, 1.4, { art: 1, streck: 2.4, w: 0 }]); graus.tropfen.push([V(0.6, STEG - 1.4, 89.8), 0.5, 0.06]);
   // Schnüre mit Lämpchen über der Unterstadt
   for (const [i, j, y] of [[8, 13, 60], [9, 14, 58], [14, 10, 56], [6, 0, 50], [6, 5, 50], [11, 12, 62], [15, 10, 60]]) { const p = TUERME[i], q = TUERME[j], l0 = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = (q[0] - p[0]) / l0, dz = (q[1] - p[1]) / l0, l = l0 - p[2] - q[2], pt = []; for (let k = 0; k <= 16; k++) { const u = k / 16; pt.push(V(p[0] + dx * (p[2] + l * u), y - 6 * 4 * u * (1 - u) * 0.6, p[1] + dz * (p[2] + l * u))); if (k % 2) lichter.birne(V(pt[k].x, pt[k].y - 0.16, pt[k].z)); } B.rohr(S.seil, pt, 0.05, { seiten: 4 }); }
 
-  B.backen(gruppe, { schatten: s => s !== S.kerze && s !== S.fenster });
-  H.backen(gruppe, s => s !== S.fenster && s !== S.boden);
+  graus.saeckeBauen(gruppe); B.backen(gruppe, { schatten: s => s !== S.kerze && s !== S.fenster && s !== S.strick });
+  H.backen(gruppe, s => ![S.fenster, S.boden, S.knochen, S.haut].includes(s));
   lichter.bauen(gruppe);
   strahlenBauen(gruppe, [[-26, -32, 24], [16, 6, 34], [-54, 42, 20], [54, -54, 24], [6, -102, 28], [60, 190, 24], [10, 150, 20]]);
   staubBauen(gruppe);
@@ -206,5 +224,5 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
     grafik.kamera.far = 1800; grafik.kamera.near = 0.1; grafik.kamera.updateProjectionMatrix();
   }
   const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); };
-  return { gruppe, anker: [], staemme, bild, ORTE, STEG, uebung, stege, leute: [[ORTE.ankunft.p.x + 1.6, STEG, ORTE.ankunft.p.z + 5.2, -1.2], [-4.4, STEG, 97.6, 2.6]], stadt: true };
+  return { gruppe, anker: [], staemme, bild, ORTE, STEG, uebung, stege, flecken: graus.flecken, tropfen: graus.tropfen, saecke: graus.saecke, leute: [[ORTE.ankunft.p.x + 1.6, STEG, ORTE.ankunft.p.z + 5.2, -1.2], [-4.4, STEG, 97.6, 2.6]], stadt: true };
 }

@@ -1,6 +1,6 @@
 // Der Ablauf des Spiels: welche Etappe in welcher Welt spielt, wer dort wartet und wo man beginnt. Ohne drei.js, damit das Menü
 // und start.js ihn vor dem Laden lesen können. Neue Etappen hinten anhängen: der Spielstand (stand.js) zählt die Plätze dieser Liste.
-import { standLesen } from './stand.js?v=r0.3';
+import { standLesen } from './stand.js?v=r0.4';
 
 // start = Haltepunkt (ORTE der Welt), gegner = wer dort wartet (GEGNER unten, auch mehrere zugleich), wach = ab diesem Abstand erwacht
 // er, flug = Höhe, auf der die Seile einen mit Fingern und Controller tragen (etwa Nackenhöhe), decke = darüber wird jeder Aufstieg

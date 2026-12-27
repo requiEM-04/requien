@@ -6,10 +6,10 @@
 // - Laternen: die nächsten acht werfen warmes, weiches Licht.
 // - Dunst: der wichtigste Größenmaßstab. Was weit weg ist, wird blass und warm, unten liegt Bodennebel.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.3';
-import { rauschKarte } from './rauschbild.js?v=r0.3';
+import { PALETTE } from './farben.js?v=r0.4';
+import { rauschKarte } from './rauschbild.js?v=r0.4';
 
-const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, sin, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
+const { Fn, If, Loop, abs, attribute, cameraPosition, clamp, color, dFdx, dFdy, dot, exp, float, floor, fract, int, length, log2, max, min, mix, mod, normalView, normalWorld, normalize, positionWorld, positionGeometry, pow, reflect, select, sign, sin, smoothstep, step, texture, uniform, uniformArray, uv, varying, vec2, vec3, vec4, cross, normalWorldGeometry } = T.TSL;
 
 export const LAMPEN_MAX = 8;
 // Licht kommt etwas steiler, als die Sonne am Himmel steht: so bleibt sie im Bild und die Stege bekommen trotzdem Licht
@@ -24,6 +24,7 @@ export const WELT = {
   lampen: uniformArray(Array.from({ length: LAMPEN_MAX }, () => new T.Vector4(0, -9999, 0, 1)), 'vec4'),
   lampenZahl: uniform(LAMPEN_MAX, 'int'),
   nass: uniform(1),
+  blutig: uniform(0.12),                         // wie viel Blut an der Figur klebt, 0 … 1 (kampf.js)
   tonSonne: uniform(new T.Vector3(1.05, 1.0, 0.91)), tonSchatten: uniform(new T.Vector3(1, 1, 1)),   // Färbung von Licht und Schatten je Welt
 };
 export const SONNE = sonnenRichtung;
@@ -43,7 +44,7 @@ export const himmelGrund = Fn(([d]) => {
   const c = mix(C(PALETTE.himmel[2]), C(PALETTE.himmel[1]), smoothstep(0.02, 0.34, y)).toVar();
   c.assign(mix(c, C(PALETTE.himmel[0]), smoothstep(0.3, 0.9, y)));
   // von der Sonne weg wird der Dunst grauer und dunkler, zu ihr hin warm und hell
-  c.mulAssign(mix(vec3(0.70, 0.74, 0.76), vec3(1.02, 1.0, 0.97), smoothstep(-0.75, 0.8, dot(d, WELT.sonnenBild))));
+  c.mulAssign(mix(vec3(0.66, 0.60, 0.62), vec3(1.04, 1.0, 0.97), smoothstep(-0.75, 0.8, dot(d, WELT.sonnenBild))));
   c.addAssign(C(PALETTE.sonnlicht).mul(pow(m, 7).mul(0.13).add(pow(m, 48).mul(0.18))));
   return mix(C(PALETTE.tiefe[1]), c, smoothstep(-0.2, 0.02, y));
 });
@@ -175,6 +176,50 @@ function nischen(c, p, n, pix, M, S) {
   const w = L.sub(o), ft = dot(w, r), fd = length(o.add(r.mul(ft)).sub(L).mul(vec3(1, 0.55, 1))), fr = max(float(0.085), pix.mul(0.8));
   i.addAssign(C(PALETTE.lampe[0]).mul(smoothstep(fr, fr.mul(0.35), fd)).mul(an).mul(flack).mul(clamp(float(0.24).div(fr), 0, 1.7)).mul(step(ft, t.add(0.05))));
   c.assign(mix(c, i, offen));
+  // Aus manchen Gräbern läuft es heraus, über die Kante und die Wand hinunter bis ins nächste Feld
+  // Jahrzehnte davon: breite, braunrote Schlieren den ganzen Turm hinunter
+  { const alt = rausch(vec2(uv().x.mul(0.115), p.y.mul(0.009))).rg, st = smoothstep(0.5, 0.72, alt.r).mul(alt.g.mul(0.8).add(0.4)).mul(offen.oneMinus()).min(1); c.mulAssign(mix(vec3(1, 1, 1), vec3(0.66, 0.36, 0.31), st.mul(0.85))); }
+  // Oben ein nasser Saum, darunter lösen sich einzelne Läufe: je tiefer, desto weniger kommen an
+  const hoch = zufall2(z.add(vec2(0, 1)).add(131.7)), hier = zufall2(z.add(131.7)), bahn = rausch(vec2(uv().x.mul(2.6).add(p.y.mul(0.05)), z.y.mul(0.37).add(0.21))).rg, y0 = select(hier.lessThan(0.17), float(U + 0.05).sub(f.y), select(hoch.lessThan(0.17), float(NISCHE.h + U).sub(f.y), float(-1))).toVar();
+  const schwelle = y0.div(y0.add(2.4)).mul(0.66).add(0.24), seite = smoothstep(W + 0.02, W - 0.45, abs(f.x)), lauf = smoothstep(schwelle.sub(0.03), schwelle.add(0.05), bahn.r.mul(seite.mul(0.5).add(0.5))).mul(seite.mul(3).min(1));
+  c.assign(mix(c, mix(C(PALETTE.blut[2]), C(PALETTE.blut[1]), bahn.g.mul(0.7)).mul(M.g.mul(1.3).add(0.4)).add(schein(p, n, float(0.3))), step(0, y0).mul(lauf).mul(float(1).sub(smoothstep(0.35, 1.4, pix))).mul(0.88)));
+}
+
+// Wo der Dunst den Himmel spiegelt: nasser Schein auf Blut und Fleisch (n Flächennormale, nass 0 … 1)
+const schein = (p, n, nass) => { const V = normalize(cameraPosition.sub(p)), R = reflect(V.negate(), n); return himmelGrund(vec3(R.x, max(R.y, 0.05), R.z)).mul(pow(float(1).sub(max(dot(n, V), 0)), 3).mul(0.3).add(0.03)).add(C(PALETTE.sonnlicht).mul(pow(max(dot(R, WELT.sonne), 0), 26).mul(0.4))).mul(nass); };
+// Muster ohne Bildpunkt-Ableitung lesen (in Verzweigungen ist sie verboten): Stufe aus der Größe des Bildpunkts, mal = Wiederholungen je m
+const rauschFest = (uvN, pix, mal) => texture(rauschKarte(), uvN).level(max(log2(pix.mul(256 * mal)), 0));
+
+// Zugenähte Bäume: In der Rinde klaffen lange Schnitte, mit grobem Seil vernäht, der Rand wulstig vernarbt. Darunter ist kein Holz, sondern
+// Fleisch. Manche Naht ist von innen aufgerissen, daraus läuft es den Stamm hinunter. dichte 0 … 1 kommt aus der Geometrie (ton.a),
+// h = Licht auf der Fläche. Braucht uv = (Bogenmaß, Höhe) in Metern
+function naehte(c, p, n, pix, h, dichte) {
+  const G = vec2(17, 27), q = uv(), z = floor(q.div(G)), w = zufall2(z.add(3.3)).toVar(), w2 = zufall2(z.add(57.1)).toVar();
+  If(w.lessThan(dichte.mul(0.8).add(0.09)).and(pix.lessThan(0.42)), () => {
+    const e = fract(q.div(G)).sub(0.5).mul(G).toVar(), f = e.sub(vec2(w2.sub(0.5).mul(5), w2.mul(9).sub(1))).toVar(), r = rauschFest(q.mul(0.05), pix, 0.05).rgb.toVar(), faser = rauschFest(q.mul(vec2(0.34, 0.07)), pix, 0.34).g.toVar();
+    const x = f.x.add(f.y.mul(w2.sub(0.5)).mul(0.5)).add(r.r.sub(0.5).mul(2.4)).toVar(), L = w.mul(16).add(4).min(7.6).toVar(), y = f.y.div(L), rund = max(float(1).sub(y.mul(y)), 0).toVar(), auf = step(0.52, w2);
+    const breit = rund.mul(mix(0.24, 1.45, auf)).mul(r.g.mul(0.7).add(0.55)).toVar(), ax = abs(x).toVar(), wulst = smoothstep(breit.add(rund.mul(1.05)), breit.add(rund.mul(0.18)), ax).mul(step(0.02, rund)), innen = smoothstep(breit.add(pix.mul(0.5)), breit.sub(pix.mul(0.5)).mul(0.86), ax).mul(step(0.02, rund)).toVar();
+    // Blut: beginnt unten in der Wunde, jede Bahn kommt verschieden weit, alt ist es fast schwarz
+    const bahn = rauschFest(vec2(q.x.mul(0.55).add(r.r.mul(0.16)), 0.17), pix, 0.55).rg.toVar(), ab = f.y.add(L.mul(0.2)).negate(), lang = bahn.r.mul(bahn.r).mul(44).sub(3).mul(auf.mul(0.65).add(0.35)), unten = smoothstep(0, 2.5, e.y.add(13.5));
+    const lauf = smoothstep(lang, lang.sub(0.5), ab).mul(step(0, ab)).mul(smoothstep(1.5, 1.1, abs(x).div(mix(0.7, 1.5, auf)))).mul(unten).toVar();
+    c.assign(mix(c, mix(C(PALETTE.blut[2]), C(PALETTE.blut[1]), bahn.g.mul(0.9)).mul(h).add(schein(p, n, float(0.5))), lauf.mul(0.92)));
+    c.assign(mix(c, mix(C(PALETTE.narbe[2]), C(PALETTE.narbe[1]), h.mul(faser.mul(0.6).add(0.5))).mul(1.1), wulst.mul(0.8)));
+    // offenes Fleisch: zur Mitte hin dunkel, Fasern quer, nass
+    const t = ax.div(max(breit, 0.01)), fl = mix(C(PALETTE.blut[2]), mix(C(PALETTE.fleisch[1]), C(PALETTE.fleisch[0]), faser), smoothstep(0.25, 1, t).mul(mix(1, 0.8, auf))).mul(h).add(schein(p, normalize(n.add(r.sub(0.5).mul(0.6))), float(1.2)));
+    c.assign(mix(c, fl, innen));
+    // grobe Stiche: Seil quer über die Naht; wo sie aufgerissen ist, hängen nur noch Enden am Rand
+    const s = f.y.div(1.25), nr = floor(s), hz = zufall2(vec2(nr, w.mul(91))), sy = fract(s).sub(0.5).mul(1.25).add(x.mul(hz.sub(0.5)).mul(0.7)), reicht = breit.add(hz.mul(0.45)).add(0.5), ganz = max(step(auf, 0.5), step(0.72, hz));
+    const seil = smoothstep(float(0.095).add(pix), 0.095, abs(sy)).mul(step(ax, reicht)).mul(max(ganz, step(breit.mul(0.8), ax))).mul(step(abs(f.y), L.mul(0.93))), loch = smoothstep(0.24, 0.08, length(vec2(ax.sub(reicht), sy))).mul(step(abs(f.y), L.mul(0.93)));
+    c.assign(mix(c, C(PALETTE.blut[2]).mul(h), loch.mul(0.9))); c.assign(mix(c, mix(C(PALETTE.seil[2]), C(PALETTE.seil[1]), smoothstep(0.07, -0.05, sy)).mul(h), seil));
+  });
+}
+// Waldboden: Matsch, Laub, dünne Wurzeln wie Adern, hier und da steht Blut
+function erde(c, p, pix, h) {
+  const r = rausch(p.xz.mul(0.013)).rgb, fein = rausch(p.xz.mul(0.16)).rgb, nah = clamp(float(0.3).div(pix), 0, 1), ader = abs(rausch(p.xz.mul(0.021).add(r.r.mul(0.09))).a.sub(0.5));
+  c.mulAssign(r.r.mul(0.9).add(0.55)); c.mulAssign(float(1).sub(smoothstep(0.5, 0.62, r.b.mul(0.4).add(fein.r.mul(0.6))).mul(0.28)));
+  c.assign(mix(c, mix(C(PALETTE.laub[1]), C(PALETTE.laub[0]), fein.b).mul(h), smoothstep(0.6, 0.66, fein.g).mul(nah).mul(0.6)));
+  const wurzel = smoothstep(0.016, 0.004, ader).mul(nah).toVar(); c.assign(mix(c, mix(C(PALETTE.rinde[2]), C(PALETTE.fleisch[1]), fein.r).mul(h), wurzel.mul(0.8)));
+  const lache = smoothstep(0.612, 0.632, r.r.add(fein.g.sub(0.5).mul(0.05))).toVar(); c.assign(mix(c, mix(C(PALETTE.blut[1]), C(PALETTE.blut[2]), smoothstep(0.62, 0.67, r.r)).mul(h).add(schein(p, normalize(vec3(fein.r.sub(0.5).mul(0.06), 1, fein.b.sub(0.5).mul(0.06))), float(1))), lache.mul(0.94)));
 }
 
 const MUSTER = { stein: 'mauer', stein2: 'mauer', stein3: 'mauer', dach: 'ziegel', schiefer: 'ziegel', metall: 'blech', eisen: 'blech', holz: 'bretter' };
@@ -217,6 +262,12 @@ function faerben(o, k0) {
   c.mulAssign(WELT.tonSchatten);
   c.assign(mix(c, mix(M, L, 0.86).mul(WELT.tonSonne), sonne));
   if (o.ton) c.mulAssign(t.rgb.mul(2));
+  // Blut an der Figur: Spritzer in der Ruhehaltung des Modells, sie bleiben also an Mantel und Klinge haften. Klingen bekommen mehr ab
+  if (o.figur && o.ton) {
+    const q = varying(positionGeometry), a = rausch(q.xy.mul(1.9).add(q.z.mul(1.3))).rgb, b = rausch(q.yz.mul(3.1).add(q.x.mul(2.3))).rgb, viel = o.rolle === 'stahl' ? 1.5 : o.rolle === 'haut' || o.rolle === 'auge' ? 0.7 : 1;
+    const da = smoothstep(0, 0.05, a.g.mul(0.5).add(b.g.mul(0.42)).add(b.r.mul(0.2)).add(WELT.blutig.mul(0.62 * viel)).sub(1.02)).mul(smoothstep(0.02, 0.08, WELT.blutig)), h = sonne.mul(0.55).add(fuell.mul(0.4)).add(0.2);
+    c.assign(mix(c, mix(C(PALETTE.blut[1]), C(PALETTE.blut[0]), a.r.mul(0.5)).mul(h).add(C(PALETTE.sonnlicht).mul(pow(max(dot(reflect(normalize(p.sub(cameraPosition)), n), WELT.sonne), 0), 18).mul(0.35))), da.mul(0.9)));
+  }
   // Schmutz und Ausbleichen in zwei Größen
   if (!o.figur) {
     const q = select(abs(n.y).greaterThan(0.7), p.xz, vec2(p.x.mul(n.z).sub(p.z.mul(n.x)), p.y));
@@ -230,8 +281,14 @@ function faerben(o, k0) {
   }
   // Moos in den Ritzen, auf der Schattenseite und unten
   if (art === 'rinde' || art === 'ziegel' || art === 'mauer') { const [a, b, d] = PALETTE.moos, w = art === 'rinde' ? mu.w : smoothstep(0.55, 0.75, rausch(p.xz.add(p.y).mul(0.05)).a).mul(0.6); c.assign(mix(c, mix(mix(C(d), C(b), fuell), C(a), sonne.mul(0.8)).mul(mu.x.mul(0.6).add(1)), w.mul(float(1).sub(mu.y.mul(0.5))).mul(0.8))); }
+  const hell = fuell.mul(0.75).add(sonne.mul(0.65)).add(0.12).toVar();
+  if (art === 'rinde' && o.ton) naehte(c, p, n, pix, hell, t.a);
+  else if (art === 'erde') erde(c, p, pix, hell);
+  // Fleisch: Fasern, Adern, nasser Schein. Haut: Falten, Flecken, Nähte entlang der Kanten (ton.a)
+  else if (art === 'fleisch') { const q = vec2(p.x.add(p.z.mul(0.7)), p.y), f = rausch(q.mul(vec2(0.42, 0.11))).rgb, g = rausch(q.mul(0.09)).rgb; c.mulAssign(f.g.mul(0.9).add(0.5)); c.assign(mix(c, S.mul(0.7), smoothstep(0.02, 0.005, abs(g.r.sub(0.5))).mul(0.7))); c.addAssign(schein(p, normalize(n.add(f.sub(0.5).mul(0.7))), float(1.5))); }
+  else if (art === 'haut') { const q = vec2(p.x.add(p.z.mul(0.7)), p.y), f = rausch(q.mul(0.37)).rgb, g = rausch(q.mul(0.12).add(0.3)).rgb; c.mulAssign(f.g.mul(0.35).add(0.8)); c.assign(mix(c, C(PALETTE.blut[1]).mul(hell), smoothstep(0.56, 0.7, g.r.add(f.r.sub(0.5).mul(0.3))).mul(0.75))); c.assign(mix(c, C(PALETTE.fleisch[1]).mul(hell), smoothstep(0.05, 0.01, abs(g.b.sub(0.5))).mul(0.4))); }
   // abgestoßene Kanten: heller, wo das Holz blank liegt
-  if (o.ton) c.assign(mix(c, mix(M, L, fuell.mul(0.6).add(sonne.mul(0.4))), t.a.mul(0.42)));
+  if (o.ton && art !== 'rinde') c.assign(mix(c, mix(M, L, fuell.mul(0.6).add(sonne.mul(0.4))), t.a.mul(0.42)));
   if (o.lampen !== false) {
     const w = float(0).toVar();
     Loop({ start: int(0), end: WELT.lampenZahl, type: 'int', condition: '<' }, ({ i }) => {

@@ -26,7 +26,7 @@ export class Gegner {
     this.p = modell.gruppe.position; this.handV = new T.Vector3(); this.neu(false);
   }
   neu(wach) {
-    this.kerben = 0; this.lebt = true; this.zustand = wach ? 'ruhe' : 'schlaf'; this.p.copy(this.ort); this.kniT = 0; this.M.gruppe.visible = true; this.gier = this.blick0; this.kalt = 1.6; this.angriff = null; this.gegriffen = false; this.t = 0; this.v = 0; this.zuletzt = ''; this.wachT = 0; this.knieT = 0; this.nackenZu = 0; this.drehPause = 1; this.sehT = 0; this.drehF = 0; this.trauer = 0; this.M.kopflicht(wach ? 1 : 0);
+    this.kerben = 0; this.lebt = true; this.zustand = wach ? 'ruhe' : 'schlaf'; this.p.copy(this.ort); this.kniT = 0; this.M.gruppe.visible = true; this.gier = this.blick0; this.kalt = 1.6; this.angriff = null; this.gegriffen = false; this.t = 0; this.v = 0; this.zuletzt = ''; this.wachT = 0; this.knieT = 0; this.nackenZu = 0; this.drehPause = 1; this.sehT = 0; this.drehF = 0; this.trauer = 0; this.mahlT = 0; this.zwang = null; this.M.kopflicht(wach ? 1 : 0);
     this.M.gruppe.rotation.y = this.gier; this.M.zielArm('L', this.p, 0); this.M.zielArm('R', this.p, 0); this.armW = 0;
     for (const n of ['Nacken', ...this.paar]) this.zone(n).setzen(wach ? 'an' : 'aus'); if (wach) this.decken(); this.M.spiele(wach ? 'Stehen' : 'Schlafen', { blende: 0 }); this.clip = wach ? 'Stehen' : 'Schlafen'; this.schritt(0);
   }
@@ -73,7 +73,7 @@ export class Gegner {
     this.seh.lerp(f, 1 - Math.exp(-dt * (Math.abs(wahr) > 1.8 && !auge ? 0.55 : 1.9)));
     const dx = this.seh.x - this.p.x, dz = this.seh.z - this.p.z, d = Math.hypot(dx, dz) / this.mass, w = winkel(Math.atan2(dx, dz) - this.gier), h = f.y / this.mass, wild = 1 + 0.28 * this.wut;
     if (this.zustand !== 'taumel') this.M.zielBlick(this.seh); else this.M.zielBlick(null);
-    this.M.arbeitet = !!this.angriff;
+    this.M.arbeitet = !!this.angriff; this.mahlT -= dt;
     if (this.nackenZu > 0 && !this.kniet && (this.nackenZu -= dt) <= 0) { this.nacken(true); }
     if (this.knieT > 0 && (this.knieT -= dt) <= 0) for (const n of this.paar) if (this.zone(n).zustand === 'aus') this.zone(n).setzen('an');
     if (this.zustand === 'fest') { this.arm(dt, 0); if (this.offen) this.zone('Nacken').setzen(this.clipT >= this.offen[0] && (this.blind || this.clipT <= this.offen[1]) ? 'an' : 'aus'); return; }                 // Szene oder einzelner Clip führt
@@ -98,7 +98,7 @@ export class Gegner {
   }
   // Angriff nach der Lage der Figur; nie zweimal derselbe hintereinander, wenn etwas anderes passt
   waehlen(d, w, h) {
-    const L = [], a = Math.abs(w), s = w > 0 ? 'L' : 'R', dazu = (n, g, o = {}) => { if (this.M.hat(n) && (!this.angriffe || this.angriffe.includes(n))) L.push([n, g * (this.zuletzt === n ? 0.25 : 1), o]); };
+    const L = [], a = Math.abs(w), s = w > 0 ? 'L' : 'R', dazu = (n, g, o = {}) => { if (this.M.hat(n) && (!this.angriffe || n === 'Fressen' || this.angriffe.includes(n))) L.push([n, g * (this.zuletzt === n ? 0.25 : 1), o]); };
     if (h < 6 && d < 24 && a < 1.1) dazu('Schlag_Boden', 3, { art: 'boden' });
     if (h < 7 && d < 11 && this.M.hat('Stampfen')) dazu('Stampfen', 2.5, { art: 'fuss' });
     if ((h > 4 || !this.M.hat('Schlag_Boden')) && h < 34 && d < 27 && a < 1.45) dazu('Wischen_' + s, 3, { art: 'hand', s });
@@ -109,6 +109,8 @@ export class Gegner {
     if (this.masken && h > 4 && h < 34 && d < 21 && a > 1.5) { const t = this.blind && Math.random() < 0.5 ? (s === 'L' ? 'R' : 'L') : s; dazu('Hinten_' + t, this.zone('Maske_' + t).zustand === 'zerschlagen' && !this.blind ? 0.8 : 3, { art: 'hand', s: t, hinten: true }); }
     // Das Klagelied der Kantorin: überall in ihrer Nähe, vor allem wenn man hinter ihr ist. Dabei hebt sich der Schleier
     if (this.name === 'weide' && d < 46) dazu('Droehnen', a > 1.3 ? 4 : 2.2, { art: 'lied' });
+    // Weit genug weg? Dann holt er sich den Nächstbesten und frisst. So lange steht er still und der Nacken bleibt frei
+    if (this.mahlT <= 0 && d > 27 && !this.k.fressen.mahl) dazu('Fressen', 6, { art: 'mahl' });
     if (!L.length) { this.kalt = 0.15; return; }
     let r = Math.random() * L.reduce((q, x) => q + x[1], 0), i = 0; while (i < L.length - 1 && (r -= L[i][1]) > 0) i++;
     this.beginnen(L[i][0], L[i][2]);
@@ -117,14 +119,15 @@ export class Gegner {
     const c = this.M.daten(name); if (!c) return; const tempo = (1.3 + 0.2 * this.wut) * this.tempo0 * (this.k.haken.hilfe ? 0.9 : 1);
     this.angriff = { name, c, tempo, ...o, t: 0, von: c.absprung ?? c.treffer?.[0] ?? c.dauer * 0.45, bis: c.landung ?? c.treffer?.[1] ?? c.dauer * 0.6, getroffen: false, ziel: this.k.brust.clone() }; this.zuletzt = name; this.v = 0;
     this.zeige(name, { tempo, blende: 0.22, neu: true }); this.handDa = false;
-    if (o.art !== 'schutz') { this.k.ton.knarren(this.angriff.von / tempo, 1 / Math.sqrt(this.mass)); this.k.warnen(this, this.angriff); } else this.k.ton.knarren(0.4, 1.3);
+    if (o.art === 'mahl') { this.mahlT = 26 + Math.random() * 12; this.angriff.tempo = 1; this.M.tempo = this.clipTempo = 1; this.M.aktion.timeScale = 1; this.angriff.von = c.fressen[0]; this.angriff.bis = c.fressen[2]; this.k.ton.knarren(0.8, 1 / Math.sqrt(this.mass)); }
+    else if (o.art !== 'schutz') { this.k.ton.knarren(this.angriff.von / tempo, 1 / Math.sqrt(this.mass)); this.k.warnen(this, this.angriff); } else this.k.ton.knarren(0.4, 1.3);
   }
-  arm(dt, w, s = this.armS || 'R', p = this.k.brust) { this.armW += (w - this.armW) * Math.min(1, dt * (w > this.armW ? 7 : 5)); this.armS = s; this.M.zielArm(s, p, this.armW); }
+  arm(dt, w, s = this.armS || 'R', p = this.k.brust) { if (this.zwang) { w = 1; s = 'R'; p = this.zwang; } this.armW += (w - this.armW) * Math.min(1, dt * (w > this.armW ? 7 : 5)); this.armS = s; this.M.zielArm(s, p, this.armW); }
   ende(pause = null) { this.angriff = null; if (this.masken && this.lebt) for (const n of this.paar) if (this.zone(n).zustand === 'aus') this.zone(n).setzen('an'); const [a, b] = this.pause; this.kalt = pause ?? (a + Math.random() * (b - a)) * (1 - 0.35 * this.wut); this.zeige('Stehen', { blende: 0.4 }); if (this.zone('Nacken').zustand === 'aus' && this.lebt && !(this.nackenZu > 0)) this.zone('Nacken').setzen('an'); }
   angreifen(dt, f, w) {
     const A = this.angriff; A.t += dt * A.tempo; const im = A.t >= A.von && A.t <= A.bis;
     // Beim Ausholen dreht er noch mit und zielt, im Schlag nicht mehr: rechtzeitig wegziehen lohnt sich
-    if (A.t < A.von * 0.8 && A.art !== 'schutz') { const q = 0.5 * dt; this.gier += klemm(w, -q, q); A.ziel.copy(f).addScaledVector(this.k.tempo3, Math.min(0.5, (A.von - A.t) / A.tempo * 0.55)); }   // zielt dorthin, wo man gleich ist
+    if (A.t < A.von * 0.8 && A.art !== 'schutz' && A.art !== 'mahl') { const q = 0.5 * dt; this.gier += klemm(w, -q, q); A.ziel.copy(f).addScaledVector(this.k.tempo3, Math.min(0.5, (A.von - A.t) / A.tempo * 0.55)); }   // zielt dorthin, wo man gleich ist
     if (A.art === 'hand' || A.art === 'griff') {
       const zu = A.t > A.von * 0.72 && A.t < A.bis ? (A.art === 'griff' ? 0.9 : 0.6) : 0; this.arm(dt, A.hinten ? 0 : zu, A.s, A.ziel);
       const R_ = A.hinten ? 'R' : '', zh = this.zone(R_ + 'Hand_' + A.s), h = _d.copy(zh.a), g = _e.copy(zh.b); if (this.handDa && dt) this.handV.subVectors(h, this.handA).divideScalar(dt); (this.handA ||= new T.Vector3()).copy(h); this.handDa = true;
@@ -137,6 +140,7 @@ export class Gegner {
     } else if (A.art === 'boden') { this.arm(dt, 0); if (A.t >= A.von && !A.getroffen) { const p = this.M.punkt('Faust_L', _d).add(this.M.punkt('Faust_R', _e)).multiplyScalar(0.5); if (p.y > 3 * this.mass && A.t < A.bis) return; A.getroffen = true; p.y = 0; /* erst wenn die Fäuste unten sind */ this.k.schockwelle(p.clone(), 22 * this.mass); } }
     else if (A.art === 'fuss') { if (im && !A.getroffen) { A.getroffen = true; const p = this.fuss('R', _d); this.k.schockwelle(p.clone(), 13 * this.mass); } }
     else if (A.art === 'schutz') { const z = this.zone('Nacken'); if (A.t > 0.4 && A.t < A.c.dauer - 0.45) { if (z.zustand === 'an') z.setzen('aus'); } else if (A.t > A.c.dauer - 0.45 && z.zustand === 'aus' && !(this.nackenZu > 0)) z.setzen('an'); }
+    else if (A.art === 'mahl') { this.arm(dt, 0); const [g, , b] = A.c.fressen; this.M.zielBlick(null); if (A.t >= g && !A.da) { A.da = true; this.k.fressen.packen(this); } for (let i = A.nr || 0; i < 4 && A.t >= b + i * 0.55 && A.t < A.c.dauer - 0.2; i++) { A.nr = i + 1; this.k.fressen.biss(this, i); } }
     else if (A.art === 'sprung') {
       // Er springt dorthin, wo man beim Absprung war. Trifft er nicht, liegt er einen Moment da
       if (A.t >= A.von && !A.los) { A.los = true; A.a = this.p.clone(); const z = f.clone().setY(0).addScaledVector(this.k.tempo3, 0.25).setY(0), r = z.clone().sub(this.ort), l = r.length(), dd = z.clone().sub(this.p); if (l > this.raum) z.copy(this.ort).addScaledVector(r, this.raum / l); if (dd.length() > 44) z.copy(this.p).addScaledVector(dd.normalize(), 44); A.b = this.frei(z); A.h = Math.min(26, Math.max(8, f.y * 0.8)); this.k.ton.wucht(); this.k.beben(this.p.clone(), 1); }
