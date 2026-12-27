@@ -262,6 +262,14 @@ function faerben(o, k0) {
   c.mulAssign(WELT.tonSchatten);
   c.assign(mix(c, mix(M, L, 0.86).mul(WELT.tonSonne), sonne));
   if (o.ton) c.mulAssign(t.rgb.mul(2));
+  // Altes Blut und offene Risse an der Figur: Attribut blut aus der GLB (x = getrocknetes Blut, y = rohes Fleisch). Den Rand macht das Rauschen
+  if (o.figur && o.ton && !o.sauber) {
+    const w = varying(attribute('blut', 'vec4')), q = varying(positionGeometry), a = rausch(q.xy.mul(2.7).add(q.z.mul(1.9))).rgb, b = rausch(q.yz.mul(7.1).add(q.x.mul(4.3))).rgb, f = rausch(q.xz.mul(17.3).add(q.y.mul(13.1))).rgb, h = sonne.mul(0.5).add(fuell.mul(0.42)).add(0.2);
+    const V = normalize(cameraPosition.sub(p)), glanz = pow(max(dot(reflect(V.negate(), normalize(n.add(b.sub(0.5).mul(0.8)))), WELT.sonne), 0), 14);
+    const roh = smoothstep(0.3, 0.62, w.y.add(b.g.sub(0.5).mul(0.3))); c.assign(mix(c, mix(C(PALETTE.fleisch[2]), C(PALETTE.fleisch[0]), b.r.mul(0.8)).mul(vec3(1.0, 0.62, 0.58)).mul(h).add(C(PALETTE.sonnlicht).mul(glanz.mul(0.4))), roh));
+    const s = w.x.sub(a.r.mul(0.56).add(b.g.mul(0.3)).add(f.b.mul(0.3)).sub(0.11)), da = smoothstep(0, 0.07, s).mul(smoothstep(0.02, 0.1, w.x));
+    c.assign(mix(c, mix(C(PALETTE.blut[2]), C(PALETTE.blut[1]), smoothstep(0.02, 0.3, s).mul(0.75).add(b.b.mul(0.35))).mul(vec3(1.0, 0.8, 0.8)).mul(h.min(0.85).mul(1.2)).add(C(PALETTE.sonnlicht).mul(glanz.mul(smoothstep(0.2, 0.5, s)).mul(0.04))), da.mul(o.rolle === 'stahl' ? 0.86 : 0.92).mul(roh.mul(0.7).oneMinus())));
+  }
   // Blut an der Figur: Spritzer in der Ruhehaltung des Modells, sie bleiben also an Mantel und Klinge haften. Klingen bekommen mehr ab
   if (o.figur && o.ton) {
     const q = varying(positionGeometry), a = rausch(q.xy.mul(1.9).add(q.z.mul(1.3))).rgb, b = rausch(q.yz.mul(3.1).add(q.x.mul(2.3))).rgb, viel = o.rolle === 'stahl' ? 1.5 : o.rolle === 'haut' || o.rolle === 'auge' ? 0.7 : 1;

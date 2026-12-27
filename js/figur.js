@@ -1,4 +1,4 @@
-// Die Figur des Spielers: der Schnitter (modelle/figur/schnitter.glb) mit 44 eigenen Bewegungen.
+// Die Figur des Spielers: der Schnitter (modelle/figur/schnitter.glb) mit 46 eigenen Bewegungen.
 // Regie-Blatt:
 // - Der eine Moment: im Flug am Seil steht der Kapuzenzipfel waagrecht nach hinten, das Seilrad auf dem Rücken dreht und glüht.
 // - Aufbau: jeder Zustand (Boden, Luft, Seil, Wand, Schiene, Slide, Kante) liefert genau eine Haltung. Beim Wechsel wird nicht
@@ -149,8 +149,8 @@ export class Figur {
   stoffe(stoff, umriss) {
     const netze = [], teile = [];
     this.innen.traverse(o => { if (o.isMesh && o.name !== 'Umriss') netze.push(o); });
-    // gebackener Ton: Licht in den Falten, Schmutz, blanke Kanten (rgb 0,5 = unverändert, a = helle Kante)
-    for (const o of netze) { const a = o.geometry.attributes; if (a._ton) { o.geometry.setAttribute('ton', a._ton); o.geometry.deleteAttribute('_ton'); } }
+    // gebackener Ton: Licht in den Falten, Schmutz, blanke Kanten (rgb 0,5 = unverändert, a = helle Kante). blut: x = getrocknetes Blut, y = rohes Fleisch (stoffe.js)
+    for (const o of netze) { const a = o.geometry.attributes; if (a._ton) { o.geometry.setAttribute('ton', a._ton); o.geometry.deleteAttribute('_ton'); } if (a._blut) { o.geometry.setAttribute('blut', a._blut); o.geometry.deleteAttribute('_blut'); } }
     for (const o of netze) {
       const gesicht = o.name.startsWith('Gesicht'), rolle = o.name.replace(/^(Figur|Gesicht)_/, '').replace(/_\d+$/, '');
       const beidseitig = o.userData.beidseitig ??= o.material.side === T.DoubleSide, m = rolle === 'seil' ? this.seilStoff() : stoff?.(rolle, gesicht); if (m) { o.material = m; if (beidseitig) m.side = T.DoubleSide; }
