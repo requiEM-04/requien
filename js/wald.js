@@ -34,7 +34,6 @@ export const ORTE = {
 };
 export const UEBUNG = [new T.Vector3(-8, 50, 168), new T.Vector3(8, 52, 142)];   // Übungsmasken über der Lücke zum Ausguck
 export const START = ORTE.siedlung.p, START_BLICK = ORTE.siedlung.blick;
-export const STAUB = PALETTE.staub;
 export const RAND = 240;          // m um die Mitte: dahinter trägt der Wind zurück (kampf.js)
 
 const V = (x, y, z) => new T.Vector3(x, y, z);

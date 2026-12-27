@@ -104,7 +104,7 @@ async function start() {
   const gleitR = new T.Vector3();
   kam.gier = START_BLICK;
   const pruef = new Pruefstand($('#messwerte'));
-  const fx = new Effekte(grafik.szene, { staub: KARTE.STAUB });
+  const fx = new Effekte(grafik.szene);
   const tiefe = -30;   // darunter (nie erreichbar, der Boden ist überall): zurück zum Start
   const anzeige = new Anzeige({ steuerung, haken, laufwaende, schienen });
   const bewTon = new Bewegungston();

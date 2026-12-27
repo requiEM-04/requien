@@ -27,7 +27,6 @@ export const ORTE = {
   west: V(-106, 0, 64), mitte: V(0, 0, -10),
 };
 export const START = ORTE.ankunft.p, START_BLICK = ORTE.ankunft.blick;
-export const STAUB = PALETTE.staub;
 export const RAND = 240;
 
 // Türme: [x, z, r, Höhe, Krone]. Krone: 0 gebrochen mit totem Baum, 1 Kuppel mit Licht, 2 Schieferkegel
