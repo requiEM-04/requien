@@ -62,6 +62,10 @@ export const STIMMUNG = {
     himmel: ['#241C22', '#442D30', '#764435'], tiefe: ['#54302A', '#321F21', '#190F12'], wolke: ['#8A5A4C', '#4E383B', '#2C2329'],
     sonnlicht: '#FF9F6C', sonne: '#FFB383',
   },
+  schlucht: {   // die Naht: Die Sonne steht hinter der Wand, davor hängt Dampf wie über einem Schlachthof
+    himmel: ['#2A1D1F', '#5A3330', '#96503A'], tiefe: ['#6B382C', '#40231F', '#1D1010'], wolke: ['#9A6151', '#583B38', '#2F2326'],
+    sonnlicht: '#FFA372', sonne: '#FFB88A',
+  },
 };
 export const stimmungSetzen = name => { if (STIMMUNG[name]) Object.assign(PALETTE, STIMMUNG[name]); };
 export const FARBEN = {

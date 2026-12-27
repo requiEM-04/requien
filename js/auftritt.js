@@ -5,9 +5,9 @@
 // - Aufstehen von ganz unten und ganz nah am Boden, damit man die Masse spürt; die letzte Einstellung steht hinter dem Spieler und geht
 //   ohne Schnitt in die Spielkamera über.
 import * as T from 'drei';
-import { NAMEN } from './namen.js?v=r0.4';
-import { PALETTE } from './farben.js?v=r0.4';
-import { freieStrecke } from './physik.js?v=r0.4';
+import { NAMEN } from './namen.js?v=r0.5';
+import { PALETTE } from './farben.js?v=r0.5';
+import { freieStrecke } from './physik.js?v=r0.5';
 
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), zuf = (a, b) => a + Math.random() * (b - a), farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 const F = { staub: farbe(PALETTE.staub[1]), erde: farbe(PALETTE.rinde[2]), holz: farbe(PALETTE.rinde[1]), laub: farbe(PALETTE.laub[1]) };
@@ -21,6 +21,8 @@ const ART = {
   weide: { tempo: 1.12, liegt: [0, 16, 7], sitzt: [0.5, 17.5, 5.6], steht: [0, 21.5, 3.3], schrei: [0, 22.6, 0.4], breit: 1.1, quer: 0.3, erst: [[17, 2.2, 31], [0, 12.5, 0], [13, 2.2, 24], [0, 13.5, 3]] },
   // Der Prior kniet als Standbild im Gebet, wächst beim Aufstehen aus dem Boden und breitet die hinteren Arme aus: Kamera weiter weg, erste Einstellung auf Maske und gefaltete Hände
   prior: { tempo: 1.15, liegt: [0, 12.6, 7.6], sitzt: [0.4, 16.9, 3.6], steht: [0, 20, 2.4], schrei: [0, 21.4, 1.2], breit: 1.15, erst: [[13, 6.5, 24], [0, 12.6, 4], [7.5, 8.5, 20], [0, 13, 5]], waechst: [[10, 3, 24], [0, 13.5, 1], [7, 1.6, 31], [0, 16, 0]] },
+  // Die Amme sitzt mit dem Bauch im Schoß, die Arme darum. Darin bewegt sich etwas, bevor sie selbst den Kopf hebt: erste Einstellung auf die Rippen
+  amme: { tempo: 1.2, liegt: [0, 11.4, 1.4], sitzt: [0, 14.4, -0.5], rumpf: [0, 9.6, -2], steht: [0, 20.4, 3.5], schrei: [0, 21.6, 1.3], breit: 1.15, erst: [[8.2, 12.2, 10.5], [0.8, 9.8, 0], [5.6, 8.6, 8.4], [1.4, 8.4, 0.4]], waechst: [[11, 2.4, 24], [0, 10.5, 1], [8, 1.6, 31], [0, 15.5, 0]] },
 };
 const _a = new T.Vector3(), _b = new T.Vector3(), _n = new T.Vector3();
 

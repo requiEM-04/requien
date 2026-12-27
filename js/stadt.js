@@ -4,19 +4,20 @@
 // Gleiche Schnittstelle wie wald.js. Jeder Turm ist ein fester Zylinder { x, z, r, h }: Seile, Ausweichen und Zielhilfe arbeiten
 // damit genau wie mit Baumstämmen. Die Nischen sind gerechnet (stoffe.js, nischen), nicht gebaut.
 import * as T from 'drei';
-import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.4';
-import { PALETTE } from './farben.js?v=r0.4';
-import { SONNE, WELT, NISCHE, toon, glut } from './stoffe.js?v=r0.4';
-import { Bau, vieleck } from './baukasten.js?v=r0.4';
-import { Lichter } from './lichter.js?v=r0.4';
-import { himmelBauen } from './himmel.js?v=r0.4';
-import { NAMEN } from './namen.js?v=r0.4';
-import { Haufen, werkstatt } from './werkstatt.js?v=r0.4';
-import { schrecken, schreckenStoffe } from './schrecken.js?v=r0.4';
+import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.5';
+import { PALETTE } from './farben.js?v=r0.5';
+import { SONNE, WELT, NISCHE, toon, glut } from './stoffe.js?v=r0.5';
+import { Bau, vieleck } from './baukasten.js?v=r0.5';
+import { Lichter } from './lichter.js?v=r0.5';
+import { himmelBauen } from './himmel.js?v=r0.5';
+import { NAMEN } from './namen.js?v=r0.5';
+import { Haufen, werkstatt } from './werkstatt.js?v=r0.5';
+import { schrecken, schreckenStoffe } from './schrecken.js?v=r0.5';
+import { ankunft, sargAuf, kanzelBlick, menschenBauen, stadtBild } from './stadtszenen.js?v=r0.5';
 
-export { Zweiseil as Seile } from './zweiseil.js?v=r0.4';
-export { Kampf } from './kampf.js?v=r0.4';
-export { KampfTouch as Finger } from './kampftouch.js?v=r0.4';
+export { Zweiseil as Seile } from './zweiseil.js?v=r0.5';
+export { Kampf } from './kampf.js?v=r0.5';
+export { KampfTouch as Finger } from './kampftouch.js?v=r0.5';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), M = 1.6, HOEHE = 104 * M;
 export const NAME = NAMEN.stadt, STIMMUNG = 'abend';
@@ -51,24 +52,7 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
     kerze: glut(PALETTE.lampe[0], 1.5), fenster: glut(PALETTE.lampe[1], 1.02), wachs: toon('hell', { ton: true, muster: null }), nacht: toon('dunkel', { ton: true, muster: null }) };
   schreckenStoffe(S); for (const n of ['fleisch', 'knochen', 'haut', 'strick', 'dunkel', 'holz', 'eisen', 'seil', 'sarg', 'banner', 'schnitt', 'kerze', 'fenster', 'wachs', 'nacht', 'laub', 'rinde', 'boden']) S[n].weit = true;   // je ein Netz für die ganze Stadt
   const staemme = [], stege = [];
-  const { stamm, ast, ballen, maske, lage, strahlenBauen, staubBauen } = werkstatt({ H, B, S, lichter, rnd, zw, welt, staemme, M, HOEHE }), graus = schrecken({ H, B, S, rnd, zw });
-
-  // ---------- Formen ----------
-  // Drehkörper: profil = [[Radius, Höhe], …] von unten nach oben, je Abschnitt eine harte Kante, rundum weich. raster = Nischen auf die Wand
-  const dreh = (stoff, x, z, profil, seg, { ton = 0.5, raster = 0, y0 = 0, von = 0, bis = Math.PI * 2 } = {}) => {
-    const pos = [], nor = [], tn = [], uv = [], idx = [];
-    for (let j = 0; j < profil.length - 1; j++) {
-      const [r0, h0, t0 = ton] = profil[j], [r1, h1, t1 = t0] = profil[j + 1], dr = r1 - r0, dh = h1 - h0, l = Math.hypot(dr, dh); if (l < 1e-4) continue; const nr = dh / l, ny = -dr / l, ab = pos.length / 3;
-      for (let i = 0; i <= seg; i++) { const u = i / seg, w = von + (bis - von) * u, c = Math.cos(w), s = Math.sin(w); for (const [r, h, t] of [[r0, h0, t0], [r1, h1, t1]]) { pos.push(x + c * r, h, z + s * r); nor.push(c * nr, ny, s * nr); tn.push(t, t, t, 0); uv.push(raster ? u * raster * NISCHE.b : w * r, h - y0); } }
-      for (let i = 0; i < seg; i++) { const a = ab + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    }
-    H.dazu(stoff, x, z, { pos, nor, ton: tn, uv, idx });
-  };
-  const kerzen = (p, n, breit, tx, tz, tief = 0.7) => { for (let k = 0; k < n; k++) { const a = zw(-breit, breit), b = zw(-tief, tief), x = p.x + tx * a - tz * b, z = p.z + tz * a + tx * b, h = zw(0.2, 0.8); B.rund(S.wachs, x, z, 0.1, 0.09, p.y, p.y + h, { seiten: 5, ton: [0.72, 0.7, 0.66] }); B.turm(S.kerze, x, z, vieleck(4, 0.055), [[1, p.y + h], [1.1, p.y + h + 0.07], [0.05, p.y + h + 0.25]], {}); } };
-  // Tuch der Vesper: rostrote Bahn, darauf ein geschlossenes Auge
-  const bahn = (p, gier, br, l, auge = true) => { const c = Math.cos(gier), s = Math.sin(gier), q = (a, h, d = 0) => [p.x + c * a + s * d, p.y - h, p.z - s * a + c * d], n = 6; B.balken(S.eisen, V(...q(-br / 2 - 0.3, 0)), V(...q(br / 2 + 0.3, 0)), 0.18);
-    for (let k = 0; k < n; k++) { const h0 = l * k / n, h1 = l * (k + 1) / n, d0 = 0.3 * Math.sin(k * 1.3) + 0.2, d1 = 0.3 * Math.sin((k + 1) * 1.3) + 0.2, t = 0.5 - 0.02 * k; B.flaeche(S.banner, k === n - 1 ? [q(-br / 2, h0, d0), q(-br / 2, h1 + 0.6, d1), q(-br / 4, h1 - 0.7, d1), q(0, h1 + 0.9, d1), q(br / 4, h1 - 0.5, d1), q(br / 2, h1 + 0.4, d1), q(br / 2, h0, d0)] : [q(-br / 2, h0, d0), q(-br / 2, h1, d1), q(br / 2, h1, d1), q(br / 2, h0, d0)], [t, t, t]); }
-    if (auge) { const y = l * 0.4, r = br * 0.32, d = 0.62; for (let k = 0; k < 8; k++) { const a = -1 + k / 4, b = a + 0.25, f = u => y + r * 0.62 * (1 - u * u); B.flaeche(S.schnitt, [q(a * r, f(a) - 0.1, d), q(a * r, f(a) + 0.14, d), q(b * r, f(b) + 0.14, d), q(b * r, f(b) - 0.1, d)], [0.42, 0.4, 0.37]); } for (const a of [-0.55, 0, 0.55]) { const h = y + r * 0.62 * (1 - a * a) + 0.2; B.flaeche(S.schnitt, [q(a * r - 0.07, h, d), q(a * r * 1.25, h + r * 0.4, d), q(a * r + 0.07, h, d)], [0.42, 0.4, 0.37]); } } };
+  const { stamm, ast, ballen, maske, lage, dreh, kerzen, bahn, strahlenBauen, staubBauen } = werkstatt({ H, B, S, lichter, rnd, zw, welt, staemme, M, HOEHE }), graus = schrecken({ H, B, S, rnd, zw });
 
   // ---------- Grabtürme ----------
   const FACH = 6 * NISCHE.h, auf = (r, y) => r * (1 - 0.028 * Math.floor(Math.max(0, y - 4) / FACH));   // Halbmesser auf Höhe y: jedes Stockwerk springt etwas zurück
@@ -223,5 +207,5 @@ export function gelaendeBauen(szene, welt, { grafik } = {}) {
     grafik.kamera.far = 1800; grafik.kamera.near = 0.1; grafik.kamera.updateProjectionMatrix();
   }
   const bild = (dt, kamera, fuss) => { WELT.zeit.value += dt; kuppel.position.copy(kamera.position); lichter.bild(kamera, fuss); };
-  return { gruppe, anker: [], staemme, bild, ORTE, STEG, uebung, stege, flecken: graus.flecken, tropfen: graus.tropfen, saecke: graus.saecke, leute: [[ORTE.ankunft.p.x + 1.6, STEG, ORTE.ankunft.p.z + 5.2, -1.2], [-4.4, STEG, 97.6, 2.6]], stadt: true };
+  return { welt: 'stadt', musik: 'stadt', kreis: 20.5, verloren: 'Sie legen dich dazu', szenen: { bauen: menschenBauen, bild: stadtBild, ankunft, auf: sargAuf, ausblick: kanzelBlick }, gruppe, anker: [], staemme, bild, ORTE, STEG, uebung, stege, flecken: graus.flecken, tropfen: graus.tropfen, saecke: graus.saecke, leute: [[ORTE.ankunft.p.x + 1.6, STEG, ORTE.ankunft.p.z + 5.2, -1.2], [-4.4, STEG, 97.6, 2.6]] };
 }

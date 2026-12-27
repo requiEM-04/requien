@@ -2,11 +2,11 @@
 // Sie sitzen in der Ruhehaltung des Modells fest und machen darum jede Bewegung mit. Alle Requien einer Farbe teilen sich einen Stoff,
 // die Werte gibt jedes Netz beim Zeichnen selbst herein (onObjectUpdate). Vier Plätze: Nacken, zwei Knie oder Masken, Hand.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.4';
-import { WELT } from './stoffe.js?v=r0.4';
-import { rauschKarte } from './rauschbild.js?v=r0.4';
+import { PALETTE } from './farben.js?v=r0.5';
+import { WELT } from './stoffe.js?v=r0.5';
+import { rauschKarte } from './rauschbild.js?v=r0.5';
 
-const { abs, cameraPosition, color, dot, float, length, max, mix, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, smoothstep, step, texture, uniform, varying, vec2, vec3 } = T.TSL;
+const { abs, attribute, cameraPosition, color, dot, float, length, max, mix, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, smoothstep, step, texture, uniform, varying, vec2, vec3 } = T.TSL;
 const PLATZ = 4, LEER = new T.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), C = h => color(h);
 // Spalte i: Ort (Ruhehaltung) + halbe Länge des Schnitts; Achse des Glieds (der Schnitt läuft quer dazu) + Stärke 0 … 1,6
 const ORT = uniform(LEER.clone()).onObjectUpdate(({ object }) => object.userData.wunden?.ort || LEER);
@@ -27,6 +27,7 @@ export function wundenStoff(c) {
     blut.assign(max(blut, smoothstep(lang, lang.mul(0.93), ab).mul(smoothstep(-0.04, 0.02, ab.div(max(O.w, 0.001)))).mul(nah).mul(step(0.01, A.w))));
     blut.assign(max(blut, smoothstep(0.62, 0.68, spritz.add(A.w.mul(0.3)).sub(length(d).div(max(O.w, 0.001)).mul(0.3))).mul(step(0.01, A.w)).mul(smoothstep(1.7, 1.2, length(d).div(max(O.w, 0.001))))));
   }
+  const ganz = varying(attribute('wunde', 'vec4')).w; blut.mulAssign(ganz); wunde.mulAssign(ganz); rand.mulAssign(ganz);   // Stoff über der Wunde bleibt heil (riese.js)
   const V = normalize(cameraPosition.sub(positionWorld)), nass = pow(max(dot(reflect(V.negate(), normalize(normalWorld.add(roh.sub(0.5).mul(0.7)))), WELT.sonne), 0), 14).mul(0.5).add(pow(float(1).sub(max(dot(normalWorld, V), 0)), 4).mul(0.12));
   const glanz = C(PALETTE.sonnlicht).mul(nass).mul(licht);
   c.assign(mix(c, mix(C(PALETTE.blut[1]), C(PALETTE.blut[2]), bahn.g.mul(0.5)).mul(licht).add(glanz.mul(0.6)), blut.mul(0.94)));

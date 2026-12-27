@@ -1,12 +1,13 @@
 # REQUIEN: Cut the Saints
 
-Actionspiel im Browser und am Handy, aus der Sicht über die Schulter oder mit den Augen der Figur (Einstellung „Sicht“). Du bist ein Schnitter und schwingst dich an zwei Seilen durch den Wald Nimmerhain und die Grabstadt Immerruh. Wer im Wald begraben wird, stirbt nicht, sondern steht als Requiem wieder auf: ein Riese aus Holz, Fleisch und Knochen mit einer Maske, der Menschen frisst. In seinem Nacken steckt noch der, der er war. Ein schneller Schnitt holt ihn heraus.
+Actionspiel im Browser und am Handy, aus der Sicht über die Schulter oder mit den Augen der Figur (Einstellung „Sicht“). Du bist ein Schnitter und schwingst dich an zwei Seilen durch den Wald Nimmerhain, die Grabstadt Immerruh und an der Naht entlang, einem Damm, in dem Menschen wohnen. Wer im Wald begraben wird, stirbt nicht, sondern steht als Requiem wieder auf: ein Riese aus Holz, Fleisch und Knochen mit einer Maske, der Menschen frisst. In seinem Nacken steckt noch der, der er war. Ein schneller Schnitt holt ihn heraus.
 
 Das Spiel zeigt Blut, Wunden und Tote. Wie viel Blut fließt, stellt „Blut“ in den Einstellungen ein (Voll, Wenig).
 
-Stand r0.4, zwei Teile:
+Stand r0.5, drei Teile:
 - **Nimmerhain:** Vorspann, die Siedlung Schnitterstand als Übung, der Novize, der Büßer, die Kantorin, der Küster und Omen als Boss.
 - **Immerruh:** Ankunft in der Stadt der Vesper, drei Särge in der Unterstadt, die Zwillinge (zwei Requien zugleich) und der Prior als Boss.
+- **Die Naht:** eine riesige Mauer mit Stuben, Stegen und Leuten darin. Jeder Zehnte wird hinausgehängt. Drei Käfige, die Waage mitten in der Wand, der Trog (zwei Requien zugleich) und die Amme als Boss: Sie greift in die Wand und holt Menschen heraus.
 
 Jedes Requiem hat ein eigenes Aufwachen und Finale. Der Fortschritt wird im Browser gemerkt, im Menü lässt sich jedes erreichte Kapitel noch einmal spielen.
 
@@ -26,9 +27,9 @@ Statische Seite, Vanilla-ES-Module, GitHub Pages, nur relative Pfade. three.js r
 - **Seite:** `index.html`, `css/`. `js/einstieg.js` Menü und Ladebild, `js/kulisse.js` das bewegte Bild dahinter (aus `bilder/`), `js/stand.js` Spielstand und Bestzeit, `js/steuerliste.js` Tafel „Steuerung“, `js/einstellungen.js`, `js/ui_pause.js`, `js/padmenue.js`.
 - **Namen und Sätze:** alle sichtbaren Eigennamen, Untertitel und Aufträge stehen in `js/namen.js`.
 - **Ablauf:** `js/etappen.js` (welche Etappe in welcher Welt spielt, wer dort wartet, alle Werte der Requien). `js/start.js` lädt nur die Welt, die man braucht; beim Wechsel der Welt lädt die Seite neu.
-- **Welten:** `js/wald.js` und `js/stadt.js` haben dieselbe Schnittstelle (Orte, Übungsziele, Anker, Stämme oder Türme). Gemeinsame Bauteile in `js/werkstatt.js`, dazu `js/baukasten.js`, `js/lichter.js`, `js/himmel.js`. Szenen und Särge der Stadt in `js/stadtszenen.js`.
+- **Welten:** `js/wald.js`, `js/stadt.js` und `js/naht.js` haben dieselbe Schnittstelle (Orte, Übungsziele, Anker, Stämme oder Türme). Gemeinsame Bauteile in `js/werkstatt.js` und `js/holzbau.js` (Stege, Hütten), dazu `js/baukasten.js`, `js/lichter.js`, `js/himmel.js`. Szenen und Särge der Stadt in `js/stadtszenen.js`, Szenen und Käfige der Naht in `js/nahtszenen.js`. Die Leute in der Ferne sind Instanzen (`js/volk.js`), die Fenster rechnet `js/stoffe.js` (Muster `stuben`).
 - **Kampf:** `js/kampf.js` (Etappen, Hieb, Treffer, Szenen), `js/gegner.js` (Verhalten und Angriffe), `js/riese.js` (Modell, Zonen, Bewegungen; `modelle/riese/`), `js/auftritt.js` (Aufwachen eines Requiems als Szene), `js/fressen.js` (ein Requiem frisst jemanden, oder dich), `js/klingen.js`, `js/kampfanzeige.js`, `js/kampfton.js`, `js/kampftouch.js`.
-- **Blut:** `js/blut.js` (Tropfen, Strahlen, Lachen; feste Felder, zwei Zeichenaufrufe), `js/wunden.js` (offene Schnitte am Modell), `js/blutbild.js` (Spritzer auf dem Bild), `js/schrecken.js` (aufgeschnittene Bäume, eingenähte Menschen, Häute, Knochen, Rinnsale für beide Welten).
+- **Blut:** `js/blut.js` (Tropfen, Strahlen, Lachen; feste Felder, zwei Zeichenaufrufe), `js/wunden.js` (offene Schnitte am Modell), `js/blutbild.js` (Spritzer auf dem Bild), `js/schrecken.js` (aufgeschnittene Bäume, eingenähte Menschen, Häute, Knochen, Rinnsale für alle Welten).
 - **Bewegung:** `js/zweiseil.js` (zwei Seile, Gas, Wahl der Stämme), `js/lenken.js` (dreht den Flug, ohne Tempo zu nehmen), `js/steuerung.js`, `js/kamera.js`, `js/physik.js`, `js/werte.js` (alle Zahlen), `js/eingabe.js`, `js/touch.js`, `js/pad.js`.
 - **Figur:** `js/figur.js`, `js/kopf.js`, `js/tuch.js`, `modelle/figur/schnitter.glb`.
 - **Grafik:** `js/farben.js` (einzige Farbquelle), `js/stoffe.js`, `js/grafik.js`, `js/nachbild.js`, `js/bildtakt.js`, `js/effekte.js`.
@@ -36,15 +37,15 @@ Statische Seite, Vanilla-ES-Module, GitHub Pages, nur relative Pfade. three.js r
 - `vendor/` three.js und Rapier (Lizenzen in `vendor/LIZENZEN.md`). Schrift Figtree (OFL, `schrift/LIZENZ.txt`).
 
 ## Regeln
-- Version `r0.4`, alle Modul-Importe tragen dieselbe `?v=`. Browser-Speicher nur mit Präfix `requien.`.
+- Version `r0.5`, alle Modul-Importe tragen dieselbe `?v=`. Browser-Speicher nur mit Präfix `requien.`.
 - Farben: erdig, gedeckt, dunstig. Orange = Seile, Gas, Bewegung. Hellgrün = nur Schwachstellen. Rot = Blut und Fleisch, nass oder trocken, nie leuchtend. Rostrot = Schärpe der Figur und Banner. Dunst und Licht rötlich.
 - Grausam und grotesk ja, nichts Sexuelles, keine Kinder als Opfer.
 - Keine Geheimnisse ins Repo.
 
 ## Tests
 Playwright mit Chromium, ohne Server und ohne Grafikkarte (sagt nichts über die Bildrate am echten Gerät).
-- `node werkzeuge/test/spieltest.mjs [--nur menue,lauf,seile,siedlung,novize,buesser,kantorin,kuester,omen,niederlage,touch,daumen,pad,stadt,zwei,prior] [--bilder ordner]`: Menü, Bewegung, alle Etappen mit einem einfachen Spieler, echte Mehrfach-Berührung, ein absichtlich träger Daumen gegen jedes Requiem (der Kampf muss für Menschen zu schaffen sein), nachgestellter Controller.
-- `node werkzeuge/kulisse.mjs` malt das Menübild neu, `node werkzeuge/zeichen.mjs` die App-Zeichen.
+- `node werkzeuge/test/spieltest.mjs [--nur menue,lauf,seile,siedlung,novize,buesser,kantorin,kuester,omen,niederlage,touch,daumen,pad,stadt,zwei,prior,naht,zehnt,amme] [--bilder ordner]`: Menü, Bewegung, alle Etappen mit einem einfachen Spieler, echte Mehrfach-Berührung, ein absichtlich träger Daumen gegen jedes Requiem (der Kampf muss für Menschen zu schaffen sein), nachgestellter Controller.
+- `node werkzeuge/kulisse.mjs [--welt stadt | naht]` malt das Menübild einer Welt neu, `node werkzeuge/zeichen.mjs` die App-Zeichen.
 
 ## Adresse-Schalter
-`?direkt` ohne Hauptmenü, `?etappe=weg`, `schmal`, `vier`, `weide`, `hoch`, `omen`, `stadt`, `zwei` oder `prior` beginnt dort, `?ruhig` Menübild ohne Bewegung, `?webgl` erzwingt WebGL 2, `?webgpu` schaltet WebGPU am Handy ein, `?ohnefang` für Prüfungen (`window.__tg`).
+`?direkt` ohne Hauptmenü, `?etappe=weg`, `schmal`, `vier`, `weide`, `hoch`, `omen`, `stadt`, `zwei`, `prior`, `naht`, `zehnt` oder `amme` beginnt dort, `?ruhig` Menübild ohne Bewegung, `?webgl` erzwingt WebGL 2, `?webgpu` schaltet WebGPU am Handy ein, `?ohnefang` für Prüfungen (`window.__tg`).

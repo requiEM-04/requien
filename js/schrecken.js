@@ -2,7 +2,7 @@
 // aufgespannte Häute, Knochenhaufen, Ranken aus Fleisch, altes Blut. Alles nur Bild, nichts davon hält jemanden auf.
 // Die Welt gibt ihre Sammler (H, B), Stoffe (S) und den Zufall herein, wie bei werkstatt.js.
 import * as T from 'drei';
-import { Stoff, WELT, toon } from './stoffe.js?v=r0.4';
+import { Stoff, WELT, toon } from './stoffe.js?v=r0.5';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const { cos, instanceIndex, float, max, positionGeometry, positionLocal, pow, sin, vec3 } = T.TSL;
@@ -26,6 +26,11 @@ export function schrecken({ H, B, S, rnd, zw }) {
     punkte.forEach((p, i) => { const d = V().subVectors(punkte[Math.min(n - 1, i + 1)], punkte[Math.max(0, i - 1)]).normalize(), q = V().crossVectors(d, Math.abs(d.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(), h = V().crossVectors(q, d), u = i / (n - 1), R = r(u), t = ton(u);
       for (let k = 0; k <= seiten; k++) { const w = k / seiten * 6.2832, c = Math.cos(w), s = Math.sin(w), x = q.x * c + h.x * s, y = q.y * c + h.y * s, z = q.z * c + h.z * s; pos.push(p.x + x * R, p.y + y * R, p.z + z * R); nor.push(x, y, z); tn.push(t, t, t, 0); uv.push(0, 0); } });
     for (let i = 0; i < n - 1; i++) for (let k = 0; k < seiten; k++) { const a = i * (seiten + 1) + k, b = a + seiten + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } H.dazu(stoff, punkte[0].x, punkte[0].z, { pos, nor, ton: tn, uv, idx });
+  };
+  // Tau aus drei Strängen, umeinander gedreht: r = Dicke des ganzen Taus, jeh = Umdrehungen je m
+  const tau = (stoff, punkte, r, { jeh = 0.09, ton = 0.46, teile = 3, seiten = 4 } = {}) => {
+    let l = 0; const weg = punkte.map((p, i) => l += i ? p.distanceTo(punkte[i - 1]) : 0), n = Math.max(6, Math.round(l * jeh * 6.5)), an = s => { let i = 1; while (i < weg.length - 1 && weg[i] < s) i++; const u = (s - weg[i - 1]) / Math.max(0.001, weg[i] - weg[i - 1]); return V().lerpVectors(punkte[i - 1], punkte[i], u); };
+    for (let t = 0; t < teile; t++) strang(stoff, Array.from({ length: n + 1 }, (_, k) => { const s = l * k / n, p = an(s), d = an(Math.min(l, s + 0.5)).sub(an(Math.max(0, s - 0.5))).normalize(), q = V().crossVectors(d, V(0, 1, 0)).normalize(), h = V().crossVectors(q, d), w = s * jeh * 6.283 + t / teile * 6.283; return p.addScaledVector(q, Math.cos(w) * r * 0.5).addScaledVector(h, Math.sin(w) * r * 0.5); }), () => r * 0.56, seiten, u => ton * (0.84 + 0.2 * Math.sin(u * n * 0.7 + t * 2)));
   };
   const bogen = (a, b, c, n = 7) => Array.from({ length: n }, (_, i) => { const u = i / (n - 1), v = 1 - u; return V(a.x * v * v + 2 * b.x * u * v + c.x * u * u, a.y * v * v + 2 * b.y * u * v + c.y * u * u, a.z * v * v + 2 * b.z * u * v + c.z * u * u); });
 
@@ -79,5 +84,5 @@ export function schrecken({ H, B, S, rnd, zw }) {
     const felder = new Map(), o = new T.Object3D(); for (const q of saecke) { const k = Math.floor(q.p.x / 110) + ',' + Math.floor(q.p.z / 110); felder.has(k) ? felder.get(k).push(q) : felder.set(k, [q]); }
     for (const L of felder.values()) { const n = new T.InstancedMesh(g, m, L.length); L.forEach((q, k) => { o.position.copy(q.p); o.rotation.y = q.w; o.scale.setScalar(q.g); o.updateMatrix(); n.setMatrixAt(k, o.matrix); }); n.computeBoundingSphere(); n.boundingSphere.radius += 2; n.receiveShadow = true; gruppe.add(n); }
   };
-  return { schlund, sack, haut, knochen, schaedel, reste, ranke, rinnsal, strang, gewebe, bogen, saeckeBauen, saecke, flecken, tropfen };
+  return { schlund, tau, sack, haut, knochen, schaedel, reste, ranke, rinnsal, strang, gewebe, bogen, saeckeBauen, saecke, flecken, tropfen };
 }

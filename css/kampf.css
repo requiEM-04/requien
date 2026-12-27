@@ -41,6 +41,7 @@ body.szene #kampf > :is(.stand, .gegner, .tipp, .marke, .ziel) { opacity: 0; }
 #kampf .marke { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
 #kampf .marke::before { content: ""; position: absolute; left: -15px; top: -15px; width: 26px; height: 26px; border: 2.5px solid var(--schwach); rotate: 45deg; filter: drop-shadow(0 0 1px #140C0B) drop-shadow(0 0 6px rgba(201, 255, 143, .7)); transition: scale .12s; }
 #kampf .marke.fern { opacity: .55; } #kampf .marke.fern::before { scale: .5; }
+#kampf .marke.auf { opacity: 1; } #kampf .marke.auf::before { scale: .85; animation: kauf .7s infinite alternate ease-in-out; } @keyframes kauf { to { scale: 1.1; } }
 #kampf .marke.bereit { opacity: 1; } #kampf .marke.bereit::before { scale: 1.25; animation: kbereit .4s infinite alternate; }
 #kampf .marke.langsam { opacity: .9; } #kampf .marke.langsam::before { border-style: dashed; }
 @keyframes kbereit { to { scale: 1.02; } }

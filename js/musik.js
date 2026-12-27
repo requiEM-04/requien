@@ -1,9 +1,9 @@
-// Musik, vollständig selbst erzeugt, keine Dateien. Vier Stücke in d-Moll, die mitspielen:
-// wald = die Reise durch den Nimmerhain, stadt = ein langsamer Dreier wie ein Trauerzug, kampf = Streicher und große Trommeln,
+// Musik, vollständig selbst erzeugt, keine Dateien. Fünf Stücke in d-Moll, die mitspielen:
+// wald = die Reise durch den Nimmerhain, stadt = ein langsamer Dreier wie ein Trauerzug, naht = ein Wiegenlied auf einer Spieldose, der Zähne fehlen, darunter ein Webstuhl, kampf = Streicher und große Trommeln,
 // warten = nur ein tiefer Ton (Aufwachen, letzter Schnitt, Niederlage). Gewechselt wird immer am Taktanfang.
 // Je schneller man unterwegs ist (im Kampf: je weiter der Kampf), desto mehr Lagen kommen dazu. In der Pause klingt es wie durch eine Tür.
 // Eigener Schieber (ton_einstellung.js), unabhängig von den Effekt-Tönen.
-import { musikEingang } from './klang.js?v=r0.4';
+import { musikEingang } from './klang.js?v=r0.5';
 
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 // Klänge je Takt: [Bass, vier Töne der Fläche], dunkle Dreiklänge in enger Lage; es = der fremde Klang kurz vor dem Schluss
@@ -17,6 +17,9 @@ const STUECKE = {
   stadt: { bpm: 69, schritte: 12, orgel: true, form: form('dm dm gm dm b f es a dm c b f gm dm a4 a'), melodie: [
     [[0, 81]], [[0, 79], [8, 77]], [[0, 79]], [[0, 77], [8, 76]], [[0, 74]], [[0, 77]], [[0, 79], [8, 75]], [[0, 76]],
     [[0, 77]], [[0, 76], [8, 79]], [[0, 77]], [[0, 81]], [[0, 82], [8, 79]], [[0, 81]], [[0, 76]], [[0, 73]]] },
+  naht: { bpm: 73, schritte: 12, orgel: true, wiege: true, form: form('dm gm dm a dm b gm a f c gm dm es gm a dm'), melodie: [
+    [[0, 81], [8, 77]], [[0, 79], [8, 74]], [[0, 77], [4, 76], [8, 74]], [[0, 73]], [[0, 81], [8, 77]], [[0, 82], [8, 77]], [[0, 79], [4, 77], [8, 74]], [[0, 76]],
+    [[0, 77], [8, 81]], [[0, 79], [8, 76]], [[0, 82], [4, 81], [8, 79]], [[0, 81]], [[0, 79], [8, 75]], [[0, 74], [8, 70]], [[0, 73], [4, 76], [8, 73]], [[0, 74]]] },
   kampf: { bpm: 138, schritte: 16, kampf: true, form: form('dm dm b b gm gm es a dm dm f c gm b es a'), melodie: [
     [], [], [], [], [], [], [[0, 75]], [[0, 73]],
     [[0, 74]], [[0, 77], [8, 76]], [[0, 81]], [[0, 79]], [[0, 82]], [[0, 81], [8, 77]], [[0, 79]], [[0, 76], [8, 73]]] },
@@ -59,6 +62,14 @@ export class Stueck {
     const f = hz(m - 12), krank = Math.random() < 0.45 ? 40 + Math.random() * 70 : 0, p = this.ac.createStereoPanner(); p.pan.value = ((m * 7) % 9 - 4) / 9; p.connect(this.aus); for (const [z, a] of [[this.hall, 0.9], [this.echo, 0.2]]) { const g = this.ac.createGain(); g.gain.value = a; p.connect(g); g.connect(z); }
     for (const [mitte, q, a] of [[330, 3.5, 1], [780, 6, 0.5]]) { const k = this.ac.createBiquadFilter(); k.type = 'bandpass'; k.frequency.value = mitte; k.Q.value = q; const g = this.huelle(t, 0.16, 0.3, 1.5, v * 2.2 * a, p); k.connect(g); for (const c of [-8, 7]) { const o = this.osz('sawtooth', f, t, t + 2.9, k, c); if (krank) o.detune.setTargetAtTime(c - krank, t + 0.35, 0.8); } }
   }
+  // Spieldose: Stahlzunge mit zwei Obertönen, dazu das Klicken des Stifts. Manche Zunge ist verbogen und klingt zu tief
+  dose(t, m, v) {
+    const schief = m % 5 === 1 ? -34 : m % 7 === 3 ? 22 : 0, p = this.ac.createStereoPanner(); p.pan.value = ((m * 5) % 9 - 4) / 7; p.connect(this.aus); for (const [z, a] of [[this.hall, 0.7], [this.echo, 0.25]]) { const g = this.ac.createGain(); g.gain.value = a; p.connect(g); g.connect(z); }
+    for (const [o, a, ab] of [[1, 1, 2.2], [3.01, 0.22, 0.9], [6.24, 0.1, 0.28]]) this.osz('sine', hz(m) * o, t, t + ab + 0.4, this.huelle(t, 0.003, 0, ab, v * a, p), schief);
+    this.zisch(t, 'bandpass', 4200, 2, 0.02, v * 0.3, p.pan.value, 0.2);
+  }
+  // Webstuhl: Holz auf Holz, tief (die Lade schlägt an) oder hoch (das Schiffchen fliegt durch)
+  holz(t, v, hoch = 0) { const g = this.huelle(t, 0.002, 0.01, hoch ? 0.1 : 0.2, v, this.aus); this.osz('sine', hoch ? 410 : 128, t, t + 0.4, g); const h = this.ac.createGain(); h.gain.value = 0.7; g.connect(h); h.connect(this.hall); this.zisch(t, 'bandpass', hoch ? 1900 : 760, 3.5, hoch ? 0.05 : 0.08, v * 1.7, hoch ? 0.4 : -0.3, 0.6); }
   // Kurz gestrichen: zwei verstimmte Saiten, der Bogen setzt hart an und lässt los
   streich(t, m, d, v, i) {
     const ac = this.ac, f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.9; const oben = 1000 + 2300 * i; f.frequency.setValueAtTime(oben * 1.6, t); f.frequency.setTargetAtTime(oben * 0.55, t + 0.02, 0.07);
@@ -84,7 +95,9 @@ export class Stueck {
     // Fläche: ein Klang über zwei Takte, wenn er gleich bleibt
     const neu = b % 2 === 0 || F[b - 1] !== k || nr === erster, lang = b % 2 === 0 && F[b + 1] === k; if (neu) this.flaeche(t, k, T_ * (lang ? 2 : 1) + 0.15, i, st);
     // Chor: jede zweite Runde nur angedeutet, dann bleibt Luft
-    const licht = !kampf && runde % 2 === 1; for (const [j, [s, m]] of melodie[b].entries()) { if (licht && (j > 0 || b % 2)) continue; this.stimme(t + s * S16, m, (licht ? 0.034 : kampf ? 0.075 : 0.055) * zufall()); if (kampf) this.stimme(t + s * S16, m - 12, 0.05); }
+    // Wiegenlied: die Dose spielt, dazu summt der Chor nur den ersten Ton jedes zweiten Takts. Hier und da fehlt ein Zahn
+    if (st.wiege) { for (const [j, [s, m]] of melodie[b].entries()) if (j === 0 || Math.random() > 0.1) this.dose(t + s * S16, m, (0.07 + 0.012 * i) * zufall()); if (b % 2 === 0) this.stimme(t, melodie[b][0][1] - (runde % 2 ? 12 : 0), 0.034 * zufall()); if (i < 0.75) { this.holz(t, 0.05); this.holz(t + 5 * S16, 0.022, 1); this.holz(t + 6 * S16, 0.036); if (b % 2) this.holz(t + 11 * S16, 0.02, 1); } }
+    const licht = !kampf && runde % 2 === 1; if (!st.wiege) for (const [j, [s, m]] of melodie[b].entries()) { if (licht && (j > 0 || b % 2)) continue; this.stimme(t + s * S16, m, (licht ? 0.034 : kampf ? 0.075 : 0.055) * zufall()); if (kampf) this.stimme(t + s * S16, m - 12, 0.05); }
     yield;
     if (kampf) {
       // Streicher treiben, Trommeln tragen; mit i kommen die kleinen Trommeln und das Blech
