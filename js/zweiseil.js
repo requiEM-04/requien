@@ -8,11 +8,11 @@
 //   (Stick oder Blick). Steht ein Halt quer zur gewünschten Richtung oder liegt er hinter einem, löst sich das Seil und greift neu.
 // - Gas: Springen in der Luft tippen = Stoß (kurz unverwundbar), halten = Schub.
 import * as T from 'drei';
-import { W } from './werte.js?v=r0.2';
-import { GRIFF } from './steuerung.js?v=r0.2';
-import { freieStrecke } from './physik.js?v=r0.2';
-import { Seil } from './seil.js?v=r0.2';
-import { lenken, winkel } from './lenken.js?v=r0.2';
+import { W } from './werte.js?v=r0.3';
+import { GRIFF } from './steuerung.js?v=r0.3';
+import { freieStrecke } from './physik.js?v=r0.3';
+import { Seil } from './seil.js?v=r0.3';
+import { lenken, winkel } from './lenken.js?v=r0.3';
 
 export const REICHWEITE = 95, HOECHST = 36;                        // m, m/s
 const ZUG = 13.5, ZUG_TEMPO = 28, AUFBAU = 0.95, FLIEGT = 0.14;      // m/s² je Seil, darüber zieht es nicht weiter, s bis zum vollen Zug, s Flugzeit des Hakens
@@ -45,6 +45,7 @@ export function fliegen(S, vel, dt, blick = null) {
 export function umlenken(v, p, staemme, dt, frei = 2.6) {
   const vh = Math.hypot(v.x, v.z); if (vh < 9 || !staemme) return;
   for (const b of staemme) {
+    if (p.y > b.h) continue;   // Türme haben eine Krone (h), Stämme nicht
     const x = b.x - p.x, z = b.z - p.z, ux = v.x / vh, uz = v.z / vh, vor = x * ux + z * uz, weit = vh * 0.95 + b.r; if (vor < -1 || vor > weit) continue;
     const quer = x * uz - z * ux, soll = b.r + frei, fehlt = soll - Math.abs(quer); if (fehlt <= 0) continue;
     const t = Math.max(0.09, (vor - Math.sqrt(Math.max(0, soll * soll - quer * quer)) * 0.55) / vh), a = Math.min(150, 2.2 * fehlt / (t * t)) * dt, s = quer > 0 ? -1 : 1;
@@ -89,13 +90,13 @@ export class Zweiseil {
   stamm(q, K) {
     const p = this.griff(), liste = [];
     for (const b of this.staemme || []) {
-      const x = b.x - p.x, z = b.z - p.z, l = Math.hypot(x, z) - b.r; if (l < 9 || l > REICHWEITE - 14) continue;
+      const x = b.x - p.x, z = b.z - p.z, l = Math.hypot(x, z) - b.r; if (l < 9 || l > REICHWEITE - 14 || p.y > b.h - 6) continue;
       const w = -winkel(Math.atan2(x, z) - K.w) * q.s / RAD; if (w < -3 || w > 82) continue;   // Grad zur eigenen Seite hin
       liste.push({ b, l, n: Math.abs(w - SEITE) / 22 + Math.abs(l - WEIT) / (l < WEIT ? 26 : 34) - (q.baum === b ? 0.4 : 0) });
     }
     liste.sort((a, b) => a.n - b.n);
     for (let i = 0; i < Math.min(4, liste.length); i++) {
-      const { b, l } = liste[i], h = klemm(p.y + 5 + l * 0.2 + klemm((this.hoehe - p.y) * 0.32, -9, 10) + Math.max(0, Math.tan(klemm(K.nick, 0, 1))) * l * 0.45, 5, 96);
+      const { b, l } = liste[i], h = klemm(p.y + 5 + l * 0.2 + klemm((this.hoehe - p.y) * 0.32, -9, 10) + Math.max(0, Math.tan(klemm(K.nick, 0, 1))) * l * 0.45, 5, Math.min(96, (b.h ?? 200) - 3));
       // etwas zur Flugbahn hin am Stamm, nicht mitten drauf
       const kx = Math.sin(K.w), kz = Math.cos(K.w), qx = -kz * q.s, qz = kx * q.s, d = this._h.set(b.x - qx * b.r * 0.55 - p.x, h - p.y, b.z - qz * b.r * 0.55 - p.z), weit = d.length() + 2; d.divideScalar(weit - 2);
       const t = freieStrecke(this.welt, p, d, weit, this.ohne); if (t >= weit - 0.01) continue;

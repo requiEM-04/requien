@@ -6,47 +6,28 @@
 //   Tempo beim Druck auf die Taste. Zu langsam prallt am stehenden Riesen ab.
 // - Treffer: Bild steht kurz, dann Zeitlupe, Splitter, die Figur springt vom Körper weg und hat gleich wieder Raum zum Schwingen.
 import * as T from 'drei';
-import { Gegner } from './gegner.js?v=r0.2';
-import { Riese } from './riese.js?v=r0.2';
-import { Kampfton } from './kampfton.js?v=r0.2';
-import { Kampfanzeige } from './kampfanzeige.js?v=r0.2';
-import { fliegen, umlenken } from './zweiseil.js?v=r0.2';
-import { PALETTE } from './farben.js?v=r0.2';
-import { standLesen, standMerken } from './stand.js?v=r0.2';
-import { NAMEN, SAETZE, VORSPANN } from './namen.js?v=r0.2';
-import { RUHE } from './ruhe.js?v=r0.2';
-import { lenken } from './lenken.js?v=r0.2';
-import { ruetteln } from './pad.js?v=r0.2';
-import { art, SICHT } from './geraet.js?v=r0.2';
-import { toon } from './stoffe.js?v=r0.2';
-import { Klingen } from './klingen.js?v=r0.2';
-import { auftritt } from './auftritt.js?v=r0.2';
+import { Gegner } from './gegner.js?v=r0.3';
+import { Riese } from './riese.js?v=r0.3';
+import { Kampfton } from './kampfton.js?v=r0.3';
+import { Kampfanzeige } from './kampfanzeige.js?v=r0.3';
+import { fliegen, umlenken } from './zweiseil.js?v=r0.3';
+import { PALETTE } from './farben.js?v=r0.3';
+import { standMerken } from './stand.js?v=r0.3';
+import { NAMEN, SAETZE, VORSPANN } from './namen.js?v=r0.3';
+import { RUHE } from './ruhe.js?v=r0.3';
+import { lenken } from './lenken.js?v=r0.3';
+import { ruetteln } from './pad.js?v=r0.3';
+import { art, SICHT } from './geraet.js?v=r0.3';
+import { toon } from './stoffe.js?v=r0.3';
+import { ETAPPEN, LETZTE, GEGNER, ersteEtappe } from './etappen.js?v=r0.3';
+import { Klingen } from './klingen.js?v=r0.3';
+import { auftritt } from './auftritt.js?v=r0.3';
+import { ankunft, sargAuf, kanzelBlick, menschenBauen, stadtBild } from './stadtszenen.js?v=r0.3';
 
 const RAND = 238, DECKE = 64, HERZEN = 4, SCHON = 1.6;   // m um die Mitte, m Höhe, Herzen, s unverwundbar nach einem Treffer
 const HIEB = ['Hieb', 'KeyE', 'KeyF'], farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 const F = { schwach: farbe(PALETTE.schwach[0]), eis: farbe(PALETTE.wolke[0]), weiss: [1, 1, 1], holz: farbe(PALETTE.rinde[1]), staub: farbe(PALETTE.laub[1]), glut: farbe(PALETTE.lampe[0]) };
 const BODEN = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -Math.PI / 2), Z = new T.Vector3(0, 0, 1), zuf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), winkel = a => Math.atan2(Math.sin(a), Math.cos(a)), weich = u => u * u * (3 - 2 * u);
-
-// Ablauf: sechs Etappen in einer Welt. start = Haltepunkt (ORTE in wald.js), gegner = wer dort wartet, wach = ab diesem Abstand erwacht er,
-// flug = Höhe, auf der die Seile einen mit Fingern und Controller tragen (etwa Nackenhöhe)
-const ETAPPEN = [
-  { id: 'weg', start: 'siedlung' },
-  { id: 'schmal', start: 'ausguck', gegner: 'schmal', wach: 58, flug: 15 },
-  { id: 'vier', start: 'hochsitz', gegner: 'vier', wach: 54, flug: 12 },
-  { id: 'weide', start: 'ausguck', gegner: 'weide', wach: 50, flug: 22 },
-  { id: 'hoch', start: 'hochsitz', gegner: 'hoch', wach: 74, flug: 58 },
-  { id: 'omen', start: 'ausguck', gegner: 'omen', wach: 64, flug: 36 },
-];
-const LETZTE = ETAPPEN.length - 1;
-// hoch = Höhe in m (Modell: 26, 11, 9 m), dreh = Grad je Sekunde, tempo = Trägheit der Bewegungen: größer heißt langsamer
-const GEGNER = {
-  schmal: { ort: 'west', blick: 1.3, hoch: 20, modell: 11, kerben: 1, tempo: 0.68, dreh: 22, pause: [2, 3.2], raum: 24, angriffe: ['Wischen_L', 'Wischen_R'] },
-  vier: { ort: 'ost', blick: -0.9, hoch: 16, modell: 9, kerben: 2, tempo: 0.74, dreh: 30, pause: [1.7, 2.7], raum: 29, angriffe: ['Sprung', 'Wischen_L', 'Wischen_R'] },
-  // weide: Nacken nur offen, solange sich der Schleier hebt (riese.js, offen). hoch: Hals offen nach oben, darum nur von oben (vonOben). hoch/modell gilt hier bis zum Scheitel bzw. für 26 Einheiten Modell
-  weide: { ort: 'nordwest', blick: 0.7, hoch: 30, modell: 18.72, kerben: 2, tempo: 0.78, dreh: 24, pause: [1.2, 2.2], raum: 20, angriffe: ['Droehnen', 'Schlag_Boden', 'Wischen_L', 'Wischen_R'] },
-  hoch: { ort: 'nordost', blick: -0.7, knie: true, vonOben: true, hoch: 41, modell: 22.6, kerben: 2, tempo: 0.74, dreh: 22, pause: [1.4, 2.4], raum: 24 },
-  omen: { ort: 'mitte', blick: 0, knie: true, hoch: 48, modell: 26, kerben: 3, tempo: 0.76, dreh: 24, pause: [1.1, 1.9], raum: 54 },
-};
 
 export class Kampf {
   constructor(o) {
@@ -55,40 +36,50 @@ export class Kampf {
     this.kam.zoom = 1.32; this.haken.held = this.held; this.haken.stege = this.ort.stege; this.haken.staemme = this.staemme.filter(b => Math.hypot(b.x, b.z) < RAND + 14);
   }
   async laden(loader) {
-    this.riesen = {}; for (const [art, o] of Object.entries(GEGNER)) {
-      const mass = o.hoch / 26, groesse = o.hoch / o.modell, m = await new Riese(art).laden(loader, { groesse }); m.gruppe.traverse(n => { if (n.isMesh) n.frustumCulled = false; }); this.szene.add(m.gruppe);
-      this.riesen[art] = new Gegner(this, m, { ...o, mass, groesse, name: art, ort: this.ort.ORTE[o.ort] });
+    // Nur wer in dieser Welt vorkommt, wird geladen
+    const hier = this.ort.stadt ? 'stadt' : 'wald'; this.riesen = {}; for (const id of ETAPPEN.filter(e => e.welt === hier).flatMap(e => e.gegner || [])) {
+      const o = GEGNER[id], art = o.art || id, mass = o.hoch / 26, groesse = o.hoch / o.modell, m = await new Riese(art).laden(loader, { groesse }); m.gruppe.traverse(n => { if (n.isMesh) n.frustumCulled = false; }); this.szene.add(m.gruppe);
+      this.riesen[id] = new Gegner(this, m, { ...o, mass, groesse, name: art, id, ort: this.ort.ORTE[o.ort].clone().add(new T.Vector3(o.ab?.[0] || 0, 0, o.ab?.[1] || 0)) });
     }
-    this.G = this.riesen.schmal; this.nah = this.G; this.uebung = this.ort.uebung.map(u => ({ name: 'Uebung', p: u.p, r: 1.9, zustand: 'an', netz: u.netz, setzen(z) { this.zustand = z; this.netz.visible = z === 'an'; } }));
-    this.leute = [[6.6, 191.4, 2.6], [-24, 174, 0.4], [21, 180.4, -0.5]].map(([x, z, g], i) => { const f = this.held.klon({ zivil: true, stoff: rolle => toon(({ rost: ['metall', 'laub', 'stein3'], leinen: ['holz', 'stein2', 'leinen'], kohle: ['leder', 'kohle', 'rinde'] })[rolle]?.[i] || rolle, { figur: true, ton: true }) }); f.huelle.position.set(x, this.ort.STEG, z); f.huelle.rotation.y = g; this.szene.add(f.huelle); f.bild(0.016, { tempo: 0, amBoden: true, steigt: false }); return f; });
+    this.G = Object.values(this.riesen)[0]; this.trupp = [this.G]; this.nah = this.G; this.sinken = []; this.uebung = this.ort.uebung.map(u => ({ ...u, name: 'Uebung', r: 1.9, zustand: 'an', setzen(z) { this.zustand = z; this.netz.visible = z === 'an'; } }));
+    this.leute = this.ort.leute.map(([x, y, z, g], i) => { const f = this.held.klon({ zivil: true, stoff: rolle => toon(({ rost: ['metall', 'laub', 'stein3'], leinen: ['holz', 'stein2', 'leinen'], kohle: ['leder', 'kohle', 'rinde'] })[rolle]?.[i % 3] || rolle, { figur: true, ton: true }) }); f.huelle.position.set(x, y, z); f.huelle.rotation.y = g; this.szene.add(f.huelle); f.bild(0.016, { tempo: 0, amBoden: true, steigt: false }); return f; });
+    if (this.ort.stadt) menschenBauen(this);
     this.schattenBauen(); this.klingen = new Klingen(this.szene, this.held); this.anzeige = new Kampfanzeige(this);
     this.kam.regie = (dt, k) => this.szeneBild(dt, k);
     addEventListener('pointerdown', () => { this.tipp = true; }, true); addEventListener('keydown', e => { if (!e.repeat) this.tipp = true; }, true);
-    // Wahl aus dem Menü (einstieg.js): weiter = letzter Stand, neu = von vorn, omen = gleich zum Boss
-    const w = window.__start, st = standLesen(); this.etappe = w === 'neu' ? 0 : w === 'omen' ? LETZTE : Math.min(LETZTE, st); const q = new URLSearchParams(location.search).get('etappe'); if (q != null) this.etappe = klemm(ETAPPEN.findIndex(e => e.id === q) >= 0 ? ETAPPEN.findIndex(e => e.id === q) : +q || 0, 0, LETZTE); this.gesehenVorspann = this.etappe > 0; this.neu(); return this;
+    this.etappe = ersteEtappe(); this.gesehenVorspann = this.etappe > 0 && ETAPPEN[this.etappe - 1].welt === hier; this.neu(); return this;
   }
   // Der Weltschatten steht fest, darum liegen unter dem Riesen eigene dunkle Flecken: Füße, Hände, Rumpf
   schattenBauen() {
     const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), { uv, vec2, smoothstep, color, float } = T.TSL, d = uv().sub(vec2(0.5)).length();
     m.colorNode = color(PALETTE.laub[2]).mul(0.5); m.opacityNode = float(1).sub(smoothstep(0.4, 0.5, d)).mul(0.5); m.polygonOffset = true; m.polygonOffsetFactor = -4; const g = new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
-    this.schatten = [['Becken', 5.5], ['Ballen_L', 2.4], ['Ballen_R', 2.4], ['Faust_L', 1.9], ['Faust_R', 1.9]].map(([n, r], i) => { const o = new T.Mesh(g, m); o.userData = { n, r }; o.renderOrder = 1; o.position.y = 0.05 + i * 0.012; o.frustumCulled = false; this.szene.add(o); return o; });
+    const viele = Math.max(...ETAPPEN.filter(e => this.riesen[e.gegner?.[0]]).map(e => e.gegner.length));
+    this.schatten = Array.from({ length: viele }, (_, nr) => [['Becken', 5.5], ['Ballen_L', 2.4], ['Ballen_R', 2.4], ['Faust_L', 1.9], ['Faust_R', 1.9]].map(([n, r]) => ({ n, r, nr }))).flat().map((u, i) => { const o = new T.Mesh(g, m); o.userData = u; o.renderOrder = 1; o.position.y = 0.05 + i * 0.012; o.frustumCulled = false; this.szene.add(o); return o; });
   }
-  schattenBild() { for (const o of this.schatten) { const p = this.G.M.punkt(o.userData.n, this._a), f = klemm(1.15 - p.y / (34 * this.G.mass), 0.35, 1.1); o.position.x = p.x; o.position.z = p.z; o.scale.setScalar(o.userData.r * this.G.mass * f); } }
+  schattenBild() { for (const o of this.schatten) { const { n, r, nr } = o.userData, G = this.trupp[nr]; o.visible = !!G && G.M.gruppe.visible; if (!o.visible) continue; const p = G.M.punkt(n, this._a), f = klemm(1.15 - p.y / (34 * G.mass), 0.35, 1.1); o.position.x = p.x; o.position.z = p.z; o.scale.setScalar(r * G.mass * f); } }
   get angreifbar() { return this.phase === 'kampf' && this.schonT < 0.9 && !this.griffT; }
   get E() { return ETAPPEN[this.etappe]; }
   // An den Haltepunkt der Etappe: am Anfang, mit T und nach einer Niederlage
   neu() {
-    const E = this.E, O = this.ort.ORTE[E.start]; this.phase = 'weg'; this.herzen = HERZEN; this.uhr = 0; this.schonT = 1; this.griffT = 0; this.hieb = null; this.zeitlupe = null; this.wellen.length = 0; this.S.lenker = null; this.regie = null; this.haken.an = true; this.haken.gas = 1; this.sinkt = null;
+    const E = this.E, O = this.ort.ORTE[E.start]; this.phase = 'weg'; this.herzen = HERZEN; this.uhr = 0; this.schonT = 1; this.griffT = 0; this.hieb = null; this.zeitlupe = null; this.wellen.length = 0; this.S.lenker = null; this.regie = null; this.haken.an = true; this.haken.gas = 1; this.sinken.length = 0;
     this.haken.alleLoesen(); this.S.zurueck(O.p, O.blick + Math.PI); this.kam.gier = O.blick; this.kam.nick = -0.08; document.body.classList.remove('szene');
     // wer schon erlöst ist, liegt nicht mehr da; wer noch kommt, schläft
-    ETAPPEN.forEach((e, i) => { const G = this.riesen[e.gegner]; if (!G) return; G.neu(false); if (i < this.etappe) { G.lebt = false; G.M.gruppe.visible = false; } });
-    for (const u of this.uebung) u.setzen('an'); this.G = this.riesen[E.gegner || ETAPPEN[this.etappe + 1].gegner]; this.anzeige.neu(); this.beginn();
+    ETAPPEN.forEach((e, i) => { for (const q of e.gegner || []) { const G = this.riesen[q]; if (!G) continue; G.neu(false); if (i < this.etappe) { G.lebt = false; G.M.gruppe.visible = false; } } });
+    for (const u of this.uebung) u.setzen(this.ort.stadt && !E.uebung ? 'aus' : 'an'); this.antreten(); this.anzeige.neu(); this.beginn();
+  }
+  // Wer in dieser Etappe dran ist (in der ersten schon der Nächste, er liegt im Bild). G = der, um den es gerade geht
+  antreten() { this.trupp = (this.E.gegner || ETAPPEN[this.etappe + 1].gegner).map(q => this.riesen[q]); this.G = this.trupp[0]; }
+  // Mehrere zugleich: G ist, wer am nächsten steht; der bisherige behält einen Vorsprung, damit Blick und Marke nicht springen
+  wechseln() {
+    if (this.phase !== 'kampf' || this.regie || this.griffT || this.hieb || this.zeitlupe) return; let best = null, w = 1e9;
+    for (const g of this.trupp) { if (!g.lebt) continue; const d = Math.hypot(g.p.x - this.S.fuss.x, g.p.z - this.S.fuss.z) - (g === this.G ? 14 : 0) - (g.zone('Nacken').zustand === 'an' ? 4 : 0); if (d < w) { w = d; best = g; } }
+    if (best && best !== this.G) this.G = best;
   }
   // Neue Etappe: Satz und Ziel. Der Satz kommt je Besuch nur einmal
-  beginn() { const E = this.E; this.gesagt ||= {}; if (!this.gesagt[E.id]) { this.gesagt[E.id] = true; this.anzeige.sagen(NAMEN.alte, SAETZE[E.id].beginn, this.etappe ? 1.2 : 0.4); } }
-  weiter() { this.etappe++; standMerken(this.etappe); this.herzen = HERZEN; this.phase = 'weg'; this.G = this.riesen[this.E.gegner]; this.anzeige.neu(); this.beginn(); }
+  beginn() { const E = this.E; this.gesagt ||= {}; if (!this.gesagt[E.id]) { this.gesagt[E.id] = true; this.anzeige.sagen(NAMEN.alte, SAETZE[E.id].beginn, E.uebung ? 0.4 : 1.2); } }
+  weiter() { this.etappe++; standMerken(this.etappe); this.herzen = HERZEN; this.phase = 'weg'; this.antreten(); this.anzeige.neu(); this.beginn(); }
   // Wohin es geht (Marke in kampfanzeige.js)
-  get wohin() { if (this.phase !== 'weg') return null; const m = this.etappe ? null : this.uebung.find(u => u.zustand === 'an' && u.p.z < this.S.fuss.z + 4); if (m) return m.p; return this.E.gegner ? this._w1.copy(this.G.ort).setY(20 * this.G.mass + 4) : this._w1.copy(this.ort.ORTE.ausguck.p).setY(this.ort.STEG + 3); }
+  get wohin() { if (this.phase !== 'weg') return null; const m = this.E.uebung ? this.uebung.find(u => u.zustand === 'an' && (this.ort.stadt || u.p.z < this.S.fuss.z + 4)) : null; if (m) return m.p; return this.E.gegner ? this._w1.copy(this.G.ort).setY(20 * this.G.mass + 4) : this._w1.copy(this.ort.ORTE[ETAPPEN[this.etappe + 1].start].p).setY(this.ort.STEG + 3); }
 
   // ---------- je Schritt ----------
   vor(dt) {
@@ -96,24 +87,26 @@ export class Kampf {
     this.brust.copy(S.fuss); this.brust.y += 1.05; this.tempo3.set(S.v.x, S.vy, S.v.z);
     if (!spielt && !this.immer) return;
     this.zeitT = (this.zeitT || 0) + dt; this.schonT = Math.max(0, this.schonT - dt); this.hiebKalt = Math.max(0, this.hiebKalt - dt); if (this.phase === 'kampf') this.uhr += dt;
-    this.G.schritt(dt); this.nah = this.G; { let d0 = 1e9; this.restT = (this.restT || 0) + 1; for (const g of Object.values(this.riesen)) { const d = Math.hypot(g.p.x - S.fuss.x, g.p.z - S.fuss.z); if (g !== this.G && g.M.gruppe.visible && g.lebt && d < 170 && this.restT % 3 === 0) g.schritt(dt * 3); if (g.lebt && d - g.mass * 20 < d0) { d0 = d - g.mass * 20; this.nah = g; } } }
-    if (this.sinkt) { const q = this.sinkt; q.t += dt; q.g.p.y = -Math.max(0, q.t - 1) * 1.1 * Math.max(0.4, q.g.mass); if (q.t > 9) { q.g.M.gruppe.visible = false; q.g.p.y = 0; this.sinkt = null; } }
+    this.wechseln(); for (const g of this.trupp) if (g.M.gruppe.visible) g.schritt(dt);
+    this.nah = this.G; { let d0 = 1e9; this.restT = (this.restT || 0) + 1; for (const g of Object.values(this.riesen)) { const d = Math.hypot(g.p.x - S.fuss.x, g.p.z - S.fuss.z), fremd = g.lebt && !this.trupp.includes(g); if (fremd || (g.lebt && this.phase === 'weg')) g.M.gruppe.visible = !!this.regie || d < 185;   // dahinter ist nur noch Dunst
+      if (fremd && d < 170 && this.restT % 3 === 0) g.schritt(dt * 3); if (g.lebt && d - g.mass * 20 < d0) { d0 = d - g.mass * 20; this.nah = g; } } }
+    for (let i = this.sinken.length - 1; i >= 0; i--) { const q = this.sinken[i]; q.t += dt; q.g.p.y = -Math.max(0, q.t - 1) * 1.1 * Math.max(0.4, q.g.mass); if (q.t > 9) { q.g.M.gruppe.visible = false; q.g.p.y = 0; this.sinken.splice(i, 1); } }
     if (e.neu('KeyR')) this.touch.hinsehen = true;
     const taste = HIEB.some(c => e.neu(c));
     if (this.phase === 'weg' && !this.regie) {
-      if (!this.gesehenVorspann) { this.gesehenVorspann = true; this.vorspann(); }
+      if (!this.gesehenVorspann) { this.gesehenVorspann = true; if (this.ort.stadt) ankunft(this); else this.vorspann(); }
       else if (this.E.gegner) { const d = Math.hypot(S.fuss.x - this.G.p.x, S.fuss.z - this.G.p.z); if (d < this.E.wach) this.auftritt(); }
-      else { const l = Math.hypot(S.fuss.x, S.fuss.z - 112), geuebt = this.uebung.every(u => u.zustand !== 'an'); if (S.amBoden ? S.fuss.y > this.ort.STEG - 2 && l < 18 : geuebt && S.fuss.y > this.ort.STEG - 8 && l < 24) this.ausblick(); }   // mit scharfen Klingen reicht dicht vorbeifliegen
+      else { const l = Math.hypot(S.fuss.x, S.fuss.z - 112), geuebt = this.uebung.every(u => u.zustand !== 'an'); if ((!this.ort.stadt || geuebt) && (S.amBoden ? S.fuss.y > this.ort.STEG - 2 && l < (this.ort.stadt ? 20.5 : 18) : geuebt && S.fuss.y > this.ort.STEG - 8 && l < 24)) this.ausblick(); }   // mit scharfen Klingen reicht dicht vorbeifliegen
     }
-    if (!this.etappe && this.phase === 'weg' && !this.regie && !this.gesagt.masken && this.haken.haengt && S.fuss.z < 184) { this.gesagt.masken = true; this.anzeige.sagen(NAMEN.alte, [SAETZE.weg.masken], 0.8); }
-    if (this.phase === 'frei' && (this.freiT -= dt) <= 0) this.weiter();
+    if (this.E.id === 'weg' && this.phase === 'weg' && !this.regie && !this.gesagt.masken && this.haken.haengt && S.fuss.z < 184) { this.gesagt.masken = true; this.anzeige.sagen(NAMEN.alte, [SAETZE.weg.masken], 0.8); }
+    if (this.phase === 'frei' && this.etappe < LETZTE && (this.freiT -= dt) <= 0) this.weiter();
     if (this.griffT) this.imGriff(dt, taste);
     else if (taste && !this.regie && this.phase !== 'verloren' && this.phase !== 'tod') this.wunschT = art() === 'maus' ? 0.3 : 0.75;
     this.wunschT = Math.max(0, (this.wunschT || 0) - dt); if (this.wunschT > 0 && this.hiebKalt <= 0 && !this.hieb && !this.griffT && !this.regie) {
       // zu früh gedrückt: warten, bis die Stelle in Reichweite kommt, solange man darauf zufliegt; erst danach geht der Schlag ins Leere
       const z = this.zielen(), gleich = !z && this.wunschT > dt * 1.5 && !S.amBoden && this.naht(); if (!gleich) this.schlagen();
     }
-    this.haken.kampf = this.phase === 'kampf'; this.haken.hoehe = this.phase === 'kampf' ? this.E.flug : this.ort.STEG + (this.etappe ? 3 : 7);
+    this.haken.kampf = this.phase === 'kampf'; this.haken.hoehe = this.phase === 'kampf' ? this.E.flug : this.ort.STEG + (this.E.uebung ? 7 : 3);
     if (this.phase === 'verloren' && (this.endeT -= dt) <= 0) this.neu();
     this.wellenSchritt(dt);
     // Rand des Waldes: der Flug biegt sich zurück zur Mitte, der Blick geht mit
@@ -124,7 +117,7 @@ export class Kampf {
       S.v.x += x * (l - RAND) * 1.5 * dt; S.v.z += z * (l - RAND) * 1.5 * dt;
     }
     // weiche Decke: über dem Kopf des Riesen wird jeder Aufstieg müde, der Kampf bleibt auf seiner Höhe
-    if (!S.amBoden && S.vy > 0 && S.fuss.y > DECKE) S.vy = Math.max(0, S.vy - (S.fuss.y - DECKE) * 1.6 * dt);
+    { const decke = this.E.decke || DECKE; if (!S.amBoden && S.vy > 0 && S.fuss.y > decke) S.vy = Math.max(0, S.vy - (S.fuss.y - decke) * 1.6 * dt); }
     if (!S.amBoden && !S.haken && !S.lenker) umlenken(S.v, S.fuss, this.staemme, dt);
     // am Körper des Riesen gleitet man ab, statt durch ihn zu fliegen
     if (!S.lenker) { const n = this._n, d = this.nah.naehe(this.brust, n) - 0.55; if (d < 0.25) { const v = this._v.set(S.v.x, S.vy, S.v.z), r = v.dot(n); if (r < 0) v.addScaledVector(n, -r); if (d < 0) v.addScaledVector(n, Math.min(9, -d * 14)); S.v.set(v.x, 0, v.z); S.vy = v.y; } }
@@ -140,22 +133,24 @@ export class Kampf {
 
   // ---------- Hieb ----------
   // Beste Schwachstelle vor der Kamera oder dicht neben einem; der Nacken nur von hinten oder oben
+  get ziele() { return this.phase !== 'kampf' ? (this.E.uebung ? this.uebung.map(z => [z, null]) : []) : this.trupp.flatMap(G => G.lebt ? G.schwachstellen.map(n => [G.zone(n), G]) : []); }
   zielen() {
-    if (this.griffT || this.regie) return null; const uebt = this.phase !== 'kampf'; if (uebt && this.etappe) return null;
-    const p = this.brust, k = this.kam.k, b = k.getWorldDirection(this._a), v = this.tempo3.length(), weit = 17 + v * 0.35; let best = null, wert = 1e9;
-    for (const z of uebt ? this.uebung : ['Nacken', 'Knie_L', 'Knie_R'].map(q => this.G.zone(q))) {
+    if (this.griffT || this.regie) return null;
+    const p = this.brust, k = this.kam.k, b = k.getWorldDirection(this._a), v = this.tempo3.length(), weit = 17 + v * 0.35; let best = null, wert = 1e9; this.zielG = null;
+    for (const [z, G] of this.ziele) {
       const n = z.name; if (z.zustand !== 'an') continue; const r = this._b.subVectors(z.p, p), l = r.length(); if (l > weit) continue;
-      if (n === 'Nacken' && !this.G.kniet && this.G.vonOben) { if (r.y > 2) continue; }      // offener Hals: nur wer darüber ist, kommt hinein
-      else if (n === 'Nacken' && !this.G.kniet) { const s = Math.sin(this.G.gier), c = Math.cos(this.G.gier); if (-(r.x * s + r.z * c) > 1.5 * this.G.mass && r.y > -3 * this.G.mass) continue; }
-      const w = r.divideScalar(Math.max(0.01, l)).dot(b); if (w < 0.42 && l > 7) continue; const g = l * (1.4 - w) * (n === 'Nacken' ? 0.75 : 1); if (g < wert) { wert = g; best = z; }
+      if (n === 'Nacken' && !G.kniet && G.vonOben) { if (r.y > 2) continue; }      // offener Hals: nur wer darüber ist, kommt hinein
+      else if (n === 'Nacken' && !G.kniet) { const s = Math.sin(G.gier), c = Math.cos(G.gier); if (-(r.x * s + r.z * c) > 1.5 * G.mass && r.y > -3 * G.mass) continue; }
+      const w = r.divideScalar(Math.max(0.01, l)).dot(b); if (w < 0.42 && l > 7) continue; const g = l * (1.4 - w) * (n === 'Nacken' ? 0.75 : 1); if (g < wert) { wert = g; best = z; this.zielG = G; }
     }
     return best;
   }
   // Fliegt man gerade auf eine offene Schwachstelle zu?
-  naht() { const uebt = this.phase !== 'kampf', v = this.tempo3; if (uebt && this.etappe) return false; return (uebt ? this.uebung : ['Nacken', 'Knie_L', 'Knie_R'].map(q => this.G.zone(q))).some(z => { if (z.zustand !== 'an') return false; const r = this._b.subVectors(z.p, this.brust), l = r.length(); return l < 55 && r.dot(v) > 0.55 * l * v.length(); }); }
+  naht() { const v = this.tempo3; return this.ziele.some(([z]) => { if (z.zustand !== 'an') return false; const r = this._b.subVectors(z.p, this.brust), l = r.length(); return l < 55 && r.dot(v) > 0.55 * l * v.length(); }); }
   schlagen() {
     this.wunschT = 0; const S = this.S, z = this.zielen(), v = this.tempo3.length(); this.hiebKalt = 0.4; this.klingen.schlag(); this.ton.schlag(); ruetteln(0.1, 0.35, 60);
     if (!z) { if (!S.amBoden && !S.haken) { const b = this.kam.k.getWorldDirection(this._a); S.v.x += b.x * 4; S.v.z += b.z * 4; S.vy = Math.max(S.vy, -4) + 1.5; } return; }
+    if (this.zielG) this.G = this.zielG;
     this.haken.alleLoesen(); this.hieb = { z, t: 0, wucht: v, v: Math.max(27, Math.min(46, v + 7)) }; S.lenker = dt => this.hiebFlug(dt); S.slide = S.dash = S.luftDash = null; S.wand = S.gleiten = S.klettern = null; S.kapsel.bodenfang(false); this.schonT = Math.max(this.schonT, 0.15);
   }
   hiebFlug(dt) {
@@ -173,10 +168,10 @@ export class Kampf {
     // vom Körper weg und hinauf: gleich wieder Platz für die Seile
     const tief = z.name !== 'Nacken'; S.v.set(weg.x * (tief ? 12 : 15), 0, weg.z * (tief ? 12 : 15)); S.vy = tief ? 15 : 12; S.schwebe = 0.8;
     this.ton.treffer(stark); ruetteln(1, 0.8, 200); this.kam.stoss({ sicht: 8 + stark * 5 }); this.ruettle(0.5 + stark * 0.5); this.schnitt(p, weg, stark);
-    if (uebt) { z.setzen('aus'); this.zeitlupe = { t: 0, halt: 0.05, f: 0.3, dauer: 0.25 }; if (this.uebung.every(u => u.zustand !== 'an')) this.anzeige.zeile('Klingen scharf', 'Weiter zum Ausguck'); return; }
-    if (erg === 'tod') { this.tod(p); return; }
+    if (uebt) { z.setzen('aus'); this.zeitlupe = { t: 0, halt: 0.05, f: 0.3, dauer: 0.25 }; if (this.ort.stadt) sargAuf(this, z); else if (this.uebung.every(u => u.zustand !== 'an')) this.anzeige.zeile('Klingen scharf', 'Weiter zum Ausguck'); return; }
+    if (erg === 'tod') { if (this.trupp.some(g => g.lebt)) this.einerFrei(); else this.tod(p); return; }
     const kerbe = erg === 'kerbe'; this.zeitlupe = { t: 0, halt: kerbe ? 0.1 : 0.07, f: 0.22, dauer: kerbe ? 0.55 : 0.3 };
-    if (kerbe) { this.herzen = Math.min(HERZEN, this.herzen + 1); this.anzeige.kerbe(); if (this.G.knie) this.anzeige.zeile('Er schützt den Nacken', 'Brich ihm ein Knie'); else this.anzeige.zeile('Noch ein Schnitt', ''); this.brueller(this.G, 0.4); } else if (erg === 'kniefall') { this.zeitlupe.dauer = 0.6; this.anzeige.zeile('Er kniet', 'Jetzt der Nacken'); this.ton.knarren(1.1, 0.7); } else this.anzeige.zeile('Ein Knie gebrochen', 'Der Nacken liegt frei');
+    if (kerbe) { this.herzen = Math.min(HERZEN, this.herzen + 1); this.anzeige.kerbe(); if (this.G.masken) this.anzeige.zeile(this.G.blind ? 'Er ist blind' : 'Er faltet die Hände', this.G.blind ? 'Noch ein Schnitt' : 'Zerschlag die andere Maske'); else if (this.G.knie) this.anzeige.zeile('Er schützt den Nacken', 'Brich ihm ein Knie'); else this.anzeige.zeile('Noch ein Schnitt', ''); this.brueller(this.G, 0.4); } else if (erg === 'kniefall') { this.zeitlupe.dauer = 0.6; this.anzeige.zeile('Er kniet', 'Jetzt der Nacken'); this.ton.knarren(1.1, 0.7); } else if (this.G.masken) { this.zeitlupe.dauer = 0.6; this.brueller(this.G, 0.7); this.anzeige.zeile(erg === 'blind' ? 'Er sieht dich nicht mehr' : 'Die Maske ist gebrochen', 'Der Nacken liegt frei'); } else this.anzeige.zeile('Ein Knie gebrochen', 'Der Nacken liegt frei');
   }
 
   // ---------- Riese trifft Figur ----------
@@ -186,7 +181,7 @@ export class Kampf {
     S.v.set(dir.x * stoss, 0, dir.z * stoss); S.vy = Math.max(8, Math.min(16, dir.y * stoss * 0.6 + 8)); this.ton.verletzt(); ruetteln(1, 1, 320); this.kam.stoss({ sicht: -6, delle: 0.2 }); this.ruettle(1.4); this.zeitlupe = { t: 0, halt: 0.07, f: 0.45, dauer: 0.3 }; this.anzeige.getroffen(); this.funken(this.brust, F.weiss, 14, 11);
     if (this.herzen <= 0) this.verlieren(); return true;
   }
-  greifen(g) { if (this.schonT > 0 || this.phase !== 'kampf') return false; this.griffT = 2.7; this.griffN = 0; this.hieb = null; this.haken.alleLoesen(); this.haken.an = false; this.S.lenker = dt => this.haengen(dt); this.ton.wucht(); this.ton.knarren(0.5, 1.4); ruetteln(0.9, 0.5, 260); this.ruettle(0.8); return true; }
+  greifen(g) { if (this.schonT > 0 || this.phase !== 'kampf') return false; this.G = g; this.griffT = 2.7; this.griffN = 0; this.hieb = null; this.haken.alleLoesen(); this.haken.an = false; this.S.lenker = dt => this.haengen(dt); this.ton.wucht(); this.ton.knarren(0.5, 1.4); ruetteln(0.9, 0.5, 260); this.ruettle(0.8); return true; }
   haengen(dt) { const S = this.S, p = this.G.M.punkt('Faust_R', this._a); p.y -= 1; const q = S.kapsel.koerper.translation(), y = p.y + S.kapsel.mitte, f = Math.min(1, dt * 16); S.kapsel.koerper.setNextKinematicTranslation({ x: q.x + (p.x - q.x) * f, y: q.y + (y - q.y) * f, z: q.z + (p.z - q.z) * f }); S.v.set(0, 0, 0); S.vy = 0; S.amBoden = false; S.kapsel.waende = []; S.tempoEcht = 0; S.blick += winkel(this.G.gier + Math.PI - S.blick) * f; return 0; }
   imGriff(dt, taste) {
     this.griffT -= dt; if (taste) { this.griffN++; this.klingen.schlag(); this.ton.treffer(0.2); this.funken(this.brust, F.holz, 8, 6); this.ruettle(0.35); ruetteln(0.4, 0.5, 60); }
@@ -240,23 +235,30 @@ export class Kampf {
   }
   // Am Ausguck angekommen: ein Blick hinunter auf den Ersten, damit man weiß, wohin es geht
   ausblick() {
+    if (this.ort.stadt) { kanzelBlick(this); return; }
     const S = this.S.fuss, G = this.riesen.schmal, p = this.ort.ORTE.ausguck.p, y = this.ort.STEG, x = G.ort.x - p.x, z = G.ort.z - p.z, l = Math.hypot(x, z), ux = x / l, uz = z / l, cg = Math.cos(G.gier) * G.mass, sg = Math.sin(G.gier) * G.mass, bei = (x, y, z) => [G.ort.x + x * cg + z * sg, y * G.mass, G.ort.z - x * sg + z * cg];
     this.phase = 'ausblick'; this.anzeige.still(); this.gesagt.schmal = true;
     this.szeneAn([[0, [S.x - ux * 7 + uz * 2, Math.max(S.y, y) + 3.4, S.z - uz * 7 - ux * 2], [G.ort.x, 14, G.ort.z], 52], [1.1, [S.x - ux * 5 + uz * 2, Math.max(S.y, y) + 3, S.z - uz * 5 - ux * 2], [G.ort.x, 11, G.ort.z], 46], [1.7, [S.x - ux * 4 + uz * 2, Math.max(S.y, y) + 2.8, S.z - uz * 4 - ux * 2], [G.ort.x, 8, G.ort.z], 40], [1.72, bei(-17, 10, -20), bei(0, 2.5, -13), 46], [4.8, bei(-13, 7.5, -20), bei(0, 2.5, -14.5), 42]], { welt: true, dauer: 4.8, skipAb: 0.5,
       bild: t => this.anzeige.untertitel(t > 0.5 ? SAETZE.weg.ausblick : ''),
       ende: () => { this.anzeige.untertitel(''); this.phase = 'weg'; this.weiter(); this.kam.gier = Math.atan2(-(G.ort.x - S.x), -(G.ort.z - S.z)); this.kam.nick = -0.12; this.anzeige.sagen(NAMEN.alte, SAETZE.schmal.beginn, 0.6); } });
   }
+  // Einer von mehreren ist erlöst: kein großer Schnitt, der Kampf geht weiter. Der andere merkt es
+  einerFrei() {
+    const G = this.G, o = this.trupp.find(g => g.lebt); this.zeitlupe = { t: 0, halt: 0.14, f: 0.12, dauer: 0.9 }; this.herzen = Math.min(HERZEN, this.herzen + 1); G.fallen(); this.ton.knarren(1.6, 0.6); this.ton.erloest(); this.sinken.push({ g: G, t: -3 }); this.anzeige.kerbe(); this.anzeige.zeile('Einer ist frei', 'Der andere hat es gespürt');
+    o.trauer = 1; this.brueller(o, 0.7); this.G = o; this.schonT = Math.max(this.schonT, 1.2);
+  }
   auftritt() { auftritt(this); }          // Aufwachen mit Kamerafahrt: auftritt.js
   // Der letzte Schnitt: Bild steht, die Kamera zieht um den Nacken, dann von unten, wie er fällt
   tod(p) {
-    const G = this.G, zeit = this.uhr; this.phase = 'tod'; this.anzeige.still(); this.zeitlupe = { t: 0, halt: 0.16, f: 0.07, dauer: 1.35 }; this.anzeige.kampf(false); this.ton.droehnen(1); const m1 = Math.max(0.5, G.mass), klein = G.name !== 'omen', h = G.zone('Nacken').p.clone().sub(new T.Vector3(G.p.x, 0, G.p.z)).divideScalar(m1).add(new T.Vector3(G.p.x, 0, G.p.z)), y = h.y, c = Math.cos(-G.gier), s = Math.sin(-G.gier), rx = h.x - G.p.x, rz = h.z - G.p.z, x = rx * c + rz * s, z = -rx * s + rz * c, m = G.kniet || y < 17, auf = 1.45 + (G.M.daten('Tod').tritte?.at(-1) ?? 2), lang = auf + (klein ? 2.1 : 3.2), w = klemm(y / 19, 1, 1.8) * (G.name === 'weide' ? 1.3 : 1), nah = Math.min(w, 1.3);   // auf = er schlägt auf, w = Große weiter weg
+    const G = this.G, zeit = this.uhr; this.phase = 'tod'; this.anzeige.still(); this.zeitlupe = { t: 0, halt: 0.16, f: 0.07, dauer: 1.35 }; this.anzeige.kampf(false); this.ton.droehnen(1); const m1 = Math.max(0.5, G.mass), klein = !this.E.boss, h = G.zone('Nacken').p.clone().sub(new T.Vector3(G.p.x, 0, G.p.z)).divideScalar(m1).add(new T.Vector3(G.p.x, 0, G.p.z)), y = h.y, c = Math.cos(-G.gier), s = Math.sin(-G.gier), rx = h.x - G.p.x, rz = h.z - G.p.z, x = rx * c + rz * s, z = -rx * s + rz * c, m = G.kniet || y < 17, auf = 1.45 + (G.M.daten('Tod').tritte?.at(-1) ?? 2), lang = auf + (klein ? 2.1 : 3.2), w = klemm(y / 19, 1, 1.8) * (G.name === 'weide' ? 1.3 : 1), nah = Math.min(w, 1.3);   // auf = er schlägt auf, w = Große weiter weg
     let gefallen = false, wumm = false, licht = 0;
-    this.szeneAn([[0, [x + 5, y + 1.5, z - 7], [x, y, z], 40], [1.5, [x - 5.5, y + 3, z - 6], [x, y - 0.4, z], 34], [1.52, [15 * w, 1.7, 24 * w], [0, (m ? 9 : 14) * w, 2], 56], [auf, [17 * nah, 3, 32 * nah], [0, 4 * nah, 8], 54], [lang, [21 * nah, 10, 35 * nah], [0, 3, 8], 50]], { dauer: lang, skipAb: klein ? 1.3 : 2.4, still: false, m: m1,
+    const e = G.masken ? 1.9 : 1;   // der Prior hat hinten Arme im Weg
+    this.szeneAn([[0, [x + 5 * e, y + 1.5 * e, z - 7 * e], [x, y, z], 40], [1.5, [x - 5.5 * e, y + 3 * e, z - 6 * e], [x, y - 0.4, z], 34], [1.52, [15 * w, 1.7, 24 * w], [0, (m ? 9 : 14) * w, 2], 56], [auf, [17 * nah, 3, 32 * nah], [0, 4 * nah, 8], 54], [lang, [21 * nah, 10, 35 * nah], [0, 3, 8], 50]], { dauer: lang, skipAb: klein ? 1.3 : 2.4, still: false, m: m1,
       bild: (t, dt) => { if (!gefallen && t > 1.45) { gefallen = true; G.fallen(); this.zeitlupe = null; this.ton.knarren(1.6, 0.5); } if (!wumm && t > auf + 0.1) { wumm = true; this.ton.erloest(); this.geschafft(zeit); }
         if (t > auf - 0.4 && (licht -= dt) <= 0) { licht = 0.05; const q = G.kapseln[Math.floor(Math.random() * G.kapseln.length)], r = q.a.clone().lerp(q.b, Math.random()); this.fx.keil(r.x + zuf(-2, 2), r.y + zuf(0, 2), r.z + zuf(-2, 2), zuf(-0.5, 0.5), zuf(3, 7), zuf(-0.5, 0.5), 0.07, 0.5, zuf(1.4, 2.4), { f: F.schwach, glut: 1, g: -1, zieh: 0.4 }); } },
-      ende: () => { if (!gefallen) G.fallen(); if (!wumm) this.geschafft(zeit); if (klein) { this.phase = 'frei'; this.freiT = 5.5; } else { this.phase = 'ende'; const f = this.S.fuss; this.kam.gier = Math.atan2(-(G.p.x - f.x), -(G.p.z - f.z)); this.kam.nick = -0.12; } this.sinkt = klein ? { g: G, t: 0 } : null; } });
+      ende: () => { if (!gefallen) G.fallen(); if (!wumm) this.geschafft(zeit); if (klein) { this.phase = 'frei'; this.freiT = 5.5; } else { this.phase = 'ende'; const f = this.S.fuss; this.kam.gier = Math.atan2(-(G.p.x - f.x), -(G.p.z - f.z)); this.kam.nick = -0.12; } if (klein) this.sinken.push({ g: G, t: 0 }); } });
   }
-  geschafft(zeit) { const n = this.G.name; standMerken(this.etappe + 1); if (n === 'omen') this.anzeige.sieg(zeit, SAETZE.omen.sieg[0]); else { this.anzeige.zeile('Erlöst', NAMEN[n]); this.anzeige.sagen(NAMEN.alte, SAETZE[n].sieg, 2.6); } }
+  geschafft(zeit) { const { id, boss } = this.E; standMerken(this.etappe + 1); if (boss) this.anzeige.sieg(zeit, SAETZE[id].sieg[0]); else { this.anzeige.zeile('Erlöst', NAMEN[id]); this.anzeige.sagen(NAMEN.alte, SAETZE[id].sieg, 2.6); } }
   verlieren() { this.phase = 'verloren'; this.endeT = 1.5; this.zeitlupe = { t: 0, halt: 0.12, f: 0.25, dauer: 2 }; this.haken.an = false; this.ton.verloren(); this.anzeige.verloren(); }
 
   // Der Blick hält das Requiem im Kampf von selbst im Bild (Einstellung „Blick aufs Requiem“), links und rechts heißt dann um es herum.
@@ -275,6 +277,7 @@ export class Kampf {
   // ---------- je Bild ----------
   zeit(dt) { const Z = this.zeitlupe; if (!Z) return 1; Z.t += dt; if (Z.t < Z.halt) return 0.02; const u = (Z.t - Z.halt) / Z.dauer; if (u >= 1) { this.zeitlupe = null; return 1; } return Z.f + (1 - Z.f) * u * u * u; }
   bild(dtSpiel, dt, fuss) {
+    if (this.ort.stadt) stadtBild(this, dtSpiel, fuss);
     const S = this.S, G = this.G; this.ziel = this.zielen(); for (const f of this.leute) { const l = f.huelle.position.distanceTo(fuss); f.huelle.visible = l < 70; if (l < 55) f.bild(dtSpiel, { tempo: 0, amBoden: true, steigt: false }); }
     const nah = !!this.ziel; if (nah && !this.warNah) this.ton.bereit(); this.warNah = nah; this.touch.bereit = nah || !!this.griffT; this.touch.wartet = this.wunschT > 0 && !nah;
     this.schattenBild(); this.haken.riese = this.nah.lebt ? this.nah : null; this.klingen.bild(dtSpiel, { seile: this.haken.seiten, flug: !!this.hieb, griff: !!this.griffT });

@@ -5,9 +5,9 @@
 // - Aufstehen von ganz unten und ganz nah am Boden, damit man die Masse spürt; die letzte Einstellung steht hinter dem Spieler und geht
 //   ohne Schnitt in die Spielkamera über.
 import * as T from 'drei';
-import { NAMEN } from './namen.js?v=r0.2';
-import { PALETTE } from './farben.js?v=r0.2';
-import { freieStrecke } from './physik.js?v=r0.2';
+import { NAMEN } from './namen.js?v=r0.3';
+import { PALETTE } from './farben.js?v=r0.3';
+import { freieStrecke } from './physik.js?v=r0.3';
 
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), zuf = (a, b) => a + Math.random() * (b - a), farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 const F = { staub: farbe(PALETTE.staub[1]), erde: farbe(PALETTE.rinde[2]), holz: farbe(PALETTE.rinde[1]), laub: farbe(PALETTE.laub[1]) };
@@ -16,24 +16,26 @@ const ART = {
   omen: { tempo: 1.12, liegt: [0, 2.6, -16], sitzt: [0, 11.9, -6.4], steht: [0, 18.6, 3.3], schrei: [0, 19.6, 1], breit: 1 },
   schmal: { tempo: 1.2, liegt: [0, 1.9, -16], sitzt: [0, 11.1, -6.4], steht: [0, 18.2, 3.6], schrei: [0, 19.6, 1], breit: 0.92 },
   vier: { tempo: 0.95, liegt: [0, 4.9, -24.5], sitzt: [0, 19.1, -9.8], steht: [0, 15.5, 7.8], schrei: [0, 27.5, -4.5], breit: 1.5 },
-  // Der Küster: „Kopf“ ist die Laterne, rumpf der Oberkörper beim Aufsetzen. Die Kantorin steht als Baum da (erst: eigene erste Einstellung) und wird mehr von vorn gezeigt, durch den Spalt im Schleier (quer)
+  // Der Küster: „Kopf“ ist die Laterne, rumpf der Oberkörper beim Aufsetzen. Die Kantorin steht als Baum da (erst: eigene erste Einstellung, waechst: eigene beim Aufstehen) und wird mehr von vorn gezeigt, durch den Spalt im Schleier (quer)
   hoch: { tempo: 1.4, liegt: [0.5, 4.2, -7], sitzt: [-3.1, 5.6, 5], rumpf: [0, 9.4, -5], steht: [0, 31, 3], schrei: [0, 32.2, 4], breit: 1.25 },
   weide: { tempo: 1.12, liegt: [0, 16, 7], sitzt: [0.5, 17.5, 5.6], steht: [0, 21.5, 3.3], schrei: [0, 22.6, 0.4], breit: 1.1, quer: 0.3, erst: [[17, 2.2, 31], [0, 12.5, 0], [13, 2.2, 24], [0, 13.5, 3]] },
+  // Der Prior kniet als Standbild im Gebet, wächst beim Aufstehen aus dem Boden und breitet die hinteren Arme aus: Kamera weiter weg, erste Einstellung auf Maske und gefaltete Hände
+  prior: { tempo: 1.15, liegt: [0, 12.6, 7.6], sitzt: [0.4, 16.9, 3.6], steht: [0, 20, 2.4], schrei: [0, 21.4, 1.2], breit: 1.15, erst: [[13, 6.5, 24], [0, 12.6, 4], [7.5, 8.5, 20], [0, 13, 5]], waechst: [[10, 3, 24], [0, 13.5, 1], [7, 1.6, 31], [0, 16, 0]] },
 };
 const _a = new T.Vector3(), _b = new T.Vector3(), _n = new T.Vector3();
 
 // K: der Kampf (kampf.js). Setzt die Phase, spielt die Szene und übergibt am Ende an den Kampf. Beim zweiten Versuch geht es sofort los
 export function auftritt(K) {
-  const G = K.G, art = G.name, S = K.S; K.gesehen ||= {};
+  const G = K.G, art = G.name, id = K.E.id, S = K.S; K.gesehen ||= {};
   // Blick der Spielkamera auf das Requiem
   const schau = () => ({ gier: Math.atan2(-(G.p.x - S.fuss.x), -(G.p.z - S.fuss.z)), nick: klemm(Math.atan2(13 * G.mass - S.fuss.y, Math.hypot(G.p.x - S.fuss.x, G.p.z - S.fuss.z)), -0.5, 0.4) });
-  const an = () => { K.phase = 'kampf'; K.uhr = 0; G.wach(); K.schonT = 1.2; const s = schau(); K.kam.gier = s.gier; K.kam.nick = s.nick; K.anzeige.kampf(true); };
-  if (K.gesehen[art]) { G.neu(true); K.anzeige.still(); an(); K.anzeige.name(NAMEN[art]); return; }
-  K.phase = 'auftritt'; K.gesehen[art] = true; K.anzeige.still();
+  const andere = K.trupp.filter(g => g !== G), an = () => { K.phase = 'kampf'; K.uhr = 0; for (const g of K.trupp) g.wach(); K.schonT = 1.2; const s = schau(); K.kam.gier = s.gier; K.kam.nick = s.nick; K.anzeige.kampf(true); };
+  if (K.gesehen[id]) { for (const g of K.trupp) g.neu(true); K.anzeige.still(); an(); K.anzeige.name(NAMEN[id]); return; }
+  K.phase = 'auftritt'; K.gesehen[id] = true; K.anzeige.still();
 
   const A = ART[art] || { ...ART.omen, ...G.M.auftrittOrte }, c = G.M.daten('Auftritt'), tp = A.tempo, m = G.mass, w = A.breit, z = t => t / tp, tief = 1 / Math.sqrt(m);
   const a0 = z(c.aufsitz[0]), a1 = z(c.aufsitz[1]), dr = z(c.dreh), au = z(c.augen), st = z(c.stehen), br = z(c.stoss[0]), be = z(c.stoss[1]), ende = z(c.dauer) - 0.1;
-  G.aufwachen(null, tp);
+  G.aufwachen(null, tp); for (const g of andere) g.aufwachen(null, tp * 0.94);   // mehrere erwachen miteinander, nicht im Gleichschritt
 
   // ---------- Kamera: je Einstellung [von, bis, Lage und Ziel am Anfang, am Ende, Sichtfeld]. Ist der Blick verstellt, wird gespiegelt oder näher gerückt ----------
   const p = (o, x, y, h) => [o[0] + x * w, Math.max(1.1 / m, o[1] + y * w), o[2] + h * w], L = A.liegt, I = A.sitzt, B = A.rumpf || I, Q = A.quer || 1, H = A.steht, R = A.schrei, auf = dr + 0.95;
@@ -41,7 +43,7 @@ export function auftritt(K) {
     [0, a0 - 0.12, ...(A.erst || [p(L, 13.5, 8.4, 6.5), p(L, 0, 1, 2.8), p(L, 11.5, 7, 3.6), p(L, 0, 1, 1.6)]), 44, 40],                                          // Maske und gefaltete Hände
     [a0 - 0.12, dr - 0.75, [18 * w, 3.2 * w, 11 * w], [0, B[1] * 0.68, B[2] - 1 * w], [16.6 * w, 3 * w, 10.4 * w], [0, B[1] * 0.74, B[2] - 0.6 * w], 54, 50],   // starr hoch, Kamera steht
     [dr - 0.75, auf, p(I, 6.4 * Q, 0.2, 10.4), p(I, 0, 1.7, 0.6), p(I, 5.4 * Q, 0.5, 8.6), p(I, 0, 1.9, 0.6), 38, 34],                                     // der Kopf dreht sich zu uns
-    [auf, st + 0.75, [9 * w, 1.5, 17 * w], [0, B[1] * 0.8, B[2] + 2], [7 * w, 1.5, 19 * w], [0, H[1] * 0.9, H[2]], 54, 62],                                // Aufstehen von unten
+    [auf, st + 0.75, ...(A.waechst || [[9 * w, 1.5, 17 * w], [0, B[1] * 0.8, B[2] + 2], [7 * w, 1.5, 19 * w], [0, H[1] * 0.9, H[2]]]), 54, 62],                                // Aufstehen von unten
     [st + 0.75, be + 0.1, p(R, 3.4 * Q, -6.4, 14.5), p(R, 0, -0.4, 0), p(R, 1.8 * Q, -4.2, 11), p(R, 0, 0, 0), 54, 47],                                    // Schrei
   ];
   const welt = K.haken?.welt, ohne = K.haken?.ohne, gier = G.gier, cg = Math.cos(gier), sg = Math.sin(gier), inWelt = (v, q) => v.set(G.p.x + (q[0] * cg + q[2] * sg) * m, q[1] * m, G.p.z + (-q[0] * sg + q[2] * cg) * m);
@@ -60,7 +62,7 @@ export function auftritt(K) {
   // ---------- Ton, Staub, Licht: jeder Eintrag einmal ----------
   const fx = K.fx, ort = n => G.M.punkt(n, _a), krumen = (n, zahl, r = 2, hoch = 0) => { const q = ort(n); if (!q) return; for (let i = 0; i < zahl; i++) fx.ballen(q.x + zuf(-r, r) * m, q.y + zuf(-0.5, 1) * m, q.z + zuf(-r, r) * m, zuf(-1.2, 1.2), zuf(-1, 1) + hoch, zuf(-1.2, 1.2), zuf(0.1, 0.26) * (0.5 + m * 0.5), zuf(1.1, 2.4), { a: 1.2, f: [F.erde, F.holz, F.laub][i % 3], wachs: 0.8, g: 9, zieh: 0.5 }); };
   const wolke = (n, zahl, st = 1) => { const q = ort(n); if (!q) return; for (let i = 0; i < zahl; i++) { const v = i / zahl * 6.283 + zuf(-0.2, 0.2); fx.ballen(q.x + Math.cos(v) * 2 * m, Math.max(0.4, q.y - 2 * m), q.z + Math.sin(v) * 2 * m, Math.cos(v) * zuf(3, 8) * st, zuf(0.4, 2), Math.sin(v) * zuf(3, 8) * st, zuf(0.9, 1.7) * m, zuf(1, 2), { a: 0.42, f: F.staub, wachs: 2.2 }); } };
-  let titelDa = false; const titel = () => { titelDa = true; K.anzeige.titel(NAMEN[art], NAMEN[art + 'Unter']); }, ton = K.ton;
+  let titelDa = false; const titel = () => { titelDa = true; K.anzeige.titel(NAMEN[id], NAMEN[id + 'Unter']); }, ton = K.ton;
   const L_ = [
     [0.05, () => { G.M.kopflicht(0); ton.knarren(1.1, 0.42 * tief); }],
     [a0 * 0.44, () => { ton.knarren(0.3, 0.9 * tief); krumen('HandR', 6, 1); }],                   // die Finger lösen sich
@@ -81,5 +83,5 @@ export function auftritt(K) {
     while (i < L_.length && t >= L_[i][0]) L_[i++][1]();
     const u = (t - au) / 0.9;                                                                        // das Licht im Kopf springt an wie eine schlechte Lampe
     if (u >= 0) G.M.kopflicht(t > br && t < be ? 1.7 : u < 1 ? (Math.sin(u * 47) + Math.sin(u * 31) > 0.2 - u * 1.6 ? 1.5 * u + 0.5 : 0.1) : 1.15);
-  }, ende: () => { if (!titelDa) titel(); G.M.kopflicht(1); if (i < L_.length) G.neu(true); an(); } });     // übersprungen: es steht schon
+  }, ende: () => { if (!titelDa) titel(); G.M.kopflicht(1); if (i < L_.length) for (const g of K.trupp) g.neu(true); an(); } });     // übersprungen: es steht schon
 }

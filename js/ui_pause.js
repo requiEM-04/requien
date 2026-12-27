@@ -1,6 +1,6 @@
 // Pause wie das Hauptmenü: die Menüpunkte links schalten die Tafel rechts um (Einstellungen, Steuerung).
 // Merkt sich den Punkt für diesen Tab. Keine Klick-Töne.
-import { steuerungBauen } from './steuerliste.js?v=r0.2';
+import { steuerungBauen } from './steuerliste.js?v=r0.3';
 for (const e of document.querySelectorAll('[data-steuerung]')) steuerungBauen(e);
 const pause = document.getElementById('pause');
 const knoepfe = [...pause.querySelectorAll('[data-reiter]')];
