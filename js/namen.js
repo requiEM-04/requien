@@ -46,6 +46,7 @@ export const SAETZE = {
   naht: { beginn: ['Siehst du die Käfige? Darin sitzt der Zehnte. Hol sie heraus, bevor es dunkel wird.'], zahl: 'Ich war der Zehnte in der Reihe …', wende: 'Sie zählen ab. Jeder Zehnte geht hinunter.', auf: [['Noch zwei Käfige. Bleib oben, unten ist der Trog.'], ['Einer noch. Er hängt ganz nah an der Wand.'], ['Jetzt zur Waage, mitten in der Wand. Dort sehen sie dich alle.']], ausblick: 'Still. Hört ihr das? Fütterungszeit.', dunkel: 'Die Leute löschen das Licht. Mehr können sie nicht tun.', trog: 'Unten knien sie schon am Trog.' },
   zehnt: { beginn: ['Zwei am Trog. Heute gehen sie hungrig.'], sieg: ['Hörst du? In der Wand machen sie Licht.'], klein: 'Das waren die Kleinen.', gross: 'Hier liegt, wer sie großgezogen hat.' },
   amme: { beginn: ['Die Amme. Eine Haube schützt ihren Nacken. Aber ihre Hände sind zu groß für die Wand.'], ernte: ['Sie geht an die Wand. Jetzt holt sie sich jemanden.'], drin: 'Da drin bewegt sich noch jemand.', drei: 'Drei. Drei leben noch.', sieg: ['Sie hat losgelassen. In der Wand machen sie Licht, und diesmal bleibt es an.'] },
+  mahl: { jagd: ['Er hat sich einen ausgesucht. Schneid ihn, solange er nur auf sein Essen achtet.'] },
   omen: { beginn: ['Omen. Der Erste von allen. Er hat ganze Dörfer gefressen.'], sieg: ['Omen ist frei. Aber hör hin: Tief im Wald antwortet etwas.'] },
 };
 // Überschrift und Auftrag je Etappe: Hauptmenü, Ladebild, Pause (Reihenfolge wie ETAPPEN in etappen.js, am Ende einer mehr: alles geschafft)

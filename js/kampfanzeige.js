@@ -63,6 +63,7 @@ export class Kampfanzeige {
     if (this.satz) { if ((this.satzT -= dt) <= 0) { this.satz = null; e.classList.remove('da'); } return; }
     const q = this.schlange[0]; if (!q || (q.ab -= dt) > 0) return; this.schlange.shift(); this.satz = q; this.satzT = 1.6 + q.t.length * 0.052; e.classList.remove('szene'); e.querySelector('b').textContent = q.wer; e.querySelector('span').textContent = q.t; e.classList.add('da');
   }
+  titelAus() { this.t.titel.classList.remove('da'); }          // harter Schnitt: der Titel ist mit weg
   titel(a, b) { this.name_ = a; this.t.titel.classList.toggle('lang', a.length > 6); this.t.titel.querySelector('b').textContent = a; this.t.titel.querySelector('span').textContent = b; this.t.name.textContent = a; this.neustart(this.t.titel); }
   zeile(a, b = '') { const e = this.t.zeile; e.querySelector('b').textContent = a; e.querySelector('span').textContent = b; this.neustart(e); }
   kerbe() { this.neustart(this.t.gegner, 'traf'); }
