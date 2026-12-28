@@ -246,7 +246,7 @@ export class Kampf {
     if (this.tipp && R.t > R.skipAb) { this.tipp = false; R.skip = true; this.szeneAus(); return false; } this.tipp = false; if (R.t >= R.dauer) { this.szeneAus(); return false; }
     const B = R.bahn; let i = 0; while (i < B.length - 2 && R.t >= B[i + 1][0]) i++; const [t0, a0, z0, f0] = B[i], [t1, a1, z1, f1] = B[i + 1]; let u = klemm((R.t - t0) / Math.max(0.001, t1 - t0)); u = weich(u); const c = Math.cos(R.g), s = Math.sin(R.g);
     const w = (v, a, b) => { const x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, z = a[2] + (b[2] - a[2]) * u; return v.set(R.p.x + x * c + z * s, y, R.p.z - x * s + z * c); };
-    w(k.position, a0, a1); w(this._b, z0, z1); if (B[i][4]) { const p = B[i][4](this._b); if (R.nr !== i) { R.nr = i; (R.ziel ||= new T.Vector3()).copy(p); } else p.copy(R.ziel.lerp(p, 1 - Math.exp(-dt * 6))); } k.lookAt(this._b); const f = f0 + (f1 - f0) * u; if (Math.abs(k.fov - f) > 0.05) { k.fov = f; k.updateProjectionMatrix(); } return true;
+    w(k.position, a0, a1); k.position.y = Math.max(k.position.y, 0.75); w(this._b, z0, z1); if (B[i][4]) { const p = B[i][4](this._b); if (R.nr !== i) { R.nr = i; (R.ziel ||= new T.Vector3()).copy(p); } else p.copy(R.ziel.lerp(p, 1 - Math.exp(-dt * 6))); } k.lookAt(this._b); const f = f0 + (f1 - f0) * u; if (Math.abs(k.fov - f) > 0.05) { k.fov = f; k.updateProjectionMatrix(); } return true;
   }
   // Vorspann: die Siedlung, die Beisetzungen, Omen beim Fressen, dann der Titel über der Figur. Die letzte Fahrt endet genau dort,
   // wo die Spielkamera steht. Jederzeit überspringbar

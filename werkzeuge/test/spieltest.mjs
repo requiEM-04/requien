@@ -376,7 +376,7 @@ if (TEIL === 'fressen') {
   // Der Küster stopft ihn in den Kopf, den er trägt, und unten läuft es heraus. Alles in der Szene nach dem Erwachen
   for (const name of ['Fressen', 'Fressen_2']) {
     await laden('hoch'); await p.evaluate(n => { const K = __tg.kampf, G = K.G, s = __tg.steuerung; G.mahlzeiten = G.mahlzeiten.filter(m => m.name === n); s.zurueck(s.fuss.clone().set(G.p.x + 20, 1, G.p.z + 60), 0); }, name); pruef(await warte(() => __tg.kampf.phase === 'auftritt', 10), 'Küster erwacht (' + name + ')');
-    pruef(await warte(() => __tg.kampf.bewohner.tot === 1, 140), 'Er frisst gleich den Ersten'); const maul = await p.evaluate(() => { const G = __tg.kampf.G; return G.M.punkt('Mund', G.p.clone()).distanceTo(G.M.punkt('Ausfluss', G.p.clone())) / G.mass; }); pruef(maul < 12, 'Maul und offener Hals gehören zum Kopf in seiner Hand (' + maul.toFixed(1) + ')');
+    pruef(await warte(() => __tg.kampf.fressen.mahle[0]?.opfer[0].nr > 0, 160), 'Er frisst gleich den Ersten'); const maul = await p.evaluate(() => { const G = __tg.kampf.G; return G.M.punkt('Mund', G.p.clone()).distanceTo(G.M.punkt('Ausfluss', G.p.clone())) / G.mass; }); pruef(maul < 12, 'Maul und offener Hals gehören zum Kopf in seiner Hand (' + maul.toFixed(1) + ')');
     pruef(await warte(() => __tg.kampf.fressen.mahle[0]?.laeuft, 60), 'Unten läuft es wieder heraus'); await foto('kuester_' + name); pruef(await warte(() => __tg.kampf.phase === 'kampf' && !__tg.kampf.regie, 60), 'Danach beginnt der Kampf'); pruef(await warte(() => __tg.kampf.fressen.frei, 80), 'Er kaut zu Ende');
   }
 }

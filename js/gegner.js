@@ -28,18 +28,18 @@ export class Gegner {
     this.schwachstellen = ['Nacken', ...this.paar].filter(n => modell.zone(n)?.schwach);
     // Körper als Kapseln aus den Zonen des Modells (Kopf, Brust, Arme, Beine …), ohne die Schwachstellen
     this.kapseln = Object.values(modell.zonen).filter(z => !z.schwach).map(z => ({ n: z.name, z, k: z.knoten, a: new T.Vector3(), b: new T.Vector3(), r: z.r }));
-    modell.beiTritt = (t, clip) => { const c = modell.daten(clip), i = c.tritte.indexOf(t), geht = clip === 'Gehen' || clip.startsWith('Drehen'), p = this.fuss(c.fuss?.[i] || (i % 2 ? 'L' : 'R'), _d); this.k.beben(p, (geht ? 0.5 : 1) * this.mass); if (this.lebt) this.k.bewohner.tritt(p, 2.1 * this.mass); };
+    modell.beiTritt = (t, clip) => { if (/^Fressen/.test(clip)) { this.k.fressen.schlag(this, t, clip); return; } const c = modell.daten(clip), i = c.tritte.indexOf(t), geht = clip === 'Gehen' || clip.startsWith('Drehen'), p = this.fuss(c.fuss?.[i] || (i % 2 ? 'L' : 'R'), _d); this.k.beben(p, (geht ? 0.5 : 1) * this.mass); if (this.lebt) this.k.bewohner.tritt(p, 2.1 * this.mass); };
     modell.beiStoss = () => this.k.brueller(this);
     this.p = modell.gruppe.position; this.handV = new T.Vector3();
     // Wo vor ihm sich die Hand schließt, sagt der Clip: so weit weg muss er stehen (reich), so weit seitlich liegt sie (quer, Bogenmaß)
     // mund = wo beim Biss sein Mund ist. Beides im Rahmen des Riesen, Maß 26 m hoch
-    // haltung = alle Knochen beim Griff, beim Biss und am Ende, damit die Kamera der Szene weiß, wo nichts davor ist (auftritt.js)
-    const knochen = []; modell.gruppe.traverse(k => { if (k.isBone) knochen.push(k); });
+    // dran = wo der Mensch dazwischen ist. Mehr weiß umriss()
     this.jaegt = !gelenke; this.p.set(0, 0, 0); modell.gruppe.rotation.y = 0; this.mahlzeiten = Object.keys(modell.clips).filter(n => /^Fressen/.test(n)).map(name => {
       const c = modell.daten(name), o = c.opfer?.[0] || {}, bei = (t, k) => { modell.aktion.time = t; modell.bild(0); return (modell.punkt(k, new T.Vector3()) || modell.punkt('Kopf', new T.Vector3())).divideScalar(mass); }; modell.spiele(name, { blende: 0 });
-      const hand = bei(o.greift ?? c.fressen[0], o.knoten || c.beute || 'Faust_R'), mund = bei(o.biss ?? c.fressen[2], c.mund || 'Mund'); const gelenke = f => { modell.aktion.time = Math.min(f, c.dauer - 0.05); modell.bild(0); return knochen.map(k => k.getWorldPosition(new T.Vector3()).divideScalar(mass)); };
+      const hand = bei(o.greift ?? c.fressen[0], o.knoten || c.beute || 'Faust_R'), mund = bei(o.biss ?? c.fressen[2], c.mund || 'Mund');
       const fl = c.fliesst && modell.k('Ausfluss') ? c.fliesst[0] + 1 : 0, maul = bei(c.fressen[1], c.mund || 'Mund'), aus = fl ? bei(fl, 'Ausfluss') : null;
-      const haltung = [o.greift ?? c.fressen[0], o.biss ?? c.fressen[2], (o.faellt ?? c.fressen[3] ?? c.fressen[2] + 1) - 0.1, ...(fl ? [fl] : [])].map(gelenke); return { name, c, hand, mund, maul, aus, haltung, reich: Math.hypot(hand.x, hand.z) * mass, quer: Math.atan2(hand.x, hand.z) };
+      const g = o.greift ?? c.fressen[0], b = o.biss ?? c.fressen[2], tm = g + 0.6 * (b - g), dran = bei(tm, c.mund || 'Mund'), schnappt = o.knoten === 'Beute_M'; if (!schnappt) dran.lerp(bei(tm, o.knoten || c.beute || 'Faust_R'), 0.6);
+      return { name, c, hand, mund, maul, aus, dran, schnappt, lang: b - g > 2.6, zeiten: { g, b, e: (o.faellt ?? c.fressen[3] ?? b + 1) - 0.1, fl }, reich: Math.hypot(hand.x, hand.z) * mass, quer: Math.atan2(hand.x, hand.z) };
     });
     this.neu(false);
   }
@@ -51,6 +51,12 @@ export class Gegner {
   get schwelle() { return this.kniet || this.leicht ? 0 : this.k.haken.hilfe ? 13 : 17; }   // so schnell muss der Schnitt in den Nacken sein (m/s); Daumen bekommen etwas nach, der Erste verzeiht alles
   get wut() { return Math.min(1, this.kerben / this.kerbenVoll + this.trauer * 0.5); }   // trauer: der Zwilling ist gefallen
   get kniet() { return this.zustand === 'taumel'; }
+  // Punkte auf seiner Haut in den Haltungen t (s) eines Clips, im Rahmen des Riesen: So weiß die Kamera der Szene, wo nichts davor ist (auftritt.js).
+  // Stellt ihn dafür kurz um, also nur vor einem Clip mit blende: 0 aufrufen
+  umriss(name, t, zahl = 520) {
+    const M = this.M, netze = [], L = []; M.gruppe.traverse(o => { if (o.isSkinnedMesh && o.visible) netze.push(o); }); const alle = netze.reduce((s, o) => s + o.geometry.attributes.position.count, 0), je = Math.max(1, Math.floor(alle / zahl)), c = Math.cos(this.gier), s = Math.sin(this.gier); M.spiele(name, { blende: 0 });
+    for (const z of t) { M.aktion.time = Math.max(0, Math.min(z, M.daten(name).dauer - 0.05)); M.bild(0); M.gruppe.updateMatrixWorld(true); for (const o of netze) for (let i = Math.floor(je / 2), n = o.geometry.attributes.position.count; i < n; i += je) { const v = o.getVertexPosition(i, _d).applyMatrix4(o.matrixWorld).sub(this.p).divideScalar(this.mass); L.push({ x: v.x * c - v.z * s, y: v.y, z: v.x * s + v.z * c }); } } return L;
+  }
   zeige(name, o = {}) { if (this.clip === name && !o.neu) return; if (!this.M.hat(name)) { o.beiEnde?.(); return; } this.clip = name; this.clipT = 0; this.clipTempo = o.tempo || 1; this.M.spiele(name, { blende: 0.25, ...o }); }
   zone(n) { const z = this.M.zone(n); return z && (z.schwach || !/Nacken|Knie/.test(n)) ? z : (this.keine ||= { name: '', p: new T.Vector3(0, -999, 0), r: 0, zustand: 'aus', setzen() {} }); }
   get blind() { return this.masken && this.paar.every(n => this.zone(n).zustand === 'zerschlagen'); }   // nur Prior: beide hinteren Gesichter sind weg
