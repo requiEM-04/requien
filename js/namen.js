@@ -13,6 +13,7 @@ export const NAMEN = {
   zwei: 'Die Zwillinge', zweiUnter: 'Ein Grab für beide, Hunger für zwei',
   prior: 'Der Prior', priorUnter: 'Drei Gesichter, und alle haben Hunger',
   naht: 'Die Naht', nahtUnter: 'Der Zehnte wird gewogen', zehnt: 'Fütterungszeit', zehntUnter: 'Zwei kommen zum Trog', amme: 'Die Amme', ammeUnter: 'Sie hat alle großgezogen, mit uns',
+  aeterna: 'Aeterna', aeternaUnter: 'Der erste Baum', wieder: 'Der Erste und der Letzte', wiederUnter: 'Der Baum gibt nichts her', bruder: 'Dein Bruder', bruderUnter: 'Er hat sich den Mund zugenäht',
   orden: 'die Vesper', jaeger: 'Schnitter', siedlung: 'Schnitterstand', siedlungUnter: 'Die Letzten, die noch schneiden', alte: 'Mara',
 };
 // Vorspann: [ab, bis, Satz] in Sekunden (kampf.js, vorspann)
@@ -33,6 +34,12 @@ export const DAMM = [
   [5.2, 9.4, `${NAMEN.orden[0].toUpperCase() + NAMEN.orden.slice(1)} sagt ihnen, die Wand schützt sie.`],
   [9.8, 13.8, 'Aber man baut keinen Stall, um die Tiere zu schützen.'],
 ];
+// Ankunft im ersten Baum (aeternaszenen.js)
+export const SCHACHT = [
+  [0.6, 4.4, `${NAMEN.aeterna}. Der erste Baum. Alle anderen sind nur seine Zweige.`],
+  [4.9, 8.8, 'Was in Immerruh aus den Gräbern läuft, kommt hier an.'],
+  [9.4, 13, 'Und es wird gebraucht.'],
+];
 // Sätze zu den Etappen (kampf.js): beginn = beim Betreten, sieg = nach dem letzten Schnitt, ausblick = Blick vom Ausguck auf den Ersten
 export const SAETZE = {
   weg: { beginn: ['Drei haben sie heute Nacht geholt. Die Brücke ist gerissen, nimm die Seile zum Ausguck.'], masken: 'Zerschlag die Masken unterwegs. Deine Klingen sind zu lange trocken.', ausblick: 'Dort unten liegt einer. Er hat sich satt gefressen und schläft.' },
@@ -46,6 +53,15 @@ export const SAETZE = {
   naht: { beginn: ['Siehst du die Käfige? Darin sitzt der Zehnte. Hol sie heraus, bevor es dunkel wird.'], zahl: 'Ich war der Zehnte in der Reihe …', wende: 'Sie zählen ab. Jeder Zehnte geht hinunter.', auf: [['Noch zwei Käfige. Bleib oben, unten ist der Trog.'], ['Einer noch. Er hängt ganz nah an der Wand.'], ['Jetzt zur Waage, mitten in der Wand. Dort sehen sie dich alle.']], ausblick: 'Still. Hört ihr das? Fütterungszeit.', dunkel: 'Die Leute löschen das Licht. Mehr können sie nicht tun.', trog: 'Unten knien sie schon am Trog.' },
   zehnt: { beginn: ['Zwei am Trog. Heute gehen sie hungrig.'], sieg: ['Hörst du? In der Wand machen sie Licht.'], klein: 'Das waren die Kleinen.', gross: 'Hier liegt, wer sie großgezogen hat.' },
   amme: { beginn: ['Die Amme. Eine Haube schützt ihren Nacken. Aber ihre Hände sind zu groß für die Wand.'], ernte: ['Sie geht an die Wand. Jetzt holt sie sich jemanden.'], drin: 'Da drin bewegt sich noch jemand.', drei: 'Drei. Drei leben noch.', sieg: ['Sie hat losgelassen. In der Wand machen sie Licht, und diesmal bleibt es an.'] },
+  aeterna: { beginn: ['Drei Adern füttern das Herz. Kapp sie, dann finden wir deinen Bruder.'], bilder: [['Zwei Schnitter. Ein Feuer, ein Topf, zwei Löffel.', 'Der Baum hat es sich gemerkt.'], ['Dann kam der Winter. Er lag da und atmete nicht mehr.', 'Du bist bei ihm geblieben, bis es hell wurde.'], ['Einer trägt den anderen hinein. Hier drin stirbt niemand.', 'Das bist du. Du hast ihn hergebracht.']],
+    auf: [['Das wart ihr zwei. Zwei Adern noch.'], ['Eine noch. Da stimmt etwas nicht.'], ['Du hast es gewusst. Die ganze Zeit. … Geh zum Altar.']], altar: 'Sie beten es an. Sie haben es gefüttert, mit allem, was sie hatten.', herz: 'Dein Bruder ist nicht im Baum. Er ist, was darin schlägt.', wieder: 'Und der Baum gibt nichts her.' },
+  wieder: { beginn: ['Omen. Und der Erste, den du geschnitten hast. Er hat sie noch einmal hochgeschickt.'], sieg: ['Diesmal bleiben sie liegen. Hör hin: Das Herz ist aus dem Takt.'] },
+  bruder: { beginn: ['Der Baum füttert ihn durch die Stränge, ob er will oder nicht. Kapp sie.'], mund: ['Er hat Hunger. All die Jahre hat er Hunger gehabt.'], sieg: ['Er hat aufgehört.'],
+    takt: 'Es stolpert. Seit hundert Jahren zum ersten Mal.', haengt: 'Da hängt er. Und er träumt.', erkannt: ['Er hat sich den Mund zugenäht. Damit er niemanden frisst.'], kniet: 'Er wehrt sich nicht mehr.', gesicht: 'Er erkennt dich.', wahl: 'Er wartet.' },
+  ende: {
+    a: { knopf: 'Aeterna fällen', titel: 'Aeterna ist gefallen', satz: 'Niemand steht mehr auf.', saetze: [[0.6, 4, 'Schlaf jetzt.'], [7.6, 11.3, 'Das Herz wird leiser. Dann ist es still.'], [12, 17.2, 'Überall im Land legen sie sich hin. Und diesmal bleiben sie liegen.']] },
+    b: { knopf: 'Seinen Platz nehmen', titel: 'Du schlägst jetzt', satz: 'Einer muss es halten.', saetze: [[0.6, 4, 'Geh nach Hause. Ich bleibe.'], [7.4, 11.3, 'Einer muss es halten, sonst holt es sich alle.'], [12, 17.2, 'Er steht im Licht und hat zum ersten Mal seit Jahren Hunger auf Brot.']] },
+  },
   mahl: { jagd: ['Er hat sich einen ausgesucht. Schneid ihn, solange er nur auf sein Essen achtet.'] },
   omen: { beginn: ['Omen. Der Erste von allen. Er hat ganze Dörfer gefressen.'], sieg: ['Omen ist frei. Aber hör hin: Tief im Wald antwortet etwas.'] },
 };
@@ -63,5 +79,15 @@ export const STATIONEN = [
   [NAMEN.naht, 'Der Damm vor Aeterna, voller Menschen. Schlag die drei Käfige auf und lande auf der Waage mitten in der Wand.'],
   [NAMEN.zehnt, 'Zwei kommen zum Trog. Der Große springt, der Schmale schlägt weit. Zwei Schnitte in jeden Nacken.'],
   [NAMEN.amme, 'Sie greift in die Wand und holt Menschen heraus. Steckt ihre Hand fest, schneid das Handgelenk auf, dann reißt die Haube vom Nacken. Drei Schnitte.'],
-  [NAMEN.amme, 'Die Wand hat wieder Licht. Tritt noch einmal gegen sie an.'],
+  [NAMEN.aeterna, 'Der erste Baum, von innen. Kapp die drei Adern, die das Herz füttern, und lande auf dem Altar.'],
+  [NAMEN.wieder, 'Omen und der Novize sind noch einmal aufgestanden, beide zugleich. Ein Schnitt für den Letzten, zwei für den Ersten.'],
+  [NAMEN.bruder, 'Drei Stränge füttern ihn, ob er will oder nicht. Kapp einen, dann liegt sein Nacken frei. Vier Schnitte.'],
+  [NAMEN.bruder, 'Du hast entschieden. Tritt noch einmal gegen ihn an und sieh, was sonst gewesen wäre.'],
+];
+// Abspann: Zeile, darunter kleiner
+export const ABSPANN = [
+  [`${NAMEN.titel}`, NAMEN.titelUnter],
+  ['Gefallen sind', [NAMEN.schmal, NAMEN.vier, NAMEN.weide, NAMEN.hoch, NAMEN.omen].join(', ')],
+  ['In der Stadt', [NAMEN.zwei, NAMEN.prior].join(', ')], ['An der Mauer', NAMEN.amme], ['Im ersten Baum', NAMEN.bruder],
+  ['Gebaut mit', 'three.js und Rapier'], ['Danke', 'fürs Schneiden'],
 ];

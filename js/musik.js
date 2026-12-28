@@ -1,9 +1,9 @@
-// Musik, vollständig selbst erzeugt, keine Dateien. Fünf Stücke in d-Moll, die mitspielen:
-// wald = die Reise durch den Nimmerhain, stadt = ein langsamer Dreier wie ein Trauerzug, naht = ein Wiegenlied auf einer Spieldose, der Zähne fehlen, darunter ein Webstuhl, kampf = Streicher und große Trommeln,
+// Musik, vollständig selbst erzeugt, keine Dateien. Sechs Stücke in d-Moll, die mitspielen:
+// wald = die Reise durch den Nimmerhain, stadt = ein langsamer Dreier wie ein Trauerzug, naht = ein Wiegenlied auf einer Spieldose, der Zähne fehlen, darunter ein Webstuhl, aeterna = Orgel und Chor sehr langsam, darin Reste von Wald und Wiegenlied, kampf = Streicher und große Trommeln,
 // warten = nur ein tiefer Ton (Aufwachen, letzter Schnitt, Niederlage). Gewechselt wird immer am Taktanfang.
 // Je schneller man unterwegs ist (im Kampf: je weiter der Kampf), desto mehr Lagen kommen dazu. In der Pause klingt es wie durch eine Tür.
 // Eigener Schieber (ton_einstellung.js), unabhängig von den Effekt-Tönen.
-import { musikEingang } from './klang.js?v=r0.6';
+import { musikEingang } from './klang.js?v=r0.7';
 
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 // Klänge je Takt: [Bass, vier Töne der Fläche], dunkle Dreiklänge in enger Lage; es = der fremde Klang kurz vor dem Schluss
@@ -20,6 +20,9 @@ const STUECKE = {
   naht: { bpm: 73, schritte: 12, orgel: true, wiege: true, form: form('dm gm dm a dm b gm a f c gm dm es gm a dm'), melodie: [
     [[0, 81], [8, 77]], [[0, 79], [8, 74]], [[0, 77], [4, 76], [8, 74]], [[0, 73]], [[0, 81], [8, 77]], [[0, 82], [8, 77]], [[0, 79], [4, 77], [8, 74]], [[0, 76]],
     [[0, 77], [8, 81]], [[0, 79], [8, 76]], [[0, 82], [4, 81], [8, 79]], [[0, 81]], [[0, 79], [8, 75]], [[0, 74], [8, 70]], [[0, 73], [4, 76], [8, 73]], [[0, 74]]] },
+  aeterna: { bpm: 54, schritte: 12, orgel: true, form: form('dm dm es dm b gm es a dm c f gm b es a4 a'), melodie: [
+    [[0, 74]], [], [[0, 75]], [[8, 74]], [[0, 77]], [[0, 74], [8, 70]], [[0, 79]], [[0, 73]],
+    [[0, 81], [8, 77]], [[0, 79], [8, 76]], [[0, 77]], [[0, 79], [8, 74]], [[0, 82]], [[0, 79], [8, 75]], [[0, 76]], [[0, 73]]] },
   kampf: { bpm: 138, schritte: 16, kampf: true, form: form('dm dm b b gm gm es a dm dm f c gm b es a'), melodie: [
     [], [], [], [], [], [], [[0, 75]], [[0, 73]],
     [[0, 74]], [[0, 77], [8, 76]], [[0, 81]], [[0, 79]], [[0, 82]], [[0, 81], [8, 77]], [[0, 79]], [[0, 76], [8, 73]]] },

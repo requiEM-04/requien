@@ -1,7 +1,7 @@
 // Holzbau: Bohlenstege um Stämme, Hängebrücken, Häuser mit Schindeldach und Nester am Stamm. Daraus bauen die Jäger im Wald (wald.js) und die
 // Menschen in der Naht (naht.js). platz = Liste der Stämme [x, z, r], umfang(r, y) = Halbmesser auf Höhe y. Maße in m
 import * as T from 'drei';
-import { festeSaeule, festerQuader } from './physik.js?v=r0.6';
+import { festeSaeule, festerQuader } from './physik.js?v=r0.7';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 

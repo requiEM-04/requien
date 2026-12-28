@@ -7,9 +7,9 @@
 // übrig, rest: 'weg' = auch die Beine verschwinden im Maul (bei faellt), teilt = er reißt ihn entzwei, quetscht: [von, bis] = es läuft aus ihm heraus, fliesst: [von, bis] = es läuft unten am Knoten Ausfluss
 // wieder heraus (Küster). Zubeissen_R ebenso; fehlt es, führt der Arm allein zum Mund.
 import * as T from 'drei';
-import { toon } from './stoffe.js?v=r0.6';
-import { RUHE } from './ruhe.js?v=r0.6';
-import { Darm } from './darm.js?v=r0.6';
+import { toon } from './stoffe.js?v=r0.7';
+import { RUHE } from './ruhe.js?v=r0.7';
+import { Darm } from './darm.js?v=r0.7';
 
 const zuf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), weich = u => u * u * (3 - 2 * u), VOR = 0.2, _a = new T.Vector3(), _b = new T.Vector3(), _m = new T.Vector3(), _n = new T.Vector3(), _q = new T.Quaternion();
 const SPRITZT = { 'vier/Fressen_2': [4.9, 5.8] };   // schüttelt sich trocken
@@ -77,9 +77,9 @@ export class Fressen {
   // Küster: was oben in den Kopf geht, kommt unten wieder heraus, erst als Schwall, dann in Brocken
   // Hält er den Kopf dabei über den eigenen Hals (Fressen_2), trinkt er es wieder
   ausfluss(q, t, dt) {
-    const K = this.K, G = q.G, m = G.mass, p = G.M.punkt('Ausfluss', _a), [a, b] = q.fliesst, nah = this.nah(p, q.laut), u = weich(klemm((t - a) * 2.5)) * weich(klemm((b - t) * 1.4)), h = G.M.punkt('Hals', _b), trinkt = h && Math.hypot(h.x - p.x, h.z - p.z) < 3 * m && p.y > h.y + 2 * m, tief = trinkt ? Math.max(0.5, p.y - h.y - 2.5 * m) : 0;
+    const K = this.K, G = q.G, m = G.mass, p = G.M.punkt('Ausfluss', _a), [a, b] = q.fliesst, nah = this.nah(p, q.laut), u = weich(klemm((t - a) * 2.5)) * weich(klemm((b - t) * 1.4)), h = G.M.punkt('Hals', _b), duenn = G.name === 'bruder' ? 0.45 : 1, trinkt = G.name === 'hoch' && h && Math.hypot(h.x - p.x, h.z - p.z) < 3 * m && p.y > h.y + 2 * m, tief = trinkt ? Math.max(0.5, p.y - h.y - 2.5 * m) : 0;
     if (!q.laeuft) { q.laeuft = true; q.brockT = 0; K.blut.schwall(p, this.vorn(G, _n, -0.6), 0.6, m); K.ton.reissen(nah); }
-    K.blut.guss(p, dt, 1.25 * m * (0.4 + 0.6 * u), 180 * u, -6, trinkt ? (Math.sqrt(36 + 30 * tief) - 6) / 15 : 3);
+    K.blut.guss(p, dt, 1.25 * m * duenn * (0.4 + 0.6 * u), 180 * duenn * u, -6, trinkt ? (Math.sqrt(36 + 30 * tief) - 6) / 15 : 3);
     if (t < q.brockT) return; q.brockT = t + zuf(0.22, 0.42); if (Math.random() < 0.6) K.ton.platschen(0.5 * nah);
     if (trinkt) { h.y += 4 * m; K.blut.schwall(h, this.vorn(G, _n, 0.8), 0.05, 0.6 * m); if (!q.trank) { q.trank = true; K.ton.schlucken(m, nah); } } else { K.bewohner.brocken(p, 4, 1.2, true); K.blut.lache(p.x + zuf(-1.4, 1.4) * m, p.z + zuf(-1.4, 1.4) * m, zuf(0.8, 1.7) * m, { y: 0, zeit: 1.5 }); }
   }

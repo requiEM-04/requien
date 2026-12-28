@@ -4,20 +4,20 @@
 // Gleiche Schnittstelle wie wald.js. Jeder Turm ist ein fester Zylinder { x, z, r, h }: Seile, Ausweichen und Zielhilfe arbeiten
 // damit genau wie mit Baumstämmen. Die Nischen sind gerechnet (stoffe.js, nischen), nicht gebaut.
 import * as T from 'drei';
-import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.6';
-import { PALETTE } from './farben.js?v=r0.6';
-import { SONNE, WELT, NISCHE, toon, glut } from './stoffe.js?v=r0.6';
-import { Bau, vieleck } from './baukasten.js?v=r0.6';
-import { Lichter } from './lichter.js?v=r0.6';
-import { himmelBauen } from './himmel.js?v=r0.6';
-import { NAMEN } from './namen.js?v=r0.6';
-import { Haufen, werkstatt } from './werkstatt.js?v=r0.6';
-import { schrecken, schreckenStoffe } from './schrecken.js?v=r0.6';
-import { ankunft, sargAuf, kanzelBlick, menschenBauen, stadtBild } from './stadtszenen.js?v=r0.6';
+import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.7';
+import { PALETTE } from './farben.js?v=r0.7';
+import { SONNE, WELT, NISCHE, toon, glut } from './stoffe.js?v=r0.7';
+import { Bau, vieleck } from './baukasten.js?v=r0.7';
+import { Lichter } from './lichter.js?v=r0.7';
+import { himmelBauen } from './himmel.js?v=r0.7';
+import { NAMEN } from './namen.js?v=r0.7';
+import { Haufen, werkstatt } from './werkstatt.js?v=r0.7';
+import { schrecken, schreckenStoffe } from './schrecken.js?v=r0.7';
+import { ankunft, sargAuf, kanzelBlick, menschenBauen, stadtBild } from './stadtszenen.js?v=r0.7';
 
-export { Zweiseil as Seile } from './zweiseil.js?v=r0.6';
-export { Kampf } from './kampf.js?v=r0.6';
-export { KampfTouch as Finger } from './kampftouch.js?v=r0.6';
+export { Zweiseil as Seile } from './zweiseil.js?v=r0.7';
+export { Kampf } from './kampf.js?v=r0.7';
+export { KampfTouch as Finger } from './kampftouch.js?v=r0.7';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), M = 1.6, HOEHE = 104 * M;
 export const NAME = NAMEN.stadt, STIMMUNG = 'abend';

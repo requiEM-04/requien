@@ -1,7 +1,7 @@
 // Spieltest für REQUIEN: Versionen, Menü, Einstellungen, Laufen, Seile, alle Etappen, Niederlage, Finger und Controller.
 // Die Teile hängen nicht voneinander ab und laufen gleichzeitig (je ein eigener Prozess); --nur lauf,seile wählt einzelne aus.
 // Ohne Server: Playwright liefert die Dateien direkt aus dem Repo. SwiftShader und ?webgl (Headless-WebGPU bricht ab).
-// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,seile,siedlung,novize,buesser,kantorin,kuester,omen,niederlage,touch,daumen,pad,stadt,zwei,prior,naht,zehnt,amme,fressen] [--bilder ordner]
+// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,seile,siedlung,novize,buesser,kantorin,kuester,omen,niederlage,touch,daumen,pad,stadt,zwei,prior,naht,zehnt,amme,aeterna,wieder,bruder,fressen] [--bilder ordner]
 import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -15,7 +15,7 @@ if (BILDER) mkdirSync(BILDER, { recursive: true });
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 
 // ---------- Verteiler: ohne --teil je Teil ein Prozess, höchstens vier zugleich ----------
-const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'kantorin', 'kuester', 'omen', 'niederlage', 'touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior', 'naht', 'zehnt', 'amme', 'fressen'];
+const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'kantorin', 'kuester', 'omen', 'niederlage', 'touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior', 'naht', 'zehnt', 'amme', 'aeterna', 'wieder', 'bruder', 'fressen'];
 const TEIL = arg.includes('--teil') ? arg[arg.indexOf('--teil') + 1] : null;
 if (!TEIL) {
   const nur = arg.includes('--nur') ? arg[arg.indexOf('--nur') + 1].split(',') : TEILE, schlange = [...nur];
@@ -36,7 +36,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- Versionen: jeder Modul-Import trägt dieselbe ?v=, nur requien.-Schlüssel ----------
-const VERSION = 'r0.6';
+const VERSION = 'r0.7';
 if (TEIL === 'menue') {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)], falsch = [];
   for (const f of dateien) {
@@ -51,7 +51,7 @@ if (TEIL === 'menue') {
 }
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync'] });
-const ctx = await b.newContext(['touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior', 'naht', 'zehnt', 'amme'].includes(TEIL) ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
+const ctx = await b.newContext(['touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior', 'naht', 'zehnt', 'amme', 'aeterna', 'wieder', 'bruder'].includes(TEIL) ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 } });
 await ctx.route('http://requien.test/**', r => {
   const u = new URL(r.request().url());
   let f = join(W, decodeURIComponent(u.pathname));
@@ -353,8 +353,61 @@ if (TEIL === 'amme') {
   pruef(await warte(' an '), 'Sie greift noch einmal zu'); for (let i = 0; i < 40 && !(await lage()).endsWith(' 0'); i++) await bilder(30); pruef(await lage() === 'aus aus aus 0', 'Wer sie lässt, sieht sie fressen: eine Wunde schließt sich'); await zeigen('amme_frisst');
   const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
   await laden('amme'); const q = await daumen(200); pruef(q.sieg && q.tode < 2, `Amme: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren, dreht höchstens ${q.drehung.toFixed(0)}° je Sekunde`);
-  await bilder(1400); pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.isHidden('#kampf .ende [data-e=weiter]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '12' && +localStorage.getItem('requien.amme') > 0), 'Schlusstafel, alles geschafft, Bestzeit'); await foto('amme_ende');
+  await bilder(1400); pruef(await p.isVisible('#kampf .ende [data-e=noch]') && (await text('#kampf .ende [data-e=weiter]')) === 'Weiter nach Aeterna' && await p.evaluate(() => localStorage.getItem('requien.stand') === '12' && +localStorage.getItem('requien.amme') > 0), 'Schlusstafel, weiter nach Aeterna, Bestzeit'); await foto('amme_ende');
   await laden('amme'); const m = await spieler(13000, 1); pruef((await zustand()).phase === 'ende', 'Amme mit zwei einzelnen Seilen (Maus): ' + bericht(m));
+}
+
+// ---------- Aeterna: Ankunft im Schacht, drei Adern, je eine Erinnerung, der Altar ----------
+if (TEIL === 'aeterna') {
+  await nachladen(); await laden('bruder'); await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; });
+  await p.evaluate(() => { const K = __tg.kampf, G = K.G; K.regie && K.szeneAus(); K.haken.alleLoesen(); for (const u of K.uebung) u.setzen('an'); for (const g of K.bilder) g.visible = true; for (const g of Object.values(K.riesen)) g.M.gruppe.visible = true; K.endet = 'b'; K.bruderFigur.visible = true; K.teile.fliegt = 'R'; K.teile.p.set(0, 5, 20); G.M.hakenFlug('R', K.teile.p, K.teile.hin.set(0, 0, 1)); G.M.mundAuf(true); G.M.maskeAb(true); });
+  for (const [zu, y] of [[true, 42.2], [false, 42.2], [true, 90], [false, 14]]) { await p.evaluate(zu => { __tg.kampf.herzZu = zu; }, zu); await setze(20, y, -60, 0); await bilder(2); await p.evaluate(() => { __tg.kam.gier += Math.PI; }); await bilder(2); }
+  await p.evaluate(() => { const K = __tg.kampf; K.teile.platzen(); K.teile.kappen('Strang_L'); K.uebung[0].ader.kappen(0, K.teile.p.clone()); }); await bilder(3);
+  const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Schacht, Herz, Hülle, Stränge, drei Requien: nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
+  await laden('wieder'); await p.evaluate(() => { __tg.kampf.E.wach = 0; }); for (const [name, x, y, z, vx, vz] of [['Wand vorn', 0, 60, -80, 0, -45], ['Wand rechts', 70, 30, 0, 45, 0], ['Wand hinten', -20, 110, 60, 0, 45]]) {
+    await setze(x, y, z, 0); for (let i = 0; i < 12; i++) { await p.evaluate(([vx, vz]) => { const S = __tg.steuerung; S.amBoden = false; S.v.set(vx, 0, vz); if (S.vy < 0) S.vy = 0.5; }, [vx, vz]); await bilder(12); }
+    const f = await zustand(); pruef(Math.hypot(f.x, f.z) < 170 && f.y > -1, name + ' hält einen auf (' + [f.x, f.y, f.z].map(Math.round).join(', ') + ')'); }
+  await laden('aeterna', { vorspann: true }); await bilder(90); pruef(await p.evaluate(() => !!__tg.kampf.regie) && (await text('#kampf .satz')).length > 10, 'Ankunft läuft mit Untertiteln'); await foto('aeterna_ankunft');
+  await p.keyboard.press('Space'); await bilder(3); pruef(await p.evaluate(() => !__tg.kampf.regie), 'Ankunft lässt sich überspringen');
+  const q = await unterwegs(); pruef(q.auf === 3 && await p.evaluate(() => __tg.kampf.E.id === 'wieder' && localStorage.getItem('requien.stand') === '13'), 'Drei Adern gekappt, auf dem Altar gelandet (' + q.t.toFixed(0) + ' s, ' + q.szenen + ' Szenen)'); await foto('aeterna_altar');
+}
+
+// ---------- Noch einmal: Omen und der Novize zugleich, danach reißt das Herz auf ----------
+if (TEIL === 'wieder') {
+  await laden('wieder'); pruef(await p.evaluate(() => { const K = __tg.kampf; return K.trupp.length === 2 && !K.riesen.bruder.M.gruppe.visible; }), 'Omen und der Novize liegen da, der Bruder ist noch nicht zu sehen');
+  const q = await daumen(170); pruef(q.sieg && q.tode < 2, `Noch einmal: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren`);
+  for (let i = 0; i < 20 && await p.evaluate(() => __tg.kampf.E.id !== 'bruder' || !__tg.kampf.regie); i++) await bilder(60); pruef(await p.evaluate(() => __tg.kampf.E.id === 'bruder' && !!__tg.kampf.regie), 'Danach reißt das Herz auf'); await bilder(500); await foto('bruder_haengt');
+  for (let i = 0; i < 20 && await p.evaluate(() => !!__tg.kampf.regie); i++) await bilder(30); pruef(await p.evaluate(() => { const K = __tg.kampf; return K.G.name === 'bruder' && K.G.M.gruppe.visible && K.G.clip === 'Schlafen' && K.teile.haeute[0].visible && !K.regie; }), 'Er hängt schlafend in seiner Hülle, das Spiel geht weiter');
+  await laden('wieder'); const m = await spieler(6500, 1), z = await zustand(); pruef(z.etappe === 14, 'Noch einmal mit zwei einzelnen Seilen (Maus): ' + bericht(m));
+}
+
+// ---------- Der Bruder: drei Stränge, vier Schnitte, der zugenähte Mund, die Wahl, zwei Enden ----------
+if (TEIL === 'bruder') {
+  await nachladen(); await laden('bruder'); await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; }); await bilder(2); await p.evaluate(() => { __tg.ohneBild = true; });
+  const zeigen = async name => { await p.evaluate(() => { __tg.ohneBild = false; }); await bilder(2); await p.evaluate(() => { __tg.ohneBild = true; }); await foto(name); };
+  await p.evaluate(() => { const K = __tg.kampf, G = K.G; K.gesehen = { bruder: true }; K.auftritt(); K.verletzenEcht = K.verletzen; K.verletzen = () => false; G.waehlenEcht = G.waehlen; G.waehlen = () => {}; K.S.lenker = () => { K.S.v.set(0, 0, 0); K.S.vy = 0; return 0; }; }); await bilder(20);
+  const lage = () => p.evaluate(() => { const G = __tg.kampf.G; return ['Nacken', 'Strang_L', 'Strang_M', 'Strang_R'].map(n => G.zone(n).zustand).join(' ') + ' ' + G.kerben; }), hieb = n => p.evaluate(n => { const G = __tg.kampf.G; return G.treffer(G.zone(n), 25); }, n);
+  const warte = async (wort, max = 40) => { for (let i = 0; i < max && !(await lage()).startsWith(wort); i++) await bilder(30); return (await lage()).startsWith(wort); };
+  pruef(await lage() === 'aus an an an 0', 'Drei Stränge halten ihn, der Nacken ist zu');
+  // Er wirft einen Haken: wer stehen bleibt, wird getroffen
+  await p.evaluate(() => { const K = __tg.kampf, G = K.G, S = K.S; S.zurueck(S.fuss.clone().set(G.p.x + Math.sin(G.gier) * 52, 0.1, G.p.z + Math.cos(G.gier) * 52), G.gier); }); await bilder(4);
+  await p.evaluate(() => { const K = __tg.kampf, G = K.G; window.__getroffen = 0; K.verletzen = () => { __getroffen++; return true; }; G.beginnen('Wurf_R', { art: 'wurf', s: 'R' }); }); let flog = false; for (let i = 0; i < 60; i++) { await bilder(5); flog ||= await p.evaluate(() => __tg.kampf.teile.fliegt === 'R'); }
+  pruef(flog && await p.evaluate(() => __getroffen === 1 && !__tg.kampf.teile.fliegt), 'Er wirft einen Haken, trifft einmal und holt ihn wieder ein'); await p.evaluate(() => { __tg.kampf.verletzen = () => false; });
+  pruef(await hieb('Strang_L') === 'strang', 'Der erste Strang ist durch'); pruef(await warte('an ') && (await lage()).includes('zerschlagen aus aus'), 'Der Nacken liegt frei, die anderen Stränge zieht er weg'); await zeigen('bruder_strang');
+  pruef(await hieb('Nacken') === 'kerbe', 'Erster Schnitt'); pruef(await warte('aus zerschlagen an an 1'), 'Danach ist er wieder zu');
+  await hieb('Strang_M'); await warte('an '); await hieb('Nacken'); await warte('aus zerschlagen zerschlagen an 2'); pruef(await hieb('Strang_R') === 'frei', 'Der letzte Strang: er steht frei'); await warte('an '); await hieb('Nacken');
+  pruef(await p.evaluate(() => __tg.kampf.G.zugenaeht), 'Sein Mund ist noch zugenäht'); for (let i = 0; i < 20 && await p.evaluate(() => __tg.kampf.G.clip !== 'Naht_auf'); i++) await bilder(20); await bilder(220); await zeigen('bruder_mund');
+  pruef((await lage()).startsWith('aus ') && await p.evaluate(() => !__tg.kampf.G.zugenaeht), 'Beim dritten Schnitt reißt er sich den Mund auf'); for (let i = 0; i < 90 && await p.evaluate(() => __tg.kampf.G.angriff?.art !== 'mahl'); i++) await bilder(30);
+  pruef(await p.evaluate(() => __tg.kampf.G.angriff?.art === 'mahl') && (await lage()).startsWith('an '), 'Jetzt frisst er auch, und der Nacken liegt frei'); await bilder(200); await zeigen('bruder_frisst');
+  const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
+  await laden('bruder'); const q = await daumen(220); pruef(q.sieg && q.tode < 2, `Bruder: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren, dreht höchstens ${q.drehung.toFixed(0)}° je Sekunde`);
+  const wahl = async () => { for (let i = 0; i < 40 && !(await p.evaluate(() => document.querySelector('#kampf .ende').classList.contains('wahl'))); i++) await bilder(60); return await p.isVisible('#kampf .ende [data-e=a]') && await p.isVisible('#kampf .ende [data-e=b]') && await p.isHidden('#kampf .ende [data-e=noch]'); };
+  pruef(await wahl(), 'Er kniet, die Maske fällt, das Spiel fragt'); await bilder(600); await p.evaluate(() => { __tg.kampf.tipp = true; }); await bilder(6800); pruef(await wahl() && await p.evaluate(() => !!__tg.kampf.regie), 'Und wartet, so lange man will'); await zeigen('bruder_wahl');
+  const ende = async (n, titel) => { await p.click(`#kampf .ende [data-e=${n}]`); await bilder(1200); pruef(await p.isVisible('#kampf .abspann') && await p.evaluate(() => !!__tg.kampf.regie), 'Abspann läuft'); await zeigen('ende_' + n); await bilder(1700); pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.isHidden('#kampf .ende [data-e=weiter]') && await p.isHidden('#kampf .ende [data-e=a]') && (await text('#kampf .ende b')) === titel && await p.evaluate(n => localStorage.getItem('requien.stand') === '15' && localStorage.getItem('requien.ende') === n && +localStorage.getItem('requien.bruder') > 0, n), 'Ende: ' + titel); };
+  await ende('a', 'Aeterna ist gefallen');
+  await p.click('#kampf .ende [data-e=noch]'); await bilder(60); await p.evaluate(() => { __tg.kampf.auftritt(); }); await bilder(20); pruef(await lage() === 'aus an an an 0' && await p.evaluate(() => { const K = __tg.kampf; return !K.endet && !K.heldWeg && K.teile.straenge.every(s => !s.lose) && K.G.zugenaeht; }), 'Noch einmal: alles wieder wie vorher');
+  await laden('bruder'); const m = await spieler(11000, 1); pruef(await p.evaluate(() => !__tg.kampf.G.lebt), 'Bruder mit zwei einzelnen Seilen (Maus): ' + bericht(m));
+  if (await wahl()) await ende('b', 'Du schlägst jetzt');
 }
 
 // ---------- Bewohner: Hunger, Jagd, Mahl, Rettung, Zertreten, die Szene nach dem Erwachen, der Küster ----------

@@ -66,6 +66,10 @@ export const STIMMUNG = {
     himmel: ['#2A1D1F', '#5A3330', '#96503A'], tiefe: ['#6B382C', '#40231F', '#1D1010'], wolke: ['#9A6151', '#583B38', '#2F2326'],
     sonnlicht: '#FFA372', sonne: '#FFB88A',
   },
+  schacht: {   // Aeterna: im Baum. Andersherum als draußen: Nur oben ist es hell, ringsum ist es dunkel, warm und feucht wie in einem Mund
+    himmel: ['#D8A88A', '#8A5040', '#512A26'], tiefe: ['#4E211F', '#331516', '#170A0C'], wolke: ['#B07A68', '#6B4540', '#3A2628'],
+    sonnlicht: '#FFB594', sonne: '#FFD0B0',
+  },
 };
 export const stimmungSetzen = name => { if (STIMMUNG[name]) Object.assign(PALETTE, STIMMUNG[name]); };
 export const FARBEN = {

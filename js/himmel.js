@@ -1,8 +1,8 @@
 // Himmel: blasser Morgen hinter Dunst, ziehende Wolkenschleier, die Sonne als heller Fleck. Farben nur aus farben.js.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.6';
-import { rauschKarte } from './rauschbild.js?v=r0.6';
-import { WELT, himmelGrund } from './stoffe.js?v=r0.6';
+import { PALETTE } from './farben.js?v=r0.7';
+import { rauschKarte } from './rauschbild.js?v=r0.7';
+import { WELT, himmelGrund } from './stoffe.js?v=r0.7';
 
 const { Fn, cameraPosition, color, dot, max, mix, normalize, positionWorld, pow, smoothstep, texture, vec2, vec3, vec4 } = T.TSL;
 const C = h => color(h), rausch = uvN => texture(rauschKarte(), uvN);

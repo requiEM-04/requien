@@ -1,7 +1,7 @@
 // Malt das Bild für Hauptmenü und Ladebildschirm aus dem echten Wald: Farbbild und Tiefenbild (kulisse.js bewegt damit die Ebenen).
 // Neu laufen lassen, wenn sich Wald, Riese oder Figur sichtbar ändern.
-// Aufruf im Repo-Ordner: node werkzeuge/kulisse.mjs [--welt stadt | naht] [--ziel ordner] [--probe]   → bilder/wald.webp und bilder/wald_tiefe.webp (oder
-// stadt.webp, naht.webp und ihre Tiefe; Probe: klein, nur Farbbild)
+// Aufruf im Repo-Ordner: node werkzeuge/kulisse.mjs [--welt stadt | naht | aeterna] [--ziel ordner] [--probe]   → bilder/wald.webp und bilder/wald_tiefe.webp (oder
+// stadt.webp, naht.webp, aeterna.webp und ihre Tiefe; Probe: klein, nur Farbbild)
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -15,6 +15,7 @@ const PROBE = A.includes('--probe'), WELT = A.includes('--welt') ? A[A.indexOf('
   wald: { wer: 'omen', BLICK: { p: [-12, 17, 62], z: [-2, 27, 14], fov: 54 }, FIGUR: { p: [-10.7, 15.7, 55], v: [7, 2, -8] }, RIESE: { p: [14, 0, 8], gier: -0.32 }, SEILE: [[-34, 46, 10], [10, 66, 0]] },
   stadt: { wer: 'prior', BLICK: { p: [-16, 30, 78], z: [-3, 37, 14], fov: 56 }, FIGUR: { p: [-17.4, 27.2, 71], v: [7, 2, -8] }, RIESE: { p: [16, 0, 0], gier: -0.3 }, SEILE: [[-40, 62, 14], [12, 84, -6]] },
   naht: { wer: 'amme', BLICK: { p: [-20, 20, 14], z: [-15, 35, -50], fov: 60 }, FIGUR: { p: [-20.6, 19.4, 6.6], v: [7, 2, -8] }, RIESE: { p: [13, 0, -58], gier: -0.34 }, SEILE: [[-50, 62, -60], [6, 78, -96]] },
+  aeterna: { wer: 'bruder', BLICK: { p: [-22, 13, 74], z: [-3, 41, 8], fov: 62 }, FIGUR: { p: [-20.9, 15.8, 67.4], v: [7, 2, -8], a: [-12, 53, 52] }, RIESE: { p: [15, 0, 6], gier: -0.3 }, SEILE: [[-48, 60, 22], [6, 84, 0]] },
 }[WELT];
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: PROBE ? { width: 1280, height: 720 } : { width: 2560, height: 1440 } });
@@ -32,7 +33,7 @@ await p.evaluate(([F, R, L, wer]) => {
   const g = __tg, K = g.kampf, S = g.steuerung, G = K.riesen[wer], V = (...a) => S.fuss.clone().set(...a), v = V(...F.v), blick = Math.atan2(v.x, v.z);
   G.ort.set(...R.p); G.blick0 = R.gier; G.neu(true); G.zustand = 'fest'; K.G = G; K.phase = 'bild'; K.immer = true; G.zone('Knie_L').setzen('aus'); G.zone('Knie_R').setzen('aus');
   S.zurueck(V(...F.p), blick); K.haken.an = false;
-  S.lenker = () => { S.amBoden = false; S.v.set(v.x, 0, v.z); S.vy = v.y; S.blick = blick; S.tempoEcht = Math.hypot(v.x, v.z); S.haken = { a: V(-1, 40, 20) }; S.kapsel.koerper.setNextKinematicTranslation(S.kapsel.koerper.translation()); return S.tempoEcht; };
+  S.lenker = () => { S.amBoden = false; S.v.set(v.x, 0, v.z); S.vy = v.y; S.blick = blick; S.tempoEcht = Math.hypot(v.x, v.z); S.haken = { a: V(...(F.a || [-1, 40, 20])) }; S.kapsel.koerper.setNextKinematicTranslation(S.kapsel.koerper.translation()); return S.tempoEcht; };
   G.M.spiele('Greifen_R', { blende: 0 });
   K.haken.schritt = () => { G.M.zielBlick(S.fuss); G.M.zielArm('R', S.fuss, 0.35); K.haken.seiten.forEach((q, i) => { if (!q.dran) { q.dran = { a: V(...L[i]) }; q.seil.werfen(q.dran.a); } }); };
 }, [FIGUR, RIESE, SEILE, wer]); await bilder(38);

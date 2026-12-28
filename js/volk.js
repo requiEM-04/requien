@@ -2,7 +2,7 @@
 // sich, reden mit den Händen; bei Angst (WELT.angst) weichen sie zur Wand zurück, ducken sich und zittern. Wer nah vor der Kamera steht
 // (Leute auf der Waage, in den Käfigen), ist dagegen eine richtige Figur (kampf.js, leute). Nur Erwachsene.
 import * as T from 'drei';
-import { Stoff, WELT, zufall2 } from './stoffe.js?v=r0.6';
+import { Stoff, WELT, zufall2 } from './stoffe.js?v=r0.7';
 
 const { abs, attribute, cos, float, instanceIndex, mix, positionGeometry, positionLocal, sin, smoothstep, step, vec2, vec3 } = T.TSL;
 

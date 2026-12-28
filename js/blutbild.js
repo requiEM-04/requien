@@ -1,7 +1,7 @@
 // Blut auf dem Bild: Spritzer, die nach einem nahen Schnitt am Rand landen und hinunterlaufen, und Adern, die bei wenig Leben vom Rand
 // hereinwachsen. Alles wird einmal beim Laden gemalt; im Spiel bewegen sich nur Lage und Deckkraft. Die Mitte bleibt immer frei.
-import { PALETTE, rgba } from './farben.js?v=r0.6';
-import { RUHE } from './ruhe.js?v=r0.6';
+import { PALETTE, rgba } from './farben.js?v=r0.7';
+import { RUHE } from './ruhe.js?v=r0.7';
 
 const zuf = (a, b) => a + Math.random() * (b - a), [HELL, MITTE, DUNKEL] = PALETTE.blut;
 const leinwand = (b, h = b) => { const c = document.createElement('canvas'); c.width = b; c.height = h; return [c, c.getContext('2d')]; };
