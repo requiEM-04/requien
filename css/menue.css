@@ -133,7 +133,12 @@ body.einstellungen-offen #hauptmenue .marke .zeichen { display: none; }
   nav.menue .trenner { margin-top: .1rem; margin-bottom: .1rem; }
   nav.menue { gap: .1rem; }
   nav.menue .punkt { padding-top: .55rem; padding-bottom: .55rem; }
-  #hauptmenue .einstellungen { padding: .8rem 1.1rem .7rem; }
+  /* Tafeln stehen mitten im Bild: neben dem Menü wären sie breiter als der Platz bis zum linken Rand */
+  #hauptmenue .einstellungen { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(40rem, calc(100vw - 2 * max(14px, var(--rl), var(--rr)))); max-height: calc(100dvh - 16px); overflow-y: auto; scrollbar-width: none; padding: .8rem 1.1rem .7rem; background: linear-gradient(180deg, rgba(30, 18, 16, .88), rgba(23, 19, 13, .82)); }
+  #hauptmenue:has(.einstellungen:not([hidden])) :is(.marke, .fuss) { visibility: hidden; }
+  #hauptmenue .einstellungen .zurueck { position: sticky; bottom: 0; margin-top: .7rem; background: rgba(20, 11, 10, .94); }
+  body.pad #hauptmenue .einstellungen { top: 8px; transform: translateX(-50%); max-height: calc(100dvh - 56px); }
+  .kapitel { max-height: none; }
   .glas .zeile { margin: .35rem 0; }
 }
 
