@@ -1,5 +1,5 @@
 /* REQUIEN: Hauptmenü, Glastafel und Ladebildschirm über der Kulisse (kulisse.js). Keine runden Ecken, sondern 45°-Fasen (clip-path).
-   Ruhige Punkte leuchten im Mondlicht, „Spielen“ und alles Laufende in Signalorange. */
+   Ruhige Punkte leuchten im Mondlicht, „Spielen“ und alles Laufende in Signalorange, durch Zeichen und Schriftzug läuft Blut. */
 
 /* ---------- Kulisse ---------- */
 #kulisse { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 9; display: block; background: var(--tief); transition: opacity .7s ease; }
@@ -13,14 +13,15 @@ html:has(#kulisse:not(.weg)) { background: var(--tief); }
 /* ohne Vorsatz: <use> sieht die Umgebung des Zeichens nicht */
 .maske { fill: #E9E0CC; }
 .zug { fill: none; stroke: #2E261A; stroke-width: 2.4; }
-.schnitt { fill: var(--signal); }
+.schnitt { fill: var(--blut); }
 /* Schriftzug: von einem Schnitt geteilt, die untere Hälfte ist verrutscht */
 .marke h1 { position: relative; margin: 0; font: 700 clamp(40px, min(6vw, 13vh), 92px)/1 var(--schrift); letter-spacing: .1em; padding-left: .1em; text-transform: uppercase; color: transparent; }
-.marke h1::before, .marke h1::after { content: "Requien"; position: absolute; inset: 0; padding-left: .1em; color: var(--ui-schrift); text-shadow: 0 0 34px rgba(20, 17, 12, .55); }
+.marke h1::before, .marke h1::after { content: "Requien"; position: absolute; inset: 0; padding-left: .1em; color: var(--ui-schrift); text-shadow: 0 0 34px rgba(20, 11, 10, .55); }
 .marke h1::before { clip-path: polygon(-10% -30%, 110% -30%, 110% 38%, -10% 63%); }
 .marke h1::after { clip-path: polygon(-10% 65%, 110% 40%, 110% 140%, -10% 140%); transform: translate(.05em, .012em); color: #D8CDB6; }
-.marke .zusatz { position: relative; margin: .5rem 0 0; padding-left: .5em; font: 600 clamp(13px, min(1.5vw, 3.4vh), 22px)/1 var(--schrift); letter-spacing: .5em; text-transform: uppercase; color: var(--signal-hell); text-shadow: 0 1px 10px rgba(20, 17, 12, .9); }
-.marke .unter { margin: .9rem 0 0; font: 600 12px/1 var(--schrift); letter-spacing: .32em; text-transform: uppercase; color: var(--mondlicht); opacity: .85; text-shadow: 0 1px 8px rgba(20, 17, 12, .9); }
+.marke h1 .lauf { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 1; }
+.marke .zusatz { position: relative; margin: .5rem 0 0; padding-left: .5em; font: 600 clamp(13px, min(1.5vw, 3.4vh), 22px)/1 var(--schrift); letter-spacing: .5em; text-transform: uppercase; color: var(--signal-hell); text-shadow: 0 1px 10px rgba(20, 11, 10, .9); }
+.marke .unter { margin: .9rem 0 0; font: 600 12px/1 var(--schrift); letter-spacing: .32em; text-transform: uppercase; color: var(--mondlicht); opacity: .85; text-shadow: 0 1px 8px rgba(20, 11, 10, .9); }
 
 /* ---------- Hauptmenü ---------- */
 #hauptmenue { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -28,7 +29,7 @@ html:has(#kulisse:not(.weg)) { background: var(--tief); }
 #hauptmenue[hidden] { display: none; }
 /* Abdunklung zum Rand, damit Schrift vor jeder Stelle der Kulisse steht */
 #hauptmenue::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse 24% 44% at 21.5vw 52%, rgba(20, 17, 12, .62), transparent 100%), radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(20, 17, 12, .5)); }
+  background: radial-gradient(ellipse 24% 44% at 21.5vw 52%, rgba(20, 11, 10, .62), transparent 100%), radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(20, 11, 10, .5)); }
 #hauptmenue .marke { margin-bottom: 2.4rem; opacity: 0; transform: translateY(-8px); transition: opacity .9s ease, transform .9s ease; }
 body.menue-da #hauptmenue .marke { opacity: 1; transform: none; }
 
@@ -36,12 +37,12 @@ nav.menue { display: flex; flex-direction: column; align-items: stretch; gap: .4
 nav.menue .punkt {
   --f: 8px; position: relative; display: block; width: 100%; padding: .8rem 2.4rem; text-align: center; cursor: pointer;
   font: 600 clamp(14px, 1.1vw, 19px)/1 var(--schrift); letter-spacing: .2em; text-transform: uppercase;
-  color: rgba(244, 239, 230, .8); background: transparent; border: 0; text-shadow: 0 1px 8px rgba(20, 17, 12, .95);
+  color: rgba(244, 239, 230, .8); background: transparent; border: 0; text-shadow: 0 1px 8px rgba(20, 11, 10, .95);
   opacity: 0; transform: translateY(6px); transition: opacity .6s ease, transform .6s ease, color .2s ease;
 }
 /* Rahmen mit Fasen, erscheint beim Darüberfahren */
 nav.menue .punkt::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; clip-path: var(--fase);
-  background: linear-gradient(90deg, rgba(28, 24, 18, .2), rgba(28, 24, 18, .78) 18%, rgba(28, 24, 18, .78) 82%, rgba(28, 24, 18, .2));
+  background: linear-gradient(90deg, rgba(30, 18, 16, .2), rgba(30, 18, 16, .78) 18%, rgba(30, 18, 16, .78) 82%, rgba(30, 18, 16, .2));
   box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .32); opacity: 0; transition: opacity .2s ease; }
 /* Lichtstrich, wächst von der Mitte aus */
 nav.menue .punkt::after { content: ""; position: absolute; left: 50%; right: 50%; bottom: 0; height: 2px; pointer-events: none;
@@ -58,7 +59,7 @@ nav.menue .punkt:hover .raute, nav.menue .punkt:is(:focus-visible, .pf) .raute {
 /* „Spielen“: größer, Signalorange */
 nav.menue .punkt.haupt { font-size: clamp(17px, 1.4vw, 24px); color: var(--ui-schrift); padding-top: 1rem; padding-bottom: 1rem; }
 nav.menue .punkt.haupt:hover, nav.menue .punkt.haupt:is(:focus-visible, .pf) { color: var(--signal-hell); }
-nav.menue .punkt.haupt::before { box-shadow: inset 0 0 0 1px rgba(232, 121, 43, .7); background: linear-gradient(90deg, rgba(150, 66, 28, .12), rgba(28, 24, 18, .82) 18%, rgba(28, 24, 18, .82) 82%, rgba(150, 66, 28, .12)); }
+nav.menue .punkt.haupt::before { box-shadow: inset 0 0 0 1px rgba(232, 121, 43, .7); background: linear-gradient(90deg, rgba(150, 66, 28, .12), rgba(30, 18, 16, .82) 18%, rgba(30, 18, 16, .82) 82%, rgba(150, 66, 28, .12)); }
 nav.menue .punkt.haupt::after { background: linear-gradient(90deg, transparent, var(--signal) 30%, #FFE3B0 50%, var(--signal) 70%, transparent); box-shadow: 0 0 12px 1px rgba(232, 121, 43, .75); }
 nav.menue .punkt.haupt .raute { background: var(--signal); }
 nav.menue .trenner { height: 1px; margin: .3rem 2.4rem; background: linear-gradient(90deg, transparent, rgba(214, 200, 168, .35), transparent); opacity: 0; transition: opacity .8s; }
@@ -88,9 +89,9 @@ body.einstellungen-offen #hauptmenue .marke .zeichen { display: none; }
 
 /* ---------- Glastafel (Einstellungen) ---------- */
 .glas { --f: 12px; position: relative; padding: 1.3rem 1.5rem 1.1rem; clip-path: var(--fase);
-  background: linear-gradient(180deg, rgba(28, 24, 18, .74), rgba(23, 19, 13, .62));
+  background: linear-gradient(180deg, rgba(30, 18, 16, .74), rgba(23, 19, 13, .62));
   -webkit-backdrop-filter: blur(10px) saturate(1.1); backdrop-filter: blur(10px) saturate(1.1);
-  box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .16), inset 0 0 30px rgba(20, 17, 12, .4); }
+  box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .16), inset 0 0 30px rgba(20, 11, 10, .4); }
 /* Lichtlinie oben in Signalorange, klingt zu den Ecken aus */
 .glas::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none;
   background: linear-gradient(90deg, transparent, rgba(232, 121, 43, .5) 22%, var(--signal-hell) 50%, rgba(232, 121, 43, .5) 78%, transparent); }
@@ -107,22 +108,22 @@ body.einstellungen-offen #hauptmenue .marke .zeichen { display: none; }
 #hauptmenue .einstellungen { width: min(33rem, 92vw); }
 .glas .zeile { margin: .65rem 0; }
 .glas .zeile > span { font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: rgba(244, 239, 230, .85); }
-.glas .wahl button { --f: 5px; clip-path: var(--fase); border: 0; box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .25); background: rgba(20, 17, 12, .35); color: var(--ui-leise); font-size: 13px; letter-spacing: .06em; }
+.glas .wahl button { --f: 5px; clip-path: var(--fase); border: 0; box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .25); background: rgba(20, 11, 10, .35); color: var(--ui-leise); font-size: 13px; letter-spacing: .06em; }
 .glas .wahl button:hover:not(:disabled), .glas .wahl button:is(:focus-visible, .pf) { color: var(--ui-schrift); box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .6); }
 .glas .wahl button.an, .glas .wahl button.an:hover:not(:disabled) { color: var(--signal-hell); background: rgba(232, 121, 43, .14); box-shadow: inset 0 0 0 1px var(--signal); }
 .kapitel { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .6rem; max-height: 56vh; overflow-y: auto; }
-.kapitel button { --f: 7px; display: flex; align-items: center; gap: .8rem; min-height: 40px; padding: .3rem .9rem; border: 0; cursor: pointer; clip-path: var(--fase); text-align: left; font: 600 13px/1.15 var(--schrift); letter-spacing: .08em; color: var(--ui-schrift); background: rgba(20, 17, 12, .45); box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .22); }
+.kapitel button { --f: 7px; display: flex; align-items: center; gap: .8rem; min-height: 40px; padding: .3rem .9rem; border: 0; cursor: pointer; clip-path: var(--fase); text-align: left; font: 600 13px/1.15 var(--schrift); letter-spacing: .08em; color: var(--ui-schrift); background: rgba(20, 11, 10, .45); box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .22); }
 .kapitel button i { font-style: normal; min-width: 1.1em; text-align: right; color: var(--signal-hell); font-variant-numeric: tabular-nums; }
 .kapitel button:hover, .kapitel button:is(:focus-visible, .pf) { color: #fff; outline: none; box-shadow: inset 0 0 0 1px var(--signal); background: rgba(232, 121, 43, .14); }
 @media (max-height: 480px) { .kapitel { grid-template-columns: repeat(3, 1fr); gap: .45rem .5rem; max-height: 62vh; } .kapitel button { gap: .55rem; padding: .3rem .6rem; letter-spacing: .03em; } }
 #hauptmenue .einstellungen .zurueck { --f: 7px; display: block; margin: 1.1rem auto 0; padding: .6rem 1.8rem; cursor: pointer; clip-path: var(--fase);
   font: 600 13px/1 var(--schrift); letter-spacing: .22em; text-transform: uppercase; color: rgba(244, 239, 230, .85); background: transparent; border: 0; }
-#hauptmenue .einstellungen .zurueck:hover, #hauptmenue .einstellungen .zurueck:is(:focus-visible, .pf) { color: #fff; outline: none; box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .55); background: rgba(28, 24, 18, .6); }
+#hauptmenue .einstellungen .zurueck:hover, #hauptmenue .einstellungen .zurueck:is(:focus-visible, .pf) { color: #fff; outline: none; box-shadow: inset 0 0 0 1px rgba(214, 200, 168, .55); background: rgba(30, 18, 16, .6); }
 
 /* Handy hochkant: alles mittig */
 @media (max-aspect-ratio: 17/20) {
   #hauptmenue { left: 4vw; width: 92vw; }
-  #hauptmenue::before { background: radial-gradient(ellipse 90% 60% at 50% 50%, rgba(20, 17, 12, .55), transparent 75%); }
+  #hauptmenue::before { background: radial-gradient(ellipse 90% 60% at 50% 50%, rgba(20, 11, 10, .55), transparent 75%); }
   nav.menue { width: min(19rem, 86vw); }
 }
 /* Handy quer: dichter */
@@ -139,7 +140,7 @@ body.einstellungen-offen #hauptmenue .marke .zeichen { display: none; }
 /* ---------- Ladebildschirm ---------- */
 #laden { position: fixed; inset: 0; z-index: 10; display: block; background: transparent; color: var(--ui-schrift); overflow: hidden; }
 #laden::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse 36% 30% at 50% 32%, rgba(20, 17, 12, .45), transparent 100%), radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(20, 17, 12, .6)); }
+  background: radial-gradient(ellipse 36% 30% at 50% 32%, rgba(20, 11, 10, .45), transparent 100%), radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(20, 11, 10, .6)); }
 #laden .mitte { position: absolute; left: 0; right: 0; top: 0; height: 60%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2vh, 18px); padding: 0 16px; }
 #laden .marke h1 { font-size: clamp(40px, min(8.6vw, 17vh), 128px); }
 #laden .marke .unter { margin-top: .8rem; font-size: 13px; }
@@ -147,8 +148,8 @@ body.einstellungen-offen #hauptmenue .marke .zeichen { display: none; }
 #laden .band span { --f: 6px; display: inline-block; clip-path: var(--fase); padding: 7px 18px 6px; background: var(--signal); color: var(--ui-grund);
   font: 600 clamp(10px, 1vw, 12px)/1 var(--schrift); letter-spacing: .3em; text-transform: uppercase; box-shadow: inset 0 -2px 0 var(--signal-tief); }
 #laden .lade-tafel { --f: 10px; margin-top: clamp(6px, 2vh, 18px); width: min(460px, 86vw); padding: 13px 16px 15px; clip-path: var(--fase);
-  background: rgba(28, 24, 18, .84); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
-  box-shadow: inset 0 0 0 1px rgba(255, 163, 82, .3), inset 0 0 26px rgba(20, 17, 12, .5); display: flex; flex-direction: column; gap: 10px; }
+  background: rgba(30, 18, 16, .84); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  box-shadow: inset 0 0 0 1px rgba(255, 163, 82, .3), inset 0 0 26px rgba(20, 11, 10, .5); display: flex; flex-direction: column; gap: 10px; }
 #laden .lade-zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font: 600 12px/1 var(--schrift); letter-spacing: .18em; text-transform: uppercase; }
 #ladeText { margin: 0; color: var(--ui-schrift); font-size: inherit; }
 #ladeProzent { font: 600 13px/1 var(--mono); color: var(--signal-hell); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
@@ -165,7 +166,7 @@ body.einstellungen-offen #hauptmenue .marke .zeichen { display: none; }
 #ladeHinweis button { --f: 4px; clip-path: var(--fase); margin-left: .4em; padding: .3rem .8rem; border: 0; cursor: pointer; background: var(--signal); color: var(--ui-grund); font-weight: 600; }
 /* Tipp unten: dunkle Tafel, Text tippt sich ein, Pfeil blinkt */
 #laden .tipp { --f: 10px; position: absolute; left: 50%; bottom: clamp(14px, 4vh, 40px); transform: translateX(-50%); width: min(640px, 90vw); min-height: 3.6em;
-  padding: 13px 34px 13px 22px; clip-path: var(--fase); background: rgba(28, 24, 18, .9);
+  padding: 13px 34px 13px 22px; clip-path: var(--fase); background: rgba(30, 18, 16, .9);
   box-shadow: inset 3px 0 0 var(--signal), inset 0 0 0 1px rgba(244, 239, 230, .14);
   font: 400 clamp(14px, 1.5vw, 17px)/1.45 var(--schrift); color: var(--ui-schrift); }
 #laden .tipp:empty { visibility: hidden; }

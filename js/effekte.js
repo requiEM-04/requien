@@ -7,9 +7,9 @@
 // Jede Gruppe ist ein Zeichenaufruf; gerechnet wird auf der CPU in festen Feldern (nichts wird im Spiel neu angelegt).
 // Farben nur aus farben.js: Wind warmes Weiß, Bewegung orange, Staub in der Farbe der Karte.
 import * as T from 'drei';
-import { FARBEN, PALETTE } from './farben.js?v=r0.3';
-import { rauschKarte } from './rauschbild.js?v=r0.3';
-import { RUHE } from './ruhe.js?v=r0.3';
+import { FARBEN, PALETTE } from './farben.js?v=r0.5';
+import { rauschKarte } from './rauschbild.js?v=r0.5';
+import { RUHE } from './ruhe.js?v=r0.5';
 
 const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, cross, float, length, max, mix, normalize, positionGeometry, select, sin, smoothstep, step, texture, varying, vec2, vec3, vec4 } = T.TSL;
 const farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
@@ -17,7 +17,7 @@ const F = { weiss: farbe(FARBEN.wind.kern), eis: farbe(FARBEN.wind.rand), orange
 const zuf = (a, b) => a + Math.random() * (b - a);
 
 // Feld aus Instanzen: feste Zahl, Attribute zu je vier Werten, lebende Einträge stehen vorn
-class Feld {
+export class Feld {
   constructor(szene, zahl, namen, form, stoff, ordnung = 3) {
     this.zahl = zahl; this.namen = namen; this.n = 0;
     const g = this.g = new T.InstancedBufferGeometry(); g.index = form.index; g.setAttribute('position', form.attributes.position);
@@ -29,8 +29,8 @@ class Feld {
   fertig(n) { this.netz.visible = n > 0; if (!n) return; this.g.instanceCount = n; for (const k of this.namen) this.a[k].needsUpdate = true; }
 }
 
-const flaeche = (sx = 1, sy = 1) => new T.PlaneGeometry(2, 2, sx, sy);
-function grundstoff() { const m = new T.NodeMaterial(); m.lights = false; m.fog = false; m.transparent = true; m.depthWrite = false; m.side = T.DoubleSide; return m; }
+export const flaeche = (sx = 1, sy = 1) => new T.PlaneGeometry(2, 2, sx, sy);
+export function grundstoff() { const m = new T.NodeMaterial(); m.lights = false; m.fog = false; m.transparent = true; m.depthWrite = false; m.side = T.DoubleSide; return m; }
 
 // ---------- Teilchen ----------
 function teilchenStoff() {
@@ -51,9 +51,9 @@ function teilchenStoff() {
     const form = float(0.94).sub(r).add(n.y.sub(0.5).mul(1.1)).sub(alter.mul(alter).mul(0.6)).sub(alter.mul(0.35)), aB = smoothstep(0.0, 0.75, form).mul(smoothstep(1, 0.7, r)).mul(0.8);
     const ton = smoothstep(-0.5, 0.6, oben.mul(0.55).add(n.x.sub(0.5)).add(form.mul(0.3)));
     const cB = mix(vd.rgb.mul(0.62), vd.rgb, ton);
-    // Keil: Spitze vorn, hinten auslaufend, weißer Kern
+    // Keil: Spitze vorn, hinten auslaufend, weißer Kern (nur wenn er leuchtet: Holz und Eisen haben keinen)
     const y = vq.y, breite = select(y.greaterThan(0.35), float(1).sub(y).div(0.65), y.add(1).div(1.35)), aK = step(abs(vq.x), breite.mul(float(1).sub(alter.mul(0.5))));
-    const cK = mix(vd.rgb, vec3(1), step(abs(vq.x), breite.mul(0.34)).mul(0.8)).mul(vd.a.add(1));
+    const cK = mix(vd.rgb, vec3(1), step(abs(vq.x), breite.mul(0.34)).mul(vd.a.mul(4).min(0.8))).mul(vd.a.add(1));
     const k = step(0.5, vc.y);
     return vec4(mix(cB, cK, k), mix(aB, aK, k).mul(vc.w));
   })();

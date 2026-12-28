@@ -1,7 +1,7 @@
 // Malt das Bild für Hauptmenü und Ladebildschirm aus dem echten Wald: Farbbild und Tiefenbild (kulisse.js bewegt damit die Ebenen).
 // Neu laufen lassen, wenn sich Wald, Riese oder Figur sichtbar ändern.
-// Aufruf im Repo-Ordner: node werkzeuge/kulisse.mjs [--welt stadt] [--ziel ordner] [--probe]   → bilder/wald.webp und bilder/wald_tiefe.webp (oder
-// stadt.webp und stadt_tiefe.webp; Probe: klein, nur Farbbild)
+// Aufruf im Repo-Ordner: node werkzeuge/kulisse.mjs [--welt stadt | naht] [--ziel ordner] [--probe]   → bilder/wald.webp und bilder/wald_tiefe.webp (oder
+// stadt.webp, naht.webp und ihre Tiefe; Probe: klein, nur Farbbild)
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -13,7 +13,8 @@ const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css'
 // Das Requiem steht rechts im Bild, davor hängt die Figur an zwei Seilen; links bleibt es ruhig für das Menü
 const PROBE = A.includes('--probe'), WELT = A.includes('--welt') ? A[A.indexOf('--welt') + 1] : 'wald', { wer, BLICK, FIGUR, RIESE, SEILE } = {
   wald: { wer: 'omen', BLICK: { p: [-12, 17, 62], z: [-2, 27, 14], fov: 54 }, FIGUR: { p: [-10.7, 15.7, 55], v: [7, 2, -8] }, RIESE: { p: [14, 0, 8], gier: -0.32 }, SEILE: [[-34, 46, 10], [10, 66, 0]] },
-  stadt: { wer: 'prior', BLICK: { p: [-16, 30, 78], z: [-3, 37, 14], fov: 56 }, FIGUR: { p: [-14.9, 28.4, 71], v: [7, 2, -8] }, RIESE: { p: [16, 0, 0], gier: -0.3 }, SEILE: [[-40, 62, 14], [12, 84, -6]] },
+  stadt: { wer: 'prior', BLICK: { p: [-16, 30, 78], z: [-3, 37, 14], fov: 56 }, FIGUR: { p: [-17.4, 27.2, 71], v: [7, 2, -8] }, RIESE: { p: [16, 0, 0], gier: -0.3 }, SEILE: [[-40, 62, 14], [12, 84, -6]] },
+  naht: { wer: 'amme', BLICK: { p: [-20, 20, 14], z: [-15, 35, -50], fov: 60 }, FIGUR: { p: [-20.6, 19.4, 6.6], v: [7, 2, -8] }, RIESE: { p: [13, 0, -58], gier: -0.34 }, SEILE: [[-50, 62, -60], [6, 78, -96]] },
 }[WELT];
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: PROBE ? { width: 1280, height: 720 } : { width: 2560, height: 1440 } });

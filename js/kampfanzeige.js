@@ -1,14 +1,15 @@
 // Anzeige im Riesenkampf: Herzen und Gas (mit der Maus unten in der Mitte, sonst oben links), oben Name mit Kerben und Knien, Marke auf der Schwachstelle, Pfeil
 // für Angriffe von außerhalb des Bildes, Zeilen und Szenen-Balken. Hinweise führen in der Reihenfolge, in der man sie braucht.
 import * as T from 'drei';
-import { art } from './geraet.js?v=r0.3';
-import { ZEICHEN } from './touch.js?v=r0.3';
-import { padText } from './pad.js?v=r0.3';
-import { NAMEN } from './namen.js?v=r0.3';
-import { ETAPPEN } from './etappen.js?v=r0.3';
-import { verlassenErlauben } from './browser_tasten.js?v=r0.3';
-import { standLesen, bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.3';
-import { RUHE } from './ruhe.js?v=r0.3';
+import { art } from './geraet.js?v=r0.5';
+import { ZEICHEN } from './touch.js?v=r0.5';
+import { padText } from './pad.js?v=r0.5';
+import { NAMEN } from './namen.js?v=r0.5';
+import { ETAPPEN } from './etappen.js?v=r0.5';
+import { verlassenErlauben } from './browser_tasten.js?v=r0.5';
+import { standLesen, bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.5';
+import { RUHE } from './ruhe.js?v=r0.5';
+import { Blutbild } from './blutbild.js?v=r0.5';
 
 const k = t => `<kbd>${t}</kbd>`, z = n => `<i class="zeichen-knopf">${ZEICHEN[n]}</i>`;
 // Immer nur einer, in der Reihenfolge, in der man es braucht. da(K, H): gelernt (so lange wie dauer); wann: erst dann zeigen;
@@ -27,6 +28,7 @@ const HINWEISE = [
   { alle: () => 'Der Schleier deckt ihren Nacken. Bleib hinter ihr, bis sie singt', wann: K => K.phase === 'kampf' && K.G.name === 'weide', da: K => K.etappe > 3 || K.G.kerben > 0 || K.G.zone('Nacken').zustand === 'an', dauer: 0 },
   { alle: () => 'Sein Hals ist oben offen. Flieg über ihn, oder brich ihm beide Knie', wann: K => K.phase === 'kampf' && K.G.name === 'hoch', da: K => K.etappe > 4 || K.G.kerben > 0 || K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
   { alle: () => 'Ist der Nacken geschützt, brich ihm ein Knie', wann: K => K.phase === 'kampf' && K.G.knie && K.G.zone('Nacken').zustand !== 'an' && !K.G.kniet, da: K => K.etappe > 5 || K.G.zone('Knie_L').zustand === 'zerschlagen' || K.G.zone('Knie_R').zustand === 'zerschlagen', dauer: 0 },
+  { alle: () => 'Eine Haube deckt ihren Nacken. Greift sie in die Wand, schneid ihr das Handgelenk auf', wann: K => K.phase === 'kampf' && K.G.gelenke && K.G.zone('Nacken').zustand !== 'an', da: K => K.G.gelenke && (K.G.kerben > 0 || K.G.zone('Nacken').zustand === 'an'), dauer: 0 },
   { alle: () => 'Seine Hände decken den Nacken. Zerschlag ihm eine Maske am Hinterkopf', wann: K => K.phase === 'kampf' && K.G.masken && K.G.zone('Nacken').zustand !== 'an', da: K => K.G.masken && K.G.paar.some(n => K.G.zone(n).zustand === 'zerschlagen'), dauer: 0 },
 ];
 
@@ -42,7 +44,7 @@ export class Kampfanzeige {
     document.body.appendChild(e); const $ = s => e.querySelector(s);
     this.t = { herzen: [...e.querySelectorAll('.herzen i')], gas: $('.gas i'), gasBox: $('.gas'), gegner: $('.gegner'), name: $('.gegner b'), kerben: [...e.querySelectorAll('.kerben i')], knie: [...e.querySelectorAll('.kerben u')], marke: $('.marke'), pfeil: $('.pfeil'), tipp: $('.tipp'), zeile: $('.zeile-gross'), griff: $('.griff'), titel: $('.titel'), weiss: $('.weiss'), rot: $('.rot'), skip: $('.skip'), satz: $('.satz'), ziel: $('.ziel'), logo: $('.logo'), ende: $('.ende') };
     this.t.ende.querySelector('[data-e=weiter]').addEventListener('click', () => this.weiter()); this.t.ende.querySelector('[data-e=noch]').addEventListener('click', () => this.nochmal()); this.t.ende.querySelector('[data-e=menue]').addEventListener('click', () => document.querySelector('#zumMenue').click());
-    $('.logo b').textContent = NAMEN.titel; $('.logo span').textContent = NAMEN.titelUnter; this.schlange = []; this.satzT = 0;
+    $('.logo b').innerHTML = NAMEN.titel + '<svg class="lauf" aria-hidden="true"><use href="#lauf"/></svg>'; $('.logo span').textContent = NAMEN.titelUnter; this.schlange = []; this.satzT = 0; this.blut = new Blutbild(e);
   }
   setze(n, w, f) { if (this.z[n] !== w) { this.z[n] = w; f(w); } }
   klasse(el, c, an) { this.setze(c + el.className.split(' ')[0], an, w => el.classList.toggle(c, w)); }
@@ -64,14 +66,15 @@ export class Kampfanzeige {
   titel(a, b) { this.name_ = a; this.t.titel.classList.toggle('lang', a.length > 6); this.t.titel.querySelector('b').textContent = a; this.t.titel.querySelector('span').textContent = b; this.t.name.textContent = a; this.neustart(this.t.titel); }
   zeile(a, b = '') { const e = this.t.zeile; e.querySelector('b').textContent = a; e.querySelector('span').textContent = b; this.neustart(e); }
   kerbe() { this.neustart(this.t.gegner, 'traf'); }
+  spritzen(st) { this.blut.spritzen(st); }
   getroffen() { this.blinkt = true; this.neustart(this.t.rot); }
   schnitt(p) { const v = this._v.copy(p).project(this.K.kam.k); if (v.z > 1) return; this.t.weiss.style.setProperty('--x', ((v.x + 1) * 50).toFixed(1) + '%'); this.t.weiss.style.setProperty('--y', ((1 - v.y) * 50).toFixed(1) + '%'); this.t.weiss.style.setProperty('--w', (Math.random() * 50 - 25).toFixed(0) + 'deg'); this.neustart(this.t.weiss); }
   griff(u, rest = 0) { this.setze('griffAn', u != null, w => { this.t.griff.classList.toggle('da', w); if (w) this.t.griff.querySelector('b').innerHTML = this.text({ maus: () => k('E') + ' schnell drücken', touch: () => z('hieb') + ' schnell tippen', pad: () => '{R1} schnell drücken' }); }); if (u != null) { this.t.griff.style.setProperty('--u', Math.min(1, u)); this.t.griff.style.setProperty('--r', Math.max(0, rest)); } }
   gefahr(a) { this.gefahrT = 1.1; this.gefahrArt = a.art; }
-  szene(an) { this.el.classList.toggle('szene', an); this.t.skip.innerHTML = an ? this.text({ maus: () => 'Klicken: überspringen', touch: () => 'Tippen: überspringen', pad: () => '{A} überspringen' }) : ''; }
+  szene(an, weg = true) { this.el.classList.toggle('szene', an); this.t.skip.innerHTML = an && weg ? this.text({ maus: () => 'Klicken: überspringen', touch: () => 'Tippen: überspringen', pad: () => '{A} überspringen' }) : ''; }
   text(h) { const a = art(); return a === 'pad' && h.pad ? padText(h.pad()) : (h[a] || h.alle)(); }
   sieg(s, satz = '') { if (this.t.ende.classList.contains('da')) return; const { id } = this.K.E, best = bestLesen(id); if (!best || s < best) bestMerken(s, id); const e = this.t.ende, n = ETAPPEN[this.K.etappe + 1], w = e.querySelector('[data-e=weiter]'); e.querySelector('b').textContent = `${NAMEN[id]} ist erlöst`; w.hidden = !n; if (n) w.textContent = `Weiter nach ${NAMEN[n.welt]}`; e.querySelector('[data-e=noch]').classList.toggle('haupt', !n); e.querySelector('span').textContent = `Zeit ${zeit(s)}${best && s >= best ? ' · Bestzeit ' + zeit(best) : best ? ' · neue Bestzeit' : ''}`; e.querySelector('p').textContent = satz; e.classList.add('da'); document.body.classList.add('kampf-ende'); this.K.immer = true; if (this.K.eingabe.gefangen) this.K.eingabe.loesen(); }   // Maus frei für die zwei Knöpfe, die Szene läuft weiter
-  verloren() { this.el.classList.add('verloren'); this.zeile(this.K.ort.stadt ? 'Sie legen dich dazu' : 'Der Wald behält dich', 'Gleich noch einmal'); }
+  verloren(gefressen = false) { this.el.classList.add('verloren'); this.zeile(gefressen ? 'Gefressen' : this.K.ort.verloren || 'Der Wald behält dich', 'Gleich noch einmal'); }
   // Nächste Welt: Seite neu laden, damit der Speicher der alten frei wird (iPhone). Der Stand ist schon gemerkt
   weiter() { const q = new URLSearchParams(location.search), n = this.K.etappe + 1; for (const k of ['ohnefang', 'etappe']) q.delete(k); q.set('direkt', ''); if (standLesen() !== n) q.set('etappe', ETAPPEN[n].id); verlassenErlauben(); location.search = q.toString().replace(/=(&|$)/g, '$1'); }
   nochmal() { this.t.ende.classList.remove('da'); document.body.classList.remove('kampf-ende'); this.K.immer = false; this.K.szeneAus(); this.K.neu(); this.K.eingabe.fangen(); }
@@ -79,13 +82,14 @@ export class Kampfanzeige {
   bild(dt) {
     const K = this.K, H = this.H, G = K.G, T0 = this.t, cam = K.kam.k; if (K.schonT <= 0) this.blinkt = false;
     this.setze('herzen', K.herzen, n => { T0.herzen.forEach((h, i) => h.classList.toggle('leer', i >= n)); this.el.classList.toggle('knapp', n === 1); });
+    this.blut.leben(K.phase === 'kampf' || K.phase === 'verloren' ? K.herzen : 4);
     this.setze('gas', Math.round(H.gas * 100), n => T0.gas.style.setProperty('--u', n / 100)); this.setze('leer', H.leer, w => T0.gasBox.classList.toggle('leer', w)); this.setze('gasAn', H.gasAn, w => T0.gasBox.classList.toggle('an', w));
     this.setze('kerben', G.id + G.kerben, () => T0.kerben.forEach((h, i) => { h.hidden = i >= G.kerbenVoll; h.classList.toggle('weg', i < G.kerben); })); this.setze('knie', G.masken || (G.knie && G.name === 'omen'), w => T0.knie.forEach(u => { u.hidden = !w; }));
     G.paar.forEach((n, i) => this.setze('paar' + i, G.zone(n).zustand, w => T0.knie[i].classList.toggle('weg', w === 'zerschlagen')));
-    // Marke: klein auf jeder Schwachstelle in Sicht wäre zu viel, darum nur auf dem Ziel des nächsten Hiebs, sonst blass auf der nächsten
+    // Marke: klein auf jeder Schwachstelle in Sicht wäre zu viel, darum nur auf dem Ziel des nächsten Hiebs, sonst blass auf der nächsten (deutlich, wenn sie nur kurz offen liegt)
     const b = innerWidth, h = innerHeight, ziel = K.ziel || (K.phase === 'kampf' && !K.regie ? G.schwachstellen.map(n => G.zone(n)).filter(q => q.zustand === 'an' && (q.name !== 'Nacken' || G.kniet || !G.knie || G.name !== 'omen')).sort((x, y) => x.p.distanceToSquared(K.brust) - y.p.distanceToSquared(K.brust))[0] : null); let da = false;
     if (ziel && !K.griffT && !K.regie) { const v = this._v.copy(ziel.p).project(cam); da = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; if (da) T0.marke.style.transform = `translate(${((v.x + 1) / 2 * b).toFixed(1)}px, ${((1 - v.y) / 2 * h).toFixed(1)}px)`; }
-    this.setze('marke', da ? (K.ziel ? (ziel.name === 'Nacken' && !G.kniet && K.tempo3.length() < K.G.schwelle ? 'langsam' : 'bereit') : 'fern') : '', w => { T0.marke.className = 'marke ' + w; });
+    this.setze('marke', da ? (K.ziel ? (ziel.name === 'Nacken' && !G.kniet && K.tempo3.length() < K.G.schwelle ? 'langsam' : 'bereit') : G.gelenke || G.masken ? 'auf' : 'fern') : '', w => { T0.marke.className = 'marke ' + w; });
     // Pfeil: Angriff kommt, der Riese ist nicht im Bild
     this.gefahrT = Math.max(0, (this.gefahrT || 0) - dt); let pf = false;
     if (this.gefahrT > 0 && K.phase === 'kampf') { const v = this._v.set(G.p.x, 16, G.p.z).applyMatrix4(cam.matrixWorldInverse); if (v.z > -4 || Math.abs(v.x / v.z) > 1.1) { pf = true; T0.pfeil.style.transform = `rotate(${(Math.atan2(v.x, v.z > 0 ? -1 : -v.z) * 57.3 + (v.z > 0 && Math.abs(v.x) < 3 ? 180 : 0)).toFixed(0)}deg)`; } }

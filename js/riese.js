@@ -3,9 +3,10 @@
 // Wechsel: es laufen nie zwei Clips zugleich. Der Unterschied zwischen alter und neuer Haltung klingt samt Restschwung aus,
 // außen (Hand, Finger, Kopf) später als am Rumpf. So trägt jede Bewegung ihre Masse in die nächste, und kein Glied springt.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.3';
-import { Stoff, WELT, dunst } from './stoffe.js?v=r0.3';
-import { rindenDaten } from './rindenbild.js?v=r0.3';
+import { PALETTE } from './farben.js?v=r0.5';
+import { Stoff, WELT, dunst } from './stoffe.js?v=r0.5';
+import { rindenDaten } from './rindenbild.js?v=r0.5';
+import { wundenStoff, Wunden } from './wunden.js?v=r0.5';
 
 const { Fn, abs, attribute, cameraPosition, clamp, color, dot, float, floor, fract, fwidth, max, min, mix, mod, normalGeometry, normalWorld, normalize, positionGeometry, positionWorld, select, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } = T.TSL;
 const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -21,7 +22,7 @@ function rindenKarte() {
 const zeichnung = Fn(([kraft]) => {
   const p = varying(positionGeometry), n = varying(normalGeometry), g = abs(normalize(n)), art = varying(attribute('zone', 'float'));
   const seite = select(g.x.greaterThan(g.z), p.zy, p.xy), uv = select(g.y.greaterThan(0.72), p.xz.div(3.4), seite.div(vec2(3.2, 4.6)));
-  const r = texture(rindenKarte(), uv), rinde = step(art, 0.5).mul(kraft);
+  const r = texture(rindenKarte(), uv), rinde = step(art, 0.5).mul(kraft).mul(varying(attribute('wunde', 'vec4')).y.oneMinus());
   // Mauerfugen für den Kapellenrest (Art 2)
   const q0 = seite.div(vec2(0.95, 0.46)), q = vec2(q0.x.add(mod(floor(q0.y), 2).mul(0.5)), q0.y), f = fract(q), a = fwidth(q0).mul(1.2);
   const fuge = max(float(1).sub(smoothstep(0.03, a.x.add(0.03), min(f.x, f.x.oneMinus()))), float(1).sub(smoothstep(0.06, a.y.add(0.06), min(f.y, f.y.oneMinus())))).mul(step(1.5, art)).mul(step(g.y, 0.7)).mul(clamp(float(0.35).div(a.y), 0, 1));
@@ -31,17 +32,33 @@ const zeichnung = Fn(([kraft]) => {
   t.mulAssign(h0.sub(h1).mul(mix(0.25, 1.5, rinde)).mul(nah).add(1)); t.mulAssign(float(1).sub(smoothstep(0.42, 0.12, h0).mul(rinde).mul(nah).mul(0.42)));
   return t.mul(mix(1, 0.52, max(r.r.mul(rinde).mul(0.85), fuge.mul(0.8)))).mul(r.g.mul(rinde).mul(0.24).add(1));
 });
+// Was die Vesper zugenäht hat und was wieder aufriss (Attribut wunde: x Blut, y Fleisch, z frisch). Blut deckt mit fransiger Kante
+// und behält das Licht der Stelle, Fleisch und frisches Blut glänzen nass. Nichts davon leuchtet
+const hell3 = c => dot(c, vec3(0.3, 0.6, 0.1)), lum = h => { const c = new T.Color(h); return c.r * 0.3 + c.g * 0.6 + c.b * 0.1; };
+function blutLegen(c, aus, rolle) {
+  const w = varying(attribute('wunde', 'vec4')).toVar(), ton = varying(attribute('ton', 'vec4')).rgb, p = varying(positionGeometry), g = abs(normalize(varying(normalGeometry))), [L, , S] = PALETTE[rolle].map(lum);
+  const uv = select(g.x.greaterThan(g.z), p.zy, p.xy).div(vec2(2.3, 5.2)), r = texture(rindenKarte(), uv), k = r.a.mul(0.62).add(r.b.mul(0.38)), dunkel = hell3(ton).mul(2);
+  const licht = clamp(hell3(aus).div(max(dunkel, 0.04)).sub(S).div(L - S), 0, 1).toVar(), b = smoothstep(0.44, 0.58, w.x.add(k.sub(0.5).mul(0.85))).toVar();
+  const [bl, bm, bs] = BLUT.map(x => color(x)), blut = mix(mix(bs, bm, smoothstep(0, 0.42, licht)), mix(bm, bl, 0.62), smoothstep(0.42, 1, licht)).toVar();
+  blut.mulAssign(mix(vec3(0.60, 0.72, 0.62), vec3(1), w.z.mul(0.75).add(0.25)).mul(float(1.12).sub(smoothstep(0.55, 1.1, w.x.add(k.sub(0.5).mul(0.7))).mul(0.42))));      // getrocknet braun, dick fast schwarz
+  blut.mulAssign(clamp(dunkel.mul(0.9).add(0.34), 0, 1)); blut.mulAssign(r.g.mul(0.5).add(0.86));
+  c.mulAssign(k.sub(0.5).mul(w.y).mul(1.1).add(1)); c.assign(mix(c, blut, b.mul(w.y.mul(-0.35).add(0.94))));
+  const V = normalize(cameraPosition.sub(positionWorld)), n = normalize(normalWorld.add(r.rgb.sub(0.5).mul(0.55))), nass = max(b.mul(w.z.mul(0.75).add(0.12)), w.y).mul(clamp(dunkel.mul(1.6), 0.15, 1));
+  const spitz = max(dot(n, normalize(V.add(WELT.sonne))), 0), rand = max(dot(n, V), 0).oneMinus();
+  c.addAssign(vec3(1, 0.9, 0.84).mul(spitz.pow(34).mul(licht.mul(0.75).add(0.10)).add(rand.pow(4).mul(n.y.mul(0.5).add(0.5)).mul(0.14))).mul(nass));
+}
+const BLUT = PALETTE.blut || ['#A3241B', '#5E0F0D', '#1F0505'];
 class RiesenStoff extends Stoff {
   constructor(rolle, kraft) { super({ rolle, ton: true, muster: null, dunst: false, beidseitig: true, riese: kraft }); }
   setupLightingModel() {
     const m = super.setupLightingModel(), fertig = m.finish.bind(m), kraft = this.o.riese;
-    m.finish = b => { fertig(b); const aus = b.context.outgoingLight, c = aus.mul(zeichnung(float(kraft))).toVar();
-      aus.assign(dunst(c, positionWorld)); };
+    m.finish = b => { fertig(b); const aus = b.context.outgoingLight, c = aus.mul(zeichnung(float(kraft))).toVar(); blutLegen(c, aus, this.o.rolle);
+      wundenStoff(c); aus.assign(dunst(c, positionWorld)); };
     return m;
   }
 }
-// Glimmende Stellen: drei harte Stufen, je Zone eigene Kraft (Nacken, Knie_L, Knie_R, Licht im Kopf). Laterne des Küsters und
-// Mund der Kantorin leuchten warm wie eine Kerze, damit sie niemand für eine Schwachstelle hält
+// Glimmende Stellen: drei harte Stufen, je Zone eigene Kraft (Nacken, Knie_L, Knie_R, Licht im Kopf). Alles Licht im Kopf ist warm wie eine
+// Kerze, hellgrün glimmen nur die Schwachstellen. Platz 4 brennt immer: die Laterne im Bauch der Amme
 function glutStoff(kraft, warm) {
   const m = new T.NodeMaterial(); m.lights = false; m.fog = false; m.side = T.DoubleSide;
   m.colorNode = Fn(() => {
@@ -58,7 +75,7 @@ function glutStoff(kraft, warm) {
 const stoffe = {}, ROLLE = { schmal: 'hell' };
 function stoffFuer(n, art) { const rolle = n === 'maske' ? 'maske' : ROLLE[art] || 'rinde'; return stoffe[rolle] || (stoffe[rolle] = new RiesenStoff(rolle, n === 'maske' ? 0.12 : 1)); }
 
-const UNTEN = new T.Vector3(0, -1, 0), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion();
+const UNTEN = new T.Vector3(0, -1, 0), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), eu = new T.Euler();
 // Nachlauf beim Wechsel, je Knochen: Rumpf zuerst, Finger zuletzt
 const NACH = [[/^R?(F\d|D)[bc][LR]$/, 1.85], [/^R?(F\d|D)a[LR]$/, 1.65], [/^R?Hand/, 1.5], [/^(R?Unterarm|R?Dreh|Kopf|Maske)/, 1.35], [/^(R?Oberarm|Hals)/, 1.18], [/^(Schulter|Brust)/, 1.08]], nachlauf = n => (NACH.find(([r]) => r.test(n)) || [0, 1])[1];
 // Schneller als so (rad/s) schwingt beim Wechsel kein Glied: weite Wege brauchen bei der Masse ihre Zeit
@@ -73,11 +90,18 @@ function auslauf(x0, v0, t1, o, K) {
 }
 const stelle = (K, o, t, t1) => t >= t1 ? 0 : ((((K[o] * t + K[o + 1]) * t + K[o + 2]) * t + K[o + 3]) * t + K[o + 4]) * t + K[o + 5];
 
-// Der Prior hat keine Knie, dafür zwei Masken am Hinterkopf: sie nutzen deren Plätze
-const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Maske_L: 1, Maske_R: 2, Kopflicht: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
+// Der Prior hat keine Knie, dafür zwei Masken am Hinterkopf, die Amme zwei wunde Handgelenke: sie nutzen deren Plätze
+const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Maske_L: 1, Maske_R: 2, Gelenk_L: 1, Gelenk_R: 2, Kopflicht: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
+
+// Die Haube der Amme ist Stoff und hängt in Ruhe über dem Nacken: Ein Schnitt in den Nacken darf sie nicht mit aufreißen (wunde.w, wunden.js)
+function stoffOhneSchnitt(o) {
+  const tuch = new Set(o.skeleton.bones.flatMap((k, i) => k.name.startsWith('Haube') ? [i] : [])); if (!tuch.size) return;
+  const { skinIndex: J, skinWeight: W, wunde } = o.geometry.attributes; for (let i = 0; i < J.count; i++) for (let k = 0; k < 4; k++) if (W.getComponent(i, k) > 0.02 && tuch.has(J.getComponent(i, k))) { wunde.setW(i, 0); break; }
+}
 
 // Arten: 'omen' (26 m), 'schmal' (11 m), 'vier' (9 m, auf allen vieren), 'hoch' (32 m, Stelzenbeine, trägt seine Maske als Laterne),
-// 'weide' (20 m, zieht sich mit den Armen, Schleier vor dem Nacken), 'prior' (26 m, gleitet, drei Masken, zweites Armpaar betet über dem Nacken)
+// 'weide' (20 m, zieht sich mit den Armen, Schleier vor dem Nacken), 'prior' (26 m, gleitet, drei Masken, zweites Armpaar betet über dem Nacken),
+// 'amme' (26 m, trägt Lebende im Bauchkorb, Haube vor dem Nacken, greift in die Wand)
 export class Riese {
   constructor(art = 'omen') {
     this.art = art;
@@ -88,11 +112,12 @@ export class Riese {
   // lader: GLTFLoader. pfad: Adresse der GLB (Art des Riesen)
   async laden(lader, { pfad = new URL(`../modelle/riese/${this.art}.glb`, import.meta.url).href, groesse = 1 } = {}) {
     const glb = await lader.loadAsync(pfad), w = glb.scene;
-    this.kraft = uniformArray([1, 1, 1, 0.6], 'float'); this.netze = [];
+    this.kraft = uniformArray([1, 1, 1, 0.6, 1], 'float'); this.netze = [];
     w.traverse(o => {
       if (!o.isMesh) return;
-      const g = o.geometry; for (const n of ['ton', 'zone']) if (g.attributes['_' + n]) { g.setAttribute(n, g.attributes['_' + n]); g.deleteAttribute('_' + n); }
-      const n = o.material.name; o.material = n === 'glut' ? glutStoff(this.kraft, ['hoch', 'weide', 'prior'].includes(this.art)) : stoffFuer(n, this.art); o.frustumCulled = false; o.castShadow = n !== 'glut'; o.receiveShadow = true; this.netze.push(o);
+      const g = o.geometry; for (const n of ['ton', 'zone', 'wunde']) if (g.attributes['_' + n]) { g.setAttribute(n, g.attributes['_' + n]); g.deleteAttribute('_' + n); }
+      if (o.isSkinnedMesh && g.attributes.wunde) stoffOhneSchnitt(o);
+      const n = o.material.name; o.material = n === 'glut' ? glutStoff(this.kraft, true) : stoffFuer(n, this.art); o.frustumCulled = false; o.castShadow = n !== 'glut'; o.receiveShadow = true; this.netze.push(o);
     });
     w.scale.setScalar(groesse); this.groesse = groesse; this.gruppe.add(w); this.knoten = {}; w.traverse(o => { if (o.name) this.knoten[o.name] = o; });
     this.#knochenMerken(w); this.mischer = new T.AnimationMixer(w); this.clips = {}; for (const c of glb.animations) this.clips[c.name] = c;
@@ -102,7 +127,7 @@ export class Riese {
       if (n.startsWith('Zone_')) this.zonen[n.slice(5)] = this.#zoneBauen(n.slice(5), k);
       else if (n.startsWith('Anker_')) this.anker.push({ name: n.slice(6), knoten: k, p: new T.Vector3() });
     }
-    this.spiele('Stehen', { blende: 0 }); this.bild(0); return this;
+    this.wunden = new Wunden(this); this.spiele('Stehen', { blende: 0 }); this.bild(0); return this;
   }
   #zoneBauen(name, k) {
     const riese = this, e = k.userData, bis = new T.Vector3(...e.bis), nr = e.schwach ? GLUTNR[name] : undefined, a = new T.Vector3(), b = new T.Vector3(), m = new T.Vector3();
@@ -112,7 +137,7 @@ export class Riese {
   }
   #knochenMerken(w) {
     let L = null; w.traverse(o => { if (o.isSkinnedMesh && !L) L = o.skeleton.bones; }); const n = L.length;
-    this.knochen = L; this.wurzel = this.knoten.Becken; this.nach = L.map(k => nachlauf(k.name));
+    this.knochen = L; this.wurzel = this.knoten.Becken; this.nach = L.map(k => nachlauf(k.name)); this.insassen = Object.assign(L.filter(k => k.name.startsWith('Insasse')), { t: 0, w: 0.6, o: null });
     const feld = () => ({ q: new Float32Array(n * 4), p: new Float32Array(3) }); this.soll = feld(); this.jetzt = feld(); this.davor = feld(); this.dtDavor = 1 / 60;
     this.rest = { t: 0, ende: 0, achse: new Float32Array(n * 3), K: new Float32Array(n * 6), dauer: new Float32Array(n), pr: new Float32Array(3), pk: new Float32Array(6), pd: 0 };
     this.#lesen(this.soll); this.#lesen(this.jetzt); this.#lesen(this.davor); this.wunsch = 0; this.#behangMerken(L); this.schwung = { gier: null, w: 0, x: 0, v: 0 }; this.gang = { x: 0, z: 0, v: 0, da: false };
@@ -230,12 +255,30 @@ export class Riese {
       if (!d.schleife && t >= d.dauer - 0.001 && this.ende) { const f = this.ende; this.ende = null; f(); }
     }
     this.#blicken(dt); for (const s of ['L', 'R']) this.#greifen(s, dt);
-    // Schleier der Kantorin, Hände des Priors: offen, solange der Clip es sagt. Nur dann liegt der Nacken frei
+    // Schleier der Kantorin, Hände des Priors, Haube der Amme: offen, solange der Clip es sagt. Nur dann liegt der Nacken frei
     const s = a && d.offen && a.time >= d.offen[0] && a.time <= d.offen[1] ? 1 : 0; this.auf += (s - this.auf) * (dt > 0 ? 1 - Math.exp(-dt * (s ? 4.5 : 2.6)) : 0);
-    this.#pendeln(dt); this.#scherbenBild(dt);
+    this.#pendeln(dt); this.#scherbenBild(dt); if (this.insassen.length) this.#insassenBild(dt);
   }
-  // Schleier (Kantorin) oder gefaltete Hände (Prior) verdecken den Nacken
-  get verhuellt() { return (this.art === 'weide' || this.art === 'prior') && this.auf < 0.35 && Math.max(this.blindW.L, this.blindW.R) < 0.6; }
+  // Die Lebenden im Bauch der Amme: jeder für sich wiegt sich, schlägt gegen die Rippen, sieht sich um oder zittert. Schwankt der
+  // Korb, werden sie unruhig. Ist sie tot, halten sie still. Die Knochen stehen in keinem Clip
+  #insassenBild(dt) {
+    const I = this.insassen, d = this.aktion?.getClip().userData, k = this.knoten.Korb; v1.setFromMatrixPosition(k.matrixWorld); I.o ||= v1.clone();
+    const v = dt > 0 ? v1.distanceTo(I.o) / (dt * this.groesse) : 0, tot = d?.erloschen && this.zeit > d.erloschen; I.o.copy(v1);
+    const soll = tot ? 0.12 : this.name === 'Schlafen' ? 0.45 : klemm(0.6 + v * 0.16 + (d?.haengt && this.zeit > d.haengt[0] && this.zeit < d.haengt[1] ? 0.5 : 0), 0, 1.7); I.w += (soll - I.w) * Math.min(1, dt * 1.6); I.t += dt * (0.65 + 0.5 * I.w);
+    for (let i = 0; i < I.length; i++) {
+      const p = i * 2.39996, t = I.t * (0.85 + 0.3 * ((i * 0.618) % 1)) + p * 3, w = I.w; let x = 0.05 * Math.sin(t * 0.9), y = 0.12 * Math.sin(t * 0.5 + p), z = 0.05 * Math.sin(t * 0.7 + p);
+      switch (i % 5) {
+        case 0: x += 0.15 * Math.sin(t * 1.9); break;                                                                        // wiegt sich
+        case 1: x += 0.30 * Math.max(0, Math.sin(t * 2.6)) ** 6; break;                                                      // schlägt gegen die Rippen
+        case 2: y += 0.55 * Math.sin(t * 0.8) * Math.abs(Math.sin(t * 0.8)); break;                                          // sieht sich um
+        case 3: x += 0.10 + 0.025 * Math.sin(t * 21); z += 0.025 * Math.sin(t * 17); break;                                  // zittert
+        default: { const s = Math.max(0, Math.sin(t * 0.9)) ** 14; x -= 0.22 * s; z += 0.20 * s * Math.sin(t * 9); }         // fährt hoch
+      }
+      I[i].quaternion.setFromEuler(eu.set(x * w, y * w, z * w));
+    }
+  }
+  // Schleier (Kantorin), gefaltete Hände (Prior) oder Haube (Amme) verdecken den Nacken
+  get verhuellt() { return (this.art === 'weide' || this.art === 'prior' || this.art === 'amme') && this.auf < 0.35 && Math.max(this.blindW.L, this.blindW.R) < 0.6; }
   // Prior, beide hinteren Masken zerschlagen: je eine Hand hält das eigene Gesicht zu (Haltung aus dem Clip 'Blind', über jede andere
   // Bewegung gelegt), der Nacken liegt frei. Steht der Nacken auf 'aus' (nach einem Schnitt), falten sich die Hände wieder darüber
   #blindBild(dt) {

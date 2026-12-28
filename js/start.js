@@ -1,32 +1,32 @@
-// REQUIEN: startet Grafik und Physik, baut die Welt (wald.js oder stadt.js), lädt Figur und Riesen und läuft dann in einer Schleife mit festem Takt.
+// REQUIEN: startet Grafik und Physik, baut die Welt (wald.js, stadt.js oder naht.js), lädt Figur und Riesen und läuft dann in einer Schleife mit festem Takt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=r0.3';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.3';
-import { physikStart, Kapsel } from './physik.js?v=r0.3';
-import { NAMEN, STATIONEN } from './namen.js?v=r0.3';
-import { ETAPPEN, ersteEtappe } from './etappen.js?v=r0.3';
-import { stimmungSetzen } from './farben.js?v=r0.3';
-import { toon } from './stoffe.js?v=r0.3';
-import { Effekte } from './effekte.js?v=r0.3';
-import { Eingabe } from './eingabe.js?v=r0.3';
-import { Verfolger } from './kamera.js?v=r0.3';
-import { Figur } from './figur.js?v=r0.3';
-import { Steuerung } from './steuerung.js?v=r0.3';
-import { Pruefstand } from './pruefstand.js?v=r0.3';
-import { Regler } from './regler.js?v=r0.3';
-import { W } from './werte.js?v=r0.3';
-import { GRIFF } from './steuerung.js?v=r0.3';
-import { Bewegungston } from './bewegungston.js?v=r0.3';
-import { einstellungenBauen } from './einstellungen.js?v=r0.3';
-import { Anzeige } from './anzeige.js?v=r0.3';
-import { RUHE } from './ruhe.js?v=r0.3';
-import { musikStart, musikSchwung } from './musik.js?v=r0.3';
-import { Bildtakt } from './bildtakt.js?v=r0.3';
-import { SICHT, HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.3';
-import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.3';
-import { padPause } from './padmenue.js?v=r0.3';
-import { wachHalten } from './wach.js?v=r0.3';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.3';
+import { Nachbild } from './nachbild.js?v=r0.5';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.5';
+import { physikStart, Kapsel } from './physik.js?v=r0.5';
+import { NAMEN, STATIONEN } from './namen.js?v=r0.5';
+import { ETAPPEN, ersteEtappe } from './etappen.js?v=r0.5';
+import { stimmungSetzen } from './farben.js?v=r0.5';
+import { toon } from './stoffe.js?v=r0.5';
+import { Effekte } from './effekte.js?v=r0.5';
+import { Eingabe } from './eingabe.js?v=r0.5';
+import { Verfolger } from './kamera.js?v=r0.5';
+import { Figur } from './figur.js?v=r0.5';
+import { Steuerung } from './steuerung.js?v=r0.5';
+import { Pruefstand } from './pruefstand.js?v=r0.5';
+import { Regler } from './regler.js?v=r0.5';
+import { W } from './werte.js?v=r0.5';
+import { GRIFF } from './steuerung.js?v=r0.5';
+import { Bewegungston } from './bewegungston.js?v=r0.5';
+import { einstellungenBauen } from './einstellungen.js?v=r0.5';
+import { Anzeige } from './anzeige.js?v=r0.5';
+import { RUHE } from './ruhe.js?v=r0.5';
+import { musikStart, musikSchwung } from './musik.js?v=r0.5';
+import { Bildtakt } from './bildtakt.js?v=r0.5';
+import { SICHT, HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.5';
+import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.5';
+import { padPause } from './padmenue.js?v=r0.5';
+import { wachHalten } from './wach.js?v=r0.5';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.5';
 
 const Q = new URLSearchParams(location.search);
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
@@ -60,8 +60,8 @@ addEventListener('unhandledrejection', ev => fehler(ev.reason));
 
 async function start() {
   const canvas = $('#welt');
-  // Je Etappe eine Welt: der Wald (wald.js) oder die Stadt (stadt.js). Geladen wird nur, was gebraucht wird; ihr Himmel gilt, bevor Stoffe entstehen
-  const KARTE = await (ETAPPEN[ersteEtappe()].welt === 'stadt' ? import('./stadt.js?v=r0.3') : import('./wald.js?v=r0.3'));
+  // Je Etappe eine Welt: der Wald (wald.js), die Stadt (stadt.js) oder die Naht (naht.js). Geladen wird nur, was gebraucht wird; ihr Himmel gilt, bevor Stoffe entstehen
+  const KARTE = await { wald: () => import('./wald.js?v=r0.5'), stadt: () => import('./stadt.js?v=r0.5'), naht: () => import('./naht.js?v=r0.5') }[ETAPPEN[ersteEtappe()].welt]();
   stimmungSetzen(KARTE.STIMMUNG);
   let { stufe, eigen } = gewaehlteStufe();
   // Handy: hat Safari die Seite beim letzten Mal beendet (zu wenig Speicher), bleibt die Marke stehen und es startet auf „leicht“
@@ -104,7 +104,7 @@ async function start() {
   const gleitR = new T.Vector3();
   kam.gier = START_BLICK;
   const pruef = new Pruefstand($('#messwerte'));
-  const fx = new Effekte(grafik.szene, { staub: KARTE.STAUB });
+  const fx = new Effekte(grafik.szene);
   const tiefe = -30;   // darunter (nie erreichbar, der Boden ist überall): zurück zum Start
   const anzeige = new Anzeige({ steuerung, haken, laufwaende, schienen });
   const bewTon = new Bewegungston();
@@ -311,7 +311,7 @@ async function start() {
     haken.bild(dt, griffBild, grafik.breite, grafik.hoehe, eingabe.gefangen);
     anzeige.bild(dt);
     // Musik folgt dem Schwung: schnell hinauf, langsam wieder hinunter, damit sie nicht bei jedem Stehenbleiben abbricht
-    { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); const P = kampf.phase, still = ['auftritt', 'tod', 'verloren'].includes(P); musikSchwung(P === 'kampf' ? 0.42 + 0.33 * kampf.G.wut + 0.25 * schwung : still ? 0 : schwung, !eingabe.gefangen && !kampf.immer, P === 'kampf' ? 'kampf' : still ? 'warten' : kampf.ort.stadt ? 'stadt' : 'wald'); }
+    { const v = steuerung.amBoden ? vh : Math.hypot(vh, steuerung.vy * 0.7), ziel = Math.max(0, Math.min(1, (v - 2) / 21)); schwung += (ziel - schwung) * Math.min(1, dt * (ziel > schwung ? 0.9 : 0.16)); const P = kampf.phase, still = ['auftritt', 'tod', 'verloren'].includes(P); musikSchwung(P === 'kampf' ? 0.42 + 0.33 * kampf.G.wut + 0.25 * schwung : still ? 0 : schwung, !eingabe.gefangen && !kampf.immer, P === 'kampf' ? 'kampf' : still ? 'warten' : kampf.ort.musik); }
     grafik.lichtFolgen(fz);
     weltBild?.(dt, grafik.kamera, fz);
     grafik.nachbild?.bild(zug);

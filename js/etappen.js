@@ -1,6 +1,6 @@
 // Der Ablauf des Spiels: welche Etappe in welcher Welt spielt, wer dort wartet und wo man beginnt. Ohne drei.js, damit das Menü
 // und start.js ihn vor dem Laden lesen können. Neue Etappen hinten anhängen: der Spielstand (stand.js) zählt die Plätze dieser Liste.
-import { standLesen } from './stand.js?v=r0.3';
+import { standLesen } from './stand.js?v=r0.5';
 
 // start = Haltepunkt (ORTE der Welt), gegner = wer dort wartet (GEGNER unten, auch mehrere zugleich), wach = ab diesem Abstand erwacht
 // er, flug = Höhe, auf der die Seile einen mit Fingern und Controller tragen (etwa Nackenhöhe), decke = darüber wird jeder Aufstieg
@@ -15,6 +15,9 @@ export const ETAPPEN = [
   { id: 'stadt', welt: 'stadt', start: 'ankunft', uebung: true },
   { id: 'zwei', welt: 'stadt', start: 'kanzel', gegner: ['zwei1', 'zwei2'], wach: 64, flug: 17 },
   { id: 'prior', welt: 'stadt', start: 'kanzel', gegner: ['prior'], wach: 78, flug: 46, decke: 78, boss: true },
+  { id: 'naht', welt: 'naht', start: 'ankunft', uebung: true },
+  { id: 'zehnt', welt: 'naht', start: 'waage', gegner: ['zehnt1', 'zehnt2'], wach: 74, flug: 20 },
+  { id: 'amme', welt: 'naht', start: 'waage', gegner: ['amme'], wach: 68, flug: 48, decke: 84, boss: true },
 ];
 export const LETZTE = ETAPPEN.length - 1;
 // hoch = Höhe in m (Modell: 26, 11, 9 m), dreh = Grad je Sekunde, tempo = Trägheit der Bewegungen: größer heißt langsamer,
@@ -31,6 +34,11 @@ export const GEGNER = {
   zwei2: { art: 'schmal', ort: 'west', ab: [-4, 10], blick: 1.35, hoch: 20.5, modell: 11, kerben: 2, tempo: 0.68, dreh: 25, pause: [1.8, 2.8], raum: 22, angriffe: ['Wischen_L', 'Wischen_R'] },
   // Der Prior: masken = zwei Gesichter am Hinterkopf statt der Knie (gegner.js)
   prior: { ort: 'mitte', blick: 0, masken: true, hoch: 60, modell: 26, kerben: 3, tempo: 0.74, dreh: 20, pause: [1.3, 2.2], raum: 40 },
+  // Fütterung an der Naht: ein großer Büßer und ein Novize kommen zugleich zum Trog
+  zehnt1: { art: 'vier', ort: 'west', blick: 2.7, hoch: 20, modell: 9, kerben: 2, tempo: 0.74, dreh: 27, pause: [1.7, 2.7], raum: 29, angriffe: ['Sprung', 'Wischen_L', 'Wischen_R'] },
+  zehnt2: { art: 'schmal', ort: 'ost', blick: 3.5, hoch: 26, modell: 11, kerben: 2, tempo: 0.7, dreh: 23, pause: [1.7, 2.7], raum: 24, angriffe: ['Wischen_L', 'Wischen_R'] },
+  // Die Amme: gelenke = greift in die Wand, das Handgelenk ist der Weg zum Nacken (gegner.js). spaeter = vorher ist sie nicht zu sehen
+  amme: { ort: 'amme', blick: Math.PI, gelenke: true, spaeter: true, hoch: 62, modell: 26, kerben: 3, tempo: 0.72, dreh: 20, pause: [1.8, 2.8], raum: 116 },
 };
 export const platz = id => ETAPPEN.findIndex(e => e.id === id);
 // Womit es losgeht: ?etappe=<id oder Nummer>, sonst die Wahl aus dem Menü (neu = von vorn, k5 = Kapitel an Platz 5), sonst der Spielstand
