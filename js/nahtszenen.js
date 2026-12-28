@@ -7,9 +7,9 @@
 // - Wer aus dem Käfig kommt, steht auf und bleibt stehen. Niemand jubelt: unten warten sie schon.
 // - Das Ende: die Amme fällt vor der Wand auf die Knie, ihr Bauch geht auf, drei leben noch. Erst dann kommt in der Wand das Licht wieder.
 import * as T from 'drei';
-import { NAMEN, SAETZE, DAMM } from './namen.js?v=r0.5';
-import { PALETTE } from './farben.js?v=r0.5';
-import { WELT, toon } from './stoffe.js?v=r0.5';
+import { NAMEN, SAETZE, DAMM } from './namen.js?v=r0.6';
+import { PALETTE } from './farben.js?v=r0.6';
+import { WELT, toon } from './stoffe.js?v=r0.6';
 
 const zuf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 const F = { eisen: farbe(PALETTE.eisen[0]), staub: farbe(PALETTE.staub[0]) }, _q = new T.Quaternion(), _e = new T.Euler();

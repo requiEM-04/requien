@@ -202,7 +202,7 @@ export class Gegner {
     else if (A.art === 'mahl') {
       // Bis zum Griff rückt er sich zurecht, die Hand geht dorthin, wo der Mensch liegt
       const { b, m } = A, g = m.c.opfer?.[0]?.greift ?? A.c.fressen[0]; if (A.t < g) { const x = b.p.x - this.p.x, z = b.p.z - this.p.z, l = Math.hypot(x, z) || 1, u = 1 - Math.exp(-dt * 3.2); this.p.x += x / l * (l - m.reich) * u; this.p.z += z / l * (l - m.reich) * u; this.gier += winkel(Math.atan2(x, z) - m.quer - this.gier) * u; }
-      this.M.zielBlick(A.t < g ? b.p : null); this.arm(dt, A.t > g - 0.55 && A.t < g + 0.06 && m.hand.y < 4 ? 0.75 : 0, A.c.hand || 'R', _d.copy(b.p).setY(0.7)); this.k.fressen.schritt(A.mahl, A.t);
+      this.M.zielBlick(A.t < g ? b.p : null); this.arm(dt, A.t > g - 0.55 && A.t < g + 0.06 && m.hand.y < 4 ? 0.75 : 0, A.c.hand || 'R', _d.copy(b ? b.p : this.p).setY(0.7)); this.k.fressen.schritt(A.mahl, A.t);
     }
     else if (A.art === 'sprung') {
       // Er springt dorthin, wo man beim Absprung war. Trifft er nicht, liegt er einen Moment da

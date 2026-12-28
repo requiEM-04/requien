@@ -3,11 +3,11 @@
 // geschieht, steht in fressen.js. Wer darunter steht, wird zertreten. Schneidet man rechtzeitig, lässt es ihn fallen und er läuft weiter.
 // Alle zusammen sind ein Zeichenaufruf (feste Plätze, Bewegung im Vertex-Schritt), dazu einer für die Laternen. Nur Erwachsene.
 import * as T from 'drei';
-import { Stoff } from './stoffe.js?v=r0.5';
-import { Feld } from './effekte.js?v=r0.5';
-import { hoefeBauen } from './lichter.js?v=r0.5';
-import { freieStrecke } from './physik.js?v=r0.5';
-import { PALETTE } from './farben.js?v=r0.5';
+import { Stoff } from './stoffe.js?v=r0.6';
+import { Feld } from './effekte.js?v=r0.6';
+import { hoefeBauen } from './lichter.js?v=r0.6';
+import { freieStrecke } from './physik.js?v=r0.6';
+import { PALETTE } from './farben.js?v=r0.6';
 
 const { Fn, abs, attribute, cos, cross, float, mix, normalGeometry, normalLocal, positionGeometry, select, sin, step, vec3 } = T.TSL;
 const PLAETZE = 26, zuf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), winkel = a => Math.atan2(Math.sin(a), Math.cos(a));

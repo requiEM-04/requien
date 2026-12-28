@@ -7,8 +7,8 @@
 // übrig, rest: 'weg' = auch die Beine verschwinden im Maul (bei faellt), teilt = er reißt ihn entzwei, quetscht: [von, bis] = es läuft aus ihm heraus, fliesst: [von, bis] = es läuft unten am Knoten Ausfluss
 // wieder heraus (Küster). Zubeissen_R ebenso; fehlt es, führt der Arm allein zum Mund.
 import * as T from 'drei';
-import { toon } from './stoffe.js?v=r0.5';
-import { RUHE } from './ruhe.js?v=r0.5';
+import { toon } from './stoffe.js?v=r0.6';
+import { RUHE } from './ruhe.js?v=r0.6';
 
 const zuf = (a, b) => a + Math.random() * (b - a), _a = new T.Vector3(), _b = new T.Vector3(), _m = new T.Vector3(), _n = new T.Vector3(), _q = new T.Quaternion();
 const KLEID = { rost: 'leinen', leinen: 'hell', kohle: 'holz' }, NAH = 42, UNTEN = new T.Vector3(0, -1, 0);   // bis NAH m ist der Gepackte eine richtige Figur, dahinter reicht sein Platz in bewohner.js

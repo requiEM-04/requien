@@ -1,7 +1,7 @@
 // Spieltest für REQUIEN: Versionen, Menü, Einstellungen, Laufen, Seile, alle Etappen, Niederlage, Finger und Controller.
 // Die Teile hängen nicht voneinander ab und laufen gleichzeitig (je ein eigener Prozess); --nur lauf,seile wählt einzelne aus.
 // Ohne Server: Playwright liefert die Dateien direkt aus dem Repo. SwiftShader und ?webgl (Headless-WebGPU bricht ab).
-// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,seile,siedlung,novize,buesser,kantorin,kuester,omen,niederlage,touch,daumen,pad,stadt,zwei,prior,naht,zehnt,amme] [--bilder ordner]
+// Aufruf im Repo-Ordner: node werkzeuge/test/spieltest.mjs [--nur menue,lauf,seile,siedlung,novize,buesser,kantorin,kuester,omen,niederlage,touch,daumen,pad,stadt,zwei,prior,naht,zehnt,amme,fressen] [--bilder ordner]
 import { createRequire } from 'node:module';
 import { readFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
@@ -15,7 +15,7 @@ if (BILDER) mkdirSync(BILDER, { recursive: true });
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 
 // ---------- Verteiler: ohne --teil je Teil ein Prozess, höchstens vier zugleich ----------
-const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'kantorin', 'kuester', 'omen', 'niederlage', 'touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior', 'naht', 'zehnt', 'amme'];
+const TEILE = ['menue', 'lauf', 'seile', 'siedlung', 'novize', 'buesser', 'kantorin', 'kuester', 'omen', 'niederlage', 'touch', 'daumen', 'pad', 'stadt', 'zwei', 'prior', 'naht', 'zehnt', 'amme', 'fressen'];
 const TEIL = arg.includes('--teil') ? arg[arg.indexOf('--teil') + 1] : null;
 if (!TEIL) {
   const nur = arg.includes('--nur') ? arg[arg.indexOf('--nur') + 1].split(',') : TEILE, schlange = [...nur];
@@ -36,7 +36,7 @@ let ok = true;
 const pruef = (bed, text) => { console.log((bed ? 'OK   ' : 'FEHL ') + text); if (!bed) ok = false; };
 
 // ---------- Versionen: jeder Modul-Import trägt dieselbe ?v=, nur requien.-Schlüssel ----------
-const VERSION = 'r0.5';
+const VERSION = 'r0.6';
 if (TEIL === 'menue') {
   const dateien = ['index.html', ...readdirSync(join(W, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)], falsch = [];
   for (const f of dateien) {
@@ -355,6 +355,30 @@ if (TEIL === 'amme') {
   await laden('amme'); const q = await daumen(200); pruef(q.sieg && q.tode < 2, `Amme: vom trägen Daumen erlöst in ${q.t.toFixed(0)} s, ${q.verletzt}-mal verletzt, ${q.tode}-mal verloren, dreht höchstens ${q.drehung.toFixed(0)}° je Sekunde`);
   await bilder(1400); pruef(await p.isVisible('#kampf .ende [data-e=noch]') && await p.isHidden('#kampf .ende [data-e=weiter]') && await p.evaluate(() => localStorage.getItem('requien.stand') === '12' && +localStorage.getItem('requien.amme') > 0), 'Schlusstafel, alles geschafft, Bestzeit'); await foto('amme_ende');
   await laden('amme'); const m = await spieler(13000, 1); pruef((await zustand()).phase === 'ende', 'Amme mit zwei einzelnen Seilen (Maus): ' + bericht(m));
+}
+
+// ---------- Bewohner: Hunger, Jagd, Mahl, Rettung, Zertreten, die Szene nach dem Erwachen, der Küster ----------
+if (TEIL === 'fressen') {
+  const los = () => p.evaluate(() => { const K = __tg.kampf; K.gesehen = { [K.E.id]: true }; K.auftritt(); K.verletzen = () => false; K.schonT = 1e9; for (const g of K.trupp) { g.waehlen = () => { g.kalt = 1; }; g.mahlT = 0.5; } });
+  const warte = async (f, max = 120) => { for (let i = 0; i < max; i++) { if (await p.evaluate(f)) return true; await bilder(12); } return false; }, leute = () => p.evaluate(() => { const B = __tg.kampf.bewohner; return { hier: B.hier.length, zahl: B.zahl, tot: B.tot, leben: B.leben }; });
+  await nachladen(); await laden('schmal'); await p.evaluate(() => { __tg.ohneBild = false; __tg.grafik.stufeSetzen = __tg.grafik.aufloesung = () => {}; __neu.shader = __neu.netze = 0; }); await bilder(2); await p.evaluate(() => { __tg.ohneBild = true; });
+  await los(); const a = await leute(); pruef(a.hier === 7 && a.tot === 0, 'Sieben Pilger auf der Lichtung');
+  pruef(await warte(() => !!__tg.kampf.G.jagd, 60), 'Der Novize hat Hunger und sucht sich einen aus'); pruef(await warte(() => __tg.kampf.G.angriff?.art === 'mahl'), 'Er geht hin, der Mensch stolpert, die Hand kommt');
+  pruef(await warte(() => __tg.kampf.fressen.mahle[0]?.opfer[0].da), 'Gepackt'); const weit = await p.evaluate(() => { const q = __tg.kampf.fressen.mahle[0], o = q.opfer[0]; return o.b.p.distanceTo(q.G.M.punkt(o.knoten, o.b.p.clone())); }); pruef(weit < 2, 'Er steckt wirklich in der Hand (' + weit.toFixed(1) + ' m)');
+  await p.evaluate(() => { __tg.ohneBild = false; }); await bilder(1); await p.evaluate(() => { __tg.ohneBild = true; }); pruef(await p.evaluate(() => __tg.kampf.G.zone('Nacken').zustand === 'an'), 'Dabei liegt sein Nacken frei');
+  pruef(await warte(() => __tg.kampf.bewohner.tot === 1), 'Gefressen'); await foto('fressen'); pruef(await warte(() => !__tg.kampf.G.angriff), 'Danach geht der Kampf weiter'); const b = await leute(); pruef(b.leben === b.zahl - 1, b.leben + ' von ' + b.zahl + ' leben noch');
+  // Rettung: schneiden, solange er noch ganz ist
+  await p.evaluate(() => { const K = __tg.kampf; K.herzen = 2; K.G.mahlT = 0; }); pruef(await warte(() => { const o = __tg.kampf.fressen.mahle[0]?.opfer[0]; return o?.da && !o.nr; }, 300), 'Er holt sich den Nächsten');
+  await p.evaluate(() => { const G = __tg.kampf.G; G.treffer(G.zone('Nacken'), 30); }); await bilder(3); const c = await p.evaluate(() => { const K = __tg.kampf; return { herzen: K.herzen, frei: K.fressen.frei }; }); await bilder(240); const d = await leute(); pruef(c.herzen === 3 && c.frei && d.tot === b.tot, 'Wer rechtzeitig schneidet, rettet ihn und bekommt ein Herz');
+  // Unter den Füßen
+  const e = await p.evaluate(() => { const B = __tg.kampf.bewohner, x = B.hier.find(q => !q.G && q.art !== 'faellt'), t = B.tot; B.tritt(x.p, 2); return [t, B.tot, x.art]; }); pruef(e[1] > e[0] && e[2] === 'weg', 'Wer unter den Fuß gerät, ist hin'); await bilder(30);
+  await p.evaluate(() => { __tg.ohneBild = false; }); await bilder(2); await p.evaluate(() => { __tg.ohneBild = true; }); const neu = await p.evaluate(() => ({ ...__neu })); pruef(neu.shader === 0 && neu.netze === 0, 'Nichts wird nachgeladen (' + neu.shader + ' Shader, ' + neu.netze + ' Netze)');
+  // Der Küster stopft ihn in den Kopf, den er trägt, und unten läuft es heraus. Alles in der Szene nach dem Erwachen
+  for (const name of ['Fressen', 'Fressen_2']) {
+    await laden('hoch'); await p.evaluate(n => { const K = __tg.kampf, G = K.G, s = __tg.steuerung; G.mahlzeiten = G.mahlzeiten.filter(m => m.name === n); s.zurueck(s.fuss.clone().set(G.p.x + 20, 1, G.p.z + 60), 0); }, name); pruef(await warte(() => __tg.kampf.phase === 'auftritt', 10), 'Küster erwacht (' + name + ')');
+    pruef(await warte(() => __tg.kampf.bewohner.tot === 1, 140), 'Er frisst gleich den Ersten'); const maul = await p.evaluate(() => { const G = __tg.kampf.G; return G.M.punkt('Mund', G.p.clone()).distanceTo(G.M.punkt('Ausfluss', G.p.clone())) / G.mass; }); pruef(maul < 12, 'Maul und offener Hals gehören zum Kopf in seiner Hand (' + maul.toFixed(1) + ')');
+    pruef(await warte(() => __tg.kampf.fressen.mahle[0]?.laeuft, 60), 'Unten läuft es wieder heraus'); await foto('kuester_' + name); pruef(await warte(() => __tg.kampf.phase === 'kampf' && !__tg.kampf.regie, 60), 'Danach beginnt der Kampf'); pruef(await warte(() => __tg.kampf.fressen.frei, 80), 'Er kaut zu Ende');
+  }
 }
 
 // ---------- Controller (nachgestellt) ----------

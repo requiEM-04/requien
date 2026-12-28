@@ -7,25 +7,25 @@
 // - Treffer: Bild steht kurz, dann Zeitlupe, der Schnitt reißt auf und spritzt (blut.js), die Wunde bleibt am Körper offen (wunden.js), die
 //   Figur springt weg und hat gleich wieder Raum zum Schwingen. Blut klebt an Klingen, Mantel, Boden und kurz am Bildrand.
 import * as T from 'drei';
-import { Gegner } from './gegner.js?v=r0.5';
-import { Riese } from './riese.js?v=r0.5';
-import { Kampfton } from './kampfton.js?v=r0.5';
-import { Kampfanzeige } from './kampfanzeige.js?v=r0.5';
-import { fliegen, umlenken } from './zweiseil.js?v=r0.5';
-import { PALETTE } from './farben.js?v=r0.5';
-import { standMerken } from './stand.js?v=r0.5';
-import { NAMEN, SAETZE, VORSPANN } from './namen.js?v=r0.5';
-import { RUHE } from './ruhe.js?v=r0.5';
-import { lenken } from './lenken.js?v=r0.5';
-import { ruetteln } from './pad.js?v=r0.5';
-import { art, SICHT } from './geraet.js?v=r0.5';
-import { WELT, toon } from './stoffe.js?v=r0.5';
-import { Blut } from './blut.js?v=r0.5';
-import { Fressen } from './fressen.js?v=r0.5';
-import { Bewohner } from './bewohner.js?v=r0.5';
-import { ETAPPEN, LETZTE, GEGNER, ersteEtappe } from './etappen.js?v=r0.5';
-import { Klingen } from './klingen.js?v=r0.5';
-import { auftritt } from './auftritt.js?v=r0.5';
+import { Gegner } from './gegner.js?v=r0.6';
+import { Riese } from './riese.js?v=r0.6';
+import { Kampfton } from './kampfton.js?v=r0.6';
+import { Kampfanzeige } from './kampfanzeige.js?v=r0.6';
+import { fliegen, umlenken } from './zweiseil.js?v=r0.6';
+import { PALETTE } from './farben.js?v=r0.6';
+import { standMerken } from './stand.js?v=r0.6';
+import { NAMEN, SAETZE, VORSPANN } from './namen.js?v=r0.6';
+import { RUHE } from './ruhe.js?v=r0.6';
+import { lenken } from './lenken.js?v=r0.6';
+import { ruetteln } from './pad.js?v=r0.6';
+import { art, SICHT } from './geraet.js?v=r0.6';
+import { WELT, toon } from './stoffe.js?v=r0.6';
+import { Blut } from './blut.js?v=r0.6';
+import { Fressen } from './fressen.js?v=r0.6';
+import { Bewohner } from './bewohner.js?v=r0.6';
+import { ETAPPEN, LETZTE, GEGNER, ersteEtappe } from './etappen.js?v=r0.6';
+import { Klingen } from './klingen.js?v=r0.6';
+import { auftritt } from './auftritt.js?v=r0.6';
 
 const RAND = 238, DECKE = 64, HERZEN = 4, SCHON = 1.6;   // m um die Mitte, m Höhe, Herzen, s unverwundbar nach einem Treffer
 const HIEB = ['Hieb', 'KeyE', 'KeyF'], farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };

@@ -2,11 +2,11 @@
 // Zäh, dunkel und nass, nie leuchtend. Ein Zeichenaufruf für alles, was fliegt, einer für alles, was liegt; feste Felder, im Spiel wird
 // nichts neu angelegt. Wie viel fließt, bestimmt die Einstellung „Blut“ (ruhe.js, blutF).
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.5';
-import { WELT, dunst, himmelGrund } from './stoffe.js?v=r0.5';
-import { rauschKarte } from './rauschbild.js?v=r0.5';
-import { Feld, flaeche, grundstoff } from './effekte.js?v=r0.5';
-import { RUHE } from './ruhe.js?v=r0.5';
+import { PALETTE } from './farben.js?v=r0.6';
+import { WELT, dunst, himmelGrund } from './stoffe.js?v=r0.6';
+import { rauschKarte } from './rauschbild.js?v=r0.6';
+import { Feld, flaeche, grundstoff } from './effekte.js?v=r0.6';
+import { RUHE } from './ruhe.js?v=r0.6';
 
 const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, color, cos, cross, dot, float, length, max, mix, normalize, positionGeometry, pow, reflect, select, sin, smoothstep, sqrt, texture, varying, vec2, vec3, vec4 } = T.TSL;
 const C = h => color(h), zuf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));

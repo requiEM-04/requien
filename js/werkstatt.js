@@ -1,10 +1,10 @@
 // Werkstatt: Bauteile, aus denen beide Welten entstehen (wald.js, stadt.js): Stämme, Äste, Laub, Heiligenmasken, Laternen, Banner,
 // Lichtbahnen und Schwebstaub. Die Welt gibt ihre Sammler (H, B), Stoffe (S), den Zufall (rnd, zw) und den Maßstab M herein.
 import * as T from 'drei';
-import { festeSaeule } from './physik.js?v=r0.5';
-import { PALETTE } from './farben.js?v=r0.5';
-import { NISCHE, SONNE, WELT } from './stoffe.js?v=r0.5';
-import { vieleck } from './baukasten.js?v=r0.5';
+import { festeSaeule } from './physik.js?v=r0.6';
+import { PALETTE } from './farben.js?v=r0.6';
+import { NISCHE, SONNE, WELT } from './stoffe.js?v=r0.6';
+import { vieleck } from './baukasten.js?v=r0.6';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 

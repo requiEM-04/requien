@@ -10,11 +10,11 @@
 // - Sicheln, Seilrad und Greifhaken bewegt klingen.js; das Seil beginnt am Werfer (seilPunkt).
 // - Kein Salto (Wunsch Colini 15.12.), keine Seitenneigung in Kurven.
 import * as T from 'drei';
-import { freieStrecke } from './physik.js?v=r0.5';
-import { Tuch } from './tuch.js?v=r0.5';
-import { Kopf } from './kopf.js?v=r0.5';
-import { PALETTE } from './farben.js?v=r0.5';
-import { dunst } from './stoffe.js?v=r0.5';
+import { freieStrecke } from './physik.js?v=r0.6';
+import { Tuch } from './tuch.js?v=r0.6';
+import { Kopf } from './kopf.js?v=r0.6';
+import { PALETTE } from './farben.js?v=r0.6';
+import { dunst } from './stoffe.js?v=r0.6';
 
 const DATEI = new URL('../modelle/figur/schnitter.glb', import.meta.url).href;
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));

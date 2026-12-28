@@ -2,9 +2,9 @@
 // kurzer Sprung beim frühen Loslassen, stärkere Schwerkraft beim Fallen, Rennen (Umschalt) und Gehen (X), fahrende Plattformen.
 // Die Geschwindigkeit ist die Absicht des Spielers: Hänge, Stufen und Kanten bremsen sie nicht, nur Wände, die wirklich aufhalten.
 import * as T from 'drei';
-import { W } from './werte.js?v=r0.5';
-import { STEIG_MAX, freieStrecke } from './physik.js?v=r0.5';
-import { lenken } from './lenken.js?v=r0.5';
+import { W } from './werte.js?v=r0.6';
+import { STEIG_MAX, freieStrecke } from './physik.js?v=r0.6';
+import { lenken } from './lenken.js?v=r0.6';
 
 const klemm01 = x => Math.max(0, Math.min(1, x));
 const KANTE_TEMPO = 9, KANTE_TIEF = 5.5;   // Sprunghilfe: ab diesem Tempo (m/s), ab dieser Tiefe (m); niedrigere Dächer bleiben zum Herunterlaufen
