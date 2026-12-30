@@ -4,9 +4,9 @@
 // Ohne WebGL oder mit „Bewegung reduzieren“ steht das Bild still. Lädt kein drei.js.
 // je Welt: Bild, Tiefe und wohin die Fahrt beim Aufbruch geht (die Maske des Requiems, Anteil von links und unten)
 const WELTEN = {
-  wald: { bild: new URL('../bilder/wald.webp?v=r0.5', import.meta.url).href, tiefe: new URL('../bilder/wald_tiefe.webp?v=r0.5', import.meta.url).href, ziel: [0.68, 0.66] },
-  stadt: { bild: new URL('../bilder/stadt.webp?v=r0.5', import.meta.url).href, tiefe: new URL('../bilder/stadt_tiefe.webp?v=r0.5', import.meta.url).href, ziel: [0.6, 0.62] },
-  naht: { bild: new URL('../bilder/naht.webp?v=r0.5', import.meta.url).href, tiefe: new URL('../bilder/naht_tiefe.webp?v=r0.5', import.meta.url).href, ziel: [0.64, 0.62] },
+  wald: { bild: new URL('../bilder/wald.webp?v=r0.6', import.meta.url).href, tiefe: new URL('../bilder/wald_tiefe.webp?v=r0.6', import.meta.url).href, ziel: [0.68, 0.66] },
+  stadt: { bild: new URL('../bilder/stadt.webp?v=r0.6', import.meta.url).href, tiefe: new URL('../bilder/stadt_tiefe.webp?v=r0.6', import.meta.url).href, ziel: [0.6, 0.62] },
+  naht: { bild: new URL('../bilder/naht.webp?v=r0.6', import.meta.url).href, tiefe: new URL('../bilder/naht_tiefe.webp?v=r0.6', import.meta.url).href, ziel: [0.64, 0.62] },
 };
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';

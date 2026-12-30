@@ -1,23 +1,23 @@
 // Der Ablauf des Spiels: welche Etappe in welcher Welt spielt, wer dort wartet und wo man beginnt. Ohne drei.js, damit das Menü
 // und start.js ihn vor dem Laden lesen können. Neue Etappen hinten anhängen: der Spielstand (stand.js) zählt die Plätze dieser Liste.
-import { standLesen } from './stand.js?v=r0.5';
+import { standLesen } from './stand.js?v=r0.6';
 
 // start = Haltepunkt (ORTE der Welt), gegner = wer dort wartet (GEGNER unten, auch mehrere zugleich), wach = ab diesem Abstand erwacht
 // er, flug = Höhe, auf der die Seile einen mit Fingern und Controller tragen (etwa Nackenhöhe), decke = darüber wird jeder Aufstieg
-// müde, uebung = hier werden Ziele zerschlagen (Masken, Särge), bis der Weg weitergeht, boss = großer Tod und Schlusstafel
+// müde, leute = so viele Bewohner sind am Boden, wenn er erwacht (bewohner.js), uebung = hier werden Ziele zerschlagen (Masken, Särge), bis der Weg weitergeht, boss = großer Tod und Schlusstafel
 export const ETAPPEN = [
   { id: 'weg', welt: 'wald', start: 'siedlung', uebung: true },
-  { id: 'schmal', welt: 'wald', start: 'ausguck', gegner: ['schmal'], wach: 58, flug: 15 },
-  { id: 'vier', welt: 'wald', start: 'hochsitz', gegner: ['vier'], wach: 54, flug: 12 },
-  { id: 'weide', welt: 'wald', start: 'ausguck', gegner: ['weide'], wach: 50, flug: 22 },
-  { id: 'hoch', welt: 'wald', start: 'hochsitz', gegner: ['hoch'], wach: 74, flug: 58 },
-  { id: 'omen', welt: 'wald', start: 'ausguck', gegner: ['omen'], wach: 64, flug: 36, boss: true },
+  { id: 'schmal', welt: 'wald', start: 'ausguck', gegner: ['schmal'], wach: 58, flug: 15, leute: 7 },
+  { id: 'vier', welt: 'wald', start: 'hochsitz', gegner: ['vier'], wach: 54, flug: 12, leute: 8 },
+  { id: 'weide', welt: 'wald', start: 'ausguck', gegner: ['weide'], wach: 50, flug: 22, leute: 8 },
+  { id: 'hoch', welt: 'wald', start: 'hochsitz', gegner: ['hoch'], wach: 74, flug: 58, leute: 8 },
+  { id: 'omen', welt: 'wald', start: 'ausguck', gegner: ['omen'], wach: 64, flug: 36, leute: 10, boss: true },
   { id: 'stadt', welt: 'stadt', start: 'ankunft', uebung: true },
-  { id: 'zwei', welt: 'stadt', start: 'kanzel', gegner: ['zwei1', 'zwei2'], wach: 64, flug: 17 },
-  { id: 'prior', welt: 'stadt', start: 'kanzel', gegner: ['prior'], wach: 78, flug: 46, decke: 78, boss: true },
+  { id: 'zwei', welt: 'stadt', start: 'kanzel', gegner: ['zwei1', 'zwei2'], wach: 64, flug: 17, leute: 10 },
+  { id: 'prior', welt: 'stadt', start: 'kanzel', gegner: ['prior'], wach: 78, flug: 46, leute: 10, decke: 78, boss: true },
   { id: 'naht', welt: 'naht', start: 'ankunft', uebung: true },
-  { id: 'zehnt', welt: 'naht', start: 'waage', gegner: ['zehnt1', 'zehnt2'], wach: 74, flug: 20 },
-  { id: 'amme', welt: 'naht', start: 'waage', gegner: ['amme'], wach: 68, flug: 48, decke: 84, boss: true },
+  { id: 'zehnt', welt: 'naht', start: 'waage', gegner: ['zehnt1', 'zehnt2'], wach: 74, flug: 20, leute: 12 },
+  { id: 'amme', welt: 'naht', start: 'waage', gegner: ['amme'], wach: 68, flug: 48, decke: 84, leute: 7, boss: true },
 ];
 export const LETZTE = ETAPPEN.length - 1;
 // hoch = Höhe in m (Modell: 26, 11, 9 m), dreh = Grad je Sekunde, tempo = Trägheit der Bewegungen: größer heißt langsamer,

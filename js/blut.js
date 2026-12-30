@@ -2,11 +2,11 @@
 // Zäh, dunkel und nass, nie leuchtend. Ein Zeichenaufruf für alles, was fliegt, einer für alles, was liegt; feste Felder, im Spiel wird
 // nichts neu angelegt. Wie viel fließt, bestimmt die Einstellung „Blut“ (ruhe.js, blutF).
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.5';
-import { WELT, dunst, himmelGrund } from './stoffe.js?v=r0.5';
-import { rauschKarte } from './rauschbild.js?v=r0.5';
-import { Feld, flaeche, grundstoff } from './effekte.js?v=r0.5';
-import { RUHE } from './ruhe.js?v=r0.5';
+import { PALETTE } from './farben.js?v=r0.6';
+import { WELT, dunst, himmelGrund } from './stoffe.js?v=r0.6';
+import { rauschKarte } from './rauschbild.js?v=r0.6';
+import { Feld, flaeche, grundstoff } from './effekte.js?v=r0.6';
+import { RUHE } from './ruhe.js?v=r0.6';
 
 const { Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, color, cos, cross, dot, float, length, max, mix, normalize, positionGeometry, pow, reflect, select, sin, smoothstep, sqrt, texture, varying, vec2, vec3, vec4 } = T.TSL;
 const C = h => color(h), zuf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -21,7 +21,7 @@ function tropfenStoff() {
   const q = positionGeometry.xy, zu = cameraPosition.sub(a.xyz), weg = length(zu), quer = normalize(cross(b.xyz, zu).add(vec3(0.0001, 0, 0)));
   const p = a.xyz.add(b.xyz.mul(q.y.mul(max(b.w, weg.mul(0.0016))))).add(quer.mul(q.x.mul(max(a.w, weg.mul(0.0012)))));
   m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(p, 1)));
-  const vq = varying(q), vc = varying(c), vp = varying(p), dick = a.w.min(0.1), nah = varying(smoothstep(dick.mul(26).add(1), dick.mul(80).add(3), weg)), form = varying(max(b.w, weg.mul(0.0016)).div(max(a.w, weg.mul(0.0012))));
+  const vq = varying(q), vc = varying(c), vp = varying(p), dick = a.w.min(0.1), ab = varying(dick.mul(26).add(1)), ganz = varying(dick.mul(80).add(3)), form = varying(max(b.w, weg.mul(0.0016)).div(max(a.w, weg.mul(0.0012))));
   m.colorNode = Fn(() => {
     const y = vq.y, z = vec2(vc.y.mul(7.3), vc.y.mul(3.1)), n = texture(rauschKarte(), vec2(y.mul(form).mul(0.011).add(z.x), z.y)).rgb, alt = vc.x, lose = vc.w.greaterThan(1.5);
     // Faden: dünn und ungleich, Perlen darin, reißt mit der Zeit in Stücke; vorn ein schwerer Kopf
@@ -30,7 +30,7 @@ function tropfenStoff() {
     // Gischt: ein ganzer Schwarm feiner Tropfen in einer Fläche, der sich lichtet
     const k = texture(rauschKarte(), vq.mul(vec2(1.05, 0.62)).add(z)).g, r = length(vq), schwelle = alt.mul(0.16).add(0.67).add(r.mul(r).mul(0.26)), aG = smoothstep(schwelle, schwelle.add(0.03), k), hoch = k.sub(schwelle).mul(5).clamp(0, 1);
     const wb = select(lose, hoch, float(1).sub(x.mul(x)).clamp(0, 1)), glanz = select(lose, smoothstep(0.25, 0.6, hoch).mul(0.25), smoothstep(0.3, 0.06, abs(x.add(0.34))).mul(0.4));
-    return vec4(dunst(mix(C(PALETTE.blut[2]), C(PALETTE.blut[0]), select(lose, float(0.2), wb.mul(0.34).add(0.05))).add(C(PALETTE.sonnlicht).mul(glanz.mul(0.22))), vp), select(lose, aG, aF).mul(vc.z).mul(nah));
+    return vec4(dunst(mix(C(PALETTE.blut[2]), C(PALETTE.blut[0]), select(lose, float(0.2), wb.mul(0.34).add(0.05))).add(C(PALETTE.sonnlicht).mul(glanz.mul(0.22))), vp), select(lose, aG, aF).mul(vc.z).mul(smoothstep(ab, ganz, length(cameraPosition.sub(vp)))));   // dicht vor der Linse blendet es aus, sonst deckt ein einziger Faden das halbe Bild
   })();
   return m;
 }
@@ -96,6 +96,10 @@ export class Blut {
   }
   // Offene Wunde: wo(v) füllt v mit dem Ort, hin(v) mit der Richtung. Schießt im Takt des Herzens und wird schwächer
   strahl({ wo, hin, m = 1, kraft = 1, dauer = 3, takt = 1.35, warte = 0 }) { if (this.strahlen.length > 7) this.strahlen.shift(); const s = { wo, hin, m, kraft, dauer, takt, t: -warte, rest: 0 }; this.strahlen.push(s); return s; }
+  // Guss gerade nach unten, dick wie aus einem Eimer: menge = Tropfen je s, d = wie lange einer fällt (kurz, wenn ihn unterwegs etwas auffängt)
+  guss(p, dt, breit, menge, vy = -6, d = 3) {
+    for (let k = Math.floor(menge * RUHE.blutF * dt + Math.random()); k > 0; k--) { const a = Math.random(), r = (a < 0.12 ? zuf(0.2, 0.36) : zuf(0.03, 0.08)) * breit, q = Math.random() * dt, w = Math.random() * 6.283, u = Math.sqrt(Math.random()) * 0.42 * breit, z = zuf(0.3, 0.9); this.tropfen(p.x + Math.cos(w) * u, p.y + vy * q, p.z + Math.sin(w) * u, Math.cos(w) * z, vy * zuf(0.75, 1.15), Math.sin(w) * z, r, r * (a < 0.12 ? zuf(1.5, 2.6) : a < 0.6 ? zuf(8, 16) : zuf(3, 6)), d, { fleck: d > 2 && Math.random() < 0.2 ? zuf(0.7, 1.7) * breit : 0, faden: a < 0.12 ? 2 : a < 0.6 ? 1 : 0.2 }); }
+  }
   // Lache, die langsam größer wird
   lache(x, z, r, { y = null, zeit = 6, a = 0.96 } = {}) { return this.fleck(x, y ?? this.boden(x, 200, z), z, r, { art: 1, zeit, a }); }
   // Stete Tropfstelle in der Welt: p hängt über dem Boden, takt in s

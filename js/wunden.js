@@ -2,9 +2,9 @@
 // Sie sitzen in der Ruhehaltung des Modells fest und machen darum jede Bewegung mit. Alle Requien einer Farbe teilen sich einen Stoff,
 // die Werte gibt jedes Netz beim Zeichnen selbst herein (onObjectUpdate). Vier Plätze: Nacken, zwei Knie oder Masken, Hand.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.5';
-import { WELT } from './stoffe.js?v=r0.5';
-import { rauschKarte } from './rauschbild.js?v=r0.5';
+import { PALETTE } from './farben.js?v=r0.6';
+import { WELT } from './stoffe.js?v=r0.6';
+import { rauschKarte } from './rauschbild.js?v=r0.6';
 
 const { abs, attribute, cameraPosition, color, dot, float, length, max, mix, normalWorld, normalize, positionGeometry, positionWorld, pow, reflect, smoothstep, step, texture, uniform, varying, vec2, vec3 } = T.TSL;
 const PLATZ = 4, LEER = new T.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), C = h => color(h);

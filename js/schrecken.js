@@ -2,7 +2,7 @@
 // aufgespannte Häute, Knochenhaufen, Ranken aus Fleisch, altes Blut. Alles nur Bild, nichts davon hält jemanden auf.
 // Die Welt gibt ihre Sammler (H, B), Stoffe (S) und den Zufall herein, wie bei werkstatt.js.
 import * as T from 'drei';
-import { Stoff, WELT, toon } from './stoffe.js?v=r0.5';
+import { Stoff, WELT, toon } from './stoffe.js?v=r0.6';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const { cos, instanceIndex, float, max, positionGeometry, positionLocal, pow, sin, vec3 } = T.TSL;

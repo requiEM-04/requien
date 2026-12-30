@@ -3,7 +3,7 @@
 // warten = nur ein tiefer Ton (Aufwachen, letzter Schnitt, Niederlage). Gewechselt wird immer am Taktanfang.
 // Je schneller man unterwegs ist (im Kampf: je weiter der Kampf), desto mehr Lagen kommen dazu. In der Pause klingt es wie durch eine Tür.
 // Eigener Schieber (ton_einstellung.js), unabhängig von den Effekt-Tönen.
-import { musikEingang } from './klang.js?v=r0.5';
+import { musikEingang } from './klang.js?v=r0.6';
 
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 // Klänge je Takt: [Bass, vier Töne der Fläche], dunkle Dreiklänge in enger Lage; es = der fremde Klang kurz vor dem Schluss

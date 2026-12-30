@@ -1,15 +1,15 @@
 // Anzeige im Riesenkampf: Herzen und Gas (mit der Maus unten in der Mitte, sonst oben links), oben Name mit Kerben und Knien, Marke auf der Schwachstelle, Pfeil
 // für Angriffe von außerhalb des Bildes, Zeilen und Szenen-Balken. Hinweise führen in der Reihenfolge, in der man sie braucht.
 import * as T from 'drei';
-import { art } from './geraet.js?v=r0.5';
-import { ZEICHEN } from './touch.js?v=r0.5';
-import { padText } from './pad.js?v=r0.5';
-import { NAMEN } from './namen.js?v=r0.5';
-import { ETAPPEN } from './etappen.js?v=r0.5';
-import { verlassenErlauben } from './browser_tasten.js?v=r0.5';
-import { standLesen, bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.5';
-import { RUHE } from './ruhe.js?v=r0.5';
-import { Blutbild } from './blutbild.js?v=r0.5';
+import { art } from './geraet.js?v=r0.6';
+import { ZEICHEN } from './touch.js?v=r0.6';
+import { padText } from './pad.js?v=r0.6';
+import { NAMEN } from './namen.js?v=r0.6';
+import { ETAPPEN } from './etappen.js?v=r0.6';
+import { verlassenErlauben } from './browser_tasten.js?v=r0.6';
+import { standLesen, bestLesen, bestMerken, alsZeit as zeit } from './stand.js?v=r0.6';
+import { RUHE } from './ruhe.js?v=r0.6';
+import { Blutbild } from './blutbild.js?v=r0.6';
 
 const k = t => `<kbd>${t}</kbd>`, z = n => `<i class="zeichen-knopf">${ZEICHEN[n]}</i>`;
 // Immer nur einer, in der Reihenfolge, in der man es braucht. da(K, H): gelernt (so lange wie dauer); wann: erst dann zeigen;
@@ -63,6 +63,7 @@ export class Kampfanzeige {
     if (this.satz) { if ((this.satzT -= dt) <= 0) { this.satz = null; e.classList.remove('da'); } return; }
     const q = this.schlange[0]; if (!q || (q.ab -= dt) > 0) return; this.schlange.shift(); this.satz = q; this.satzT = 1.6 + q.t.length * 0.052; e.classList.remove('szene'); e.querySelector('b').textContent = q.wer; e.querySelector('span').textContent = q.t; e.classList.add('da');
   }
+  titelAus() { this.t.titel.classList.remove('da'); }          // harter Schnitt: der Titel ist mit weg
   titel(a, b) { this.name_ = a; this.t.titel.classList.toggle('lang', a.length > 6); this.t.titel.querySelector('b').textContent = a; this.t.titel.querySelector('span').textContent = b; this.t.name.textContent = a; this.neustart(this.t.titel); }
   zeile(a, b = '') { const e = this.t.zeile; e.querySelector('b').textContent = a; e.querySelector('span').textContent = b; this.neustart(e); }
   kerbe() { this.neustart(this.t.gegner, 'traf'); }

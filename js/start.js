@@ -1,32 +1,32 @@
 // REQUIEN: startet Grafik und Physik, baut die Welt (wald.js, stadt.js oder naht.js), lädt Figur und Riesen und läuft dann in einer Schleife mit festem Takt.
 import * as T from 'drei';
-import { Nachbild } from './nachbild.js?v=r0.5';
-import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.5';
-import { physikStart, Kapsel } from './physik.js?v=r0.5';
-import { NAMEN, STATIONEN } from './namen.js?v=r0.5';
-import { ETAPPEN, ersteEtappe } from './etappen.js?v=r0.5';
-import { stimmungSetzen } from './farben.js?v=r0.5';
-import { toon } from './stoffe.js?v=r0.5';
-import { Effekte } from './effekte.js?v=r0.5';
-import { Eingabe } from './eingabe.js?v=r0.5';
-import { Verfolger } from './kamera.js?v=r0.5';
-import { Figur } from './figur.js?v=r0.5';
-import { Steuerung } from './steuerung.js?v=r0.5';
-import { Pruefstand } from './pruefstand.js?v=r0.5';
-import { Regler } from './regler.js?v=r0.5';
-import { W } from './werte.js?v=r0.5';
-import { GRIFF } from './steuerung.js?v=r0.5';
-import { Bewegungston } from './bewegungston.js?v=r0.5';
-import { einstellungenBauen } from './einstellungen.js?v=r0.5';
-import { Anzeige } from './anzeige.js?v=r0.5';
-import { RUHE } from './ruhe.js?v=r0.5';
-import { musikStart, musikSchwung } from './musik.js?v=r0.5';
-import { Bildtakt } from './bildtakt.js?v=r0.5';
-import { SICHT, HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.5';
-import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.5';
-import { padPause } from './padmenue.js?v=r0.5';
-import { wachHalten } from './wach.js?v=r0.5';
-import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.5';
+import { Nachbild } from './nachbild.js?v=r0.6';
+import { Grafik, gewaehlteStufe, stufeMerken } from './grafik.js?v=r0.6';
+import { physikStart, Kapsel } from './physik.js?v=r0.6';
+import { NAMEN, STATIONEN } from './namen.js?v=r0.6';
+import { ETAPPEN, ersteEtappe } from './etappen.js?v=r0.6';
+import { stimmungSetzen } from './farben.js?v=r0.6';
+import { toon } from './stoffe.js?v=r0.6';
+import { Effekte } from './effekte.js?v=r0.6';
+import { Eingabe } from './eingabe.js?v=r0.6';
+import { Verfolger } from './kamera.js?v=r0.6';
+import { Figur } from './figur.js?v=r0.6';
+import { Steuerung } from './steuerung.js?v=r0.6';
+import { Pruefstand } from './pruefstand.js?v=r0.6';
+import { Regler } from './regler.js?v=r0.6';
+import { W } from './werte.js?v=r0.6';
+import { GRIFF } from './steuerung.js?v=r0.6';
+import { Bewegungston } from './bewegungston.js?v=r0.6';
+import { einstellungenBauen } from './einstellungen.js?v=r0.6';
+import { Anzeige } from './anzeige.js?v=r0.6';
+import { RUHE } from './ruhe.js?v=r0.6';
+import { musikStart, musikSchwung } from './musik.js?v=r0.6';
+import { Bildtakt } from './bildtakt.js?v=r0.6';
+import { SICHT, HANDY, HILFE, art, beiWechsel } from './geraet.js?v=r0.6';
+import { PadSpiel, ruetteln, beiPadWeg } from './pad.js?v=r0.6';
+import { padPause } from './padmenue.js?v=r0.6';
+import { wachHalten } from './wach.js?v=r0.6';
+import { zurueckHaken, verlassenErlauben } from './browser_tasten.js?v=r0.6';
 
 const Q = new URLSearchParams(location.search);
 // Fehlt ein Element (alte Seite aus dem Browser-Speicher, neues Skript), läuft das Spiel mit einem stummen Ersatz weiter
@@ -61,7 +61,7 @@ addEventListener('unhandledrejection', ev => fehler(ev.reason));
 async function start() {
   const canvas = $('#welt');
   // Je Etappe eine Welt: der Wald (wald.js), die Stadt (stadt.js) oder die Naht (naht.js). Geladen wird nur, was gebraucht wird; ihr Himmel gilt, bevor Stoffe entstehen
-  const KARTE = await { wald: () => import('./wald.js?v=r0.5'), stadt: () => import('./stadt.js?v=r0.5'), naht: () => import('./naht.js?v=r0.5') }[ETAPPEN[ersteEtappe()].welt]();
+  const KARTE = await { wald: () => import('./wald.js?v=r0.6'), stadt: () => import('./stadt.js?v=r0.6'), naht: () => import('./naht.js?v=r0.6') }[ETAPPEN[ersteEtappe()].welt]();
   stimmungSetzen(KARTE.STIMMUNG);
   let { stufe, eigen } = gewaehlteStufe();
   // Handy: hat Safari die Seite beim letzten Mal beendet (zu wenig Speicher), bleibt die Marke stehen und es startet auf „leicht“

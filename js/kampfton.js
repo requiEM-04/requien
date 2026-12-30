@@ -1,7 +1,7 @@
 // Töne des Riesenkampfs, alle selbst erzeugt: Seil und Klinge hell und kurz, der Riese tief, hölzern und langsam.
 // Gleicher Ausgang wie alle Effekt-Töne (klang.js). Entfernte Schritte sind leiser und dumpfer.
-import { ausgang } from './klang.js?v=r0.5';
-import { stoss, ton } from './bewegungston.js?v=r0.5';
+import { ausgang } from './klang.js?v=r0.6';
+import { stoss, ton } from './bewegungston.js?v=r0.6';
 
 const zuf = (a, b) => a + Math.random() * (b - a);
 export class Kampfton {
@@ -40,7 +40,15 @@ export class Kampfton {
   klage(nah = 1, pan = 0) { this.los((a, t) => { const f = zuf(105, 205), d = zuf(0.7, 1.5); ton(a, t, { f0: f, f1: f * zuf(0.78, 0.94), zug: d, att: 0.22, rel: d, gain: 0.05 * nah, art: 'triangle', pan, teile: [[1, 1, 1], [2.02, 0.5, 0.8], [3.05, 0.22, 0.6]] }); stoss(a, t, { q: 3.4, f0: 420, f1: 300, att: 0.25, rel: d, gain: 0.05 * nah }); if (Math.random() < 0.5) for (let i = 0; i < 3; i++) stoss(a, t + d + 0.3 + i * 0.27, { q: 2.6, f0: 520, f1: 900, att: 0.1, rel: 0.09, gain: 0.03 * nah }); }); }
   // Knochen brechen zwischen Zähnen aus Holz, dazwischen schmatzt es. m = Größe des Requiems
   kauen(m = 1, nah = 1) { this.los((a, t) => { const tief = 1 / Math.sqrt(Math.max(0.4, m)); for (let i = 0; i < 4; i++) { const u = t + zuf(0, 0.12) + i * 0.05; stoss(a, u, { typ: 'highpass', q: 1.2, f0: zuf(1500, 3200) * tief, f1: 700, att: 0.001, rel: 0.028, gain: 0.26 * nah }); ton(a, u, { f0: zuf(190, 330) * tief, f1: 90 * tief, zug: 0.03, att: 0.001, rel: 0.05, gain: 0.16 * nah }); } }); this.fleisch(0.35 * nah, m); }
-  schrei(nah = 1) { this.los((a, t) => { const f = zuf(300, 390); for (const [g, v] of [[1, 0.09], [1.013, 0.07]]) ton(a, t, { f0: f * g, f1: f * g * 0.62, zug: 0.9, att: 0.05, rel: 0.75, gain: v * nah, art: 'sawtooth', teile: [[1, 1, 1], [2, 0.5, 0.8]] }); stoss(a, t, { q: 2.6, f0: 1250, f1: 800, att: 0.05, rel: 0.7, gain: 0.13 * nah }); }); }
+  schrei(nah = 1) { this.los((a, t) => { const f = zuf(300, 390); for (const [g, v] of [[1, 0.16], [1.013, 0.13]]) ton(a, t, { f0: f * g, f1: f * g * 0.62, zug: 0.9, att: 0.05, rel: 0.75, gain: v * nah, art: 'sawtooth', teile: [[1, 1, 1], [2, 0.5, 0.8]] }); stoss(a, t, { q: 2.6, f0: 1250, f1: 800, att: 0.05, rel: 0.7, gain: 0.22 * nah }); }); }
+  // Leute rennen um ihr Leben: zwei, drei Stimmen durcheinander, dazu Schritte im Schlamm. pan = Seite
+  panik(nah = 1, pan = 0) { if (nah < 0.06) return; this.los((a, t) => { for (let i = 0; i < 2 + Math.round(Math.random()); i++) { const u = t + i * zuf(0.12, 0.4), f = zuf(230, 430), d = zuf(0.25, 0.7); ton(a, u, { f0: f, f1: f * zuf(1.15, 1.4), zug: d * 0.4, att: 0.03, rel: d, gain: 0.11 * nah, art: 'sawtooth', pan: Math.max(-1, Math.min(1, pan + zuf(-0.3, 0.3))), teile: [[1, 1, 1], [2, 0.45, 0.8]] }); stoss(a, u, { q: 3, f0: zuf(900, 1500), f1: 800, att: 0.03, rel: d, gain: 0.12 * nah }); } for (let i = 0; i < 7; i++) stoss(a, t + i * 0.13 + zuf(0, 0.05), { typ: 'lowpass', q: 1, f0: 700, f1: 200, att: 0.002, rel: 0.05, gain: 0.06 * nah }); }); }
+  // Stoff und Sehnen reißen, lang gezogen
+  reissen(nah = 1) { if (nah < 0.05) return; this.los((a, t) => { for (let i = 0; i < 11; i++) { const u = i / 11; stoss(a, t + u * 0.42 + zuf(0, 0.03), { q: 2.4, f0: 1500 + 1900 * u, f1: 700, att: 0.002, rel: 0.04, gain: 0.17 * nah * (0.4 + u) }); } stoss(a, t + 0.4, { typ: 'lowpass', q: 1, f0: 900, f1: 120, att: 0.003, rel: 0.22, gain: 0.34 * nah }); ton(a, t + 0.4, { f0: 130, f1: 46, zug: 0.1, att: 0.002, rel: 0.2, gain: 0.26 * nah }); }); }
+  // Es schluckt: ein tiefer Kloß wandert den Hals hinunter
+  schlucken(m = 1, nah = 1) { this.los((a, t) => { const tief = 1 / Math.sqrt(Math.max(0.4, m)); ton(a, t, { f0: 150 * tief, f1: 58 * tief, zug: 0.3, att: 0.05, rel: 0.24, gain: 0.32 * nah }); stoss(a, t + 0.04, { q: 6, f0: 320 * tief, f1: 1150 * tief, att: 0.1, rel: 0.1, gain: 0.18 * nah }); stoss(a, t + 0.42, { q: 1.2, f0: 420, f1: 180, att: 0.12, rel: 0.5, gain: 0.14 * nah }); }); }
+  // Ein Fuß, und darunter war jemand
+  zerdruecken(nah = 1) { this.los((a, t) => { for (let i = 0; i < 5; i++) stoss(a, t + i * 0.018, { typ: 'highpass', q: 1, f0: zuf(1400, 2600), f1: 700, att: 0.001, rel: 0.03, gain: 0.2 * nah }); stoss(a, t, { typ: 'lowpass', q: 1, f0: 1300, f1: 140, att: 0.003, rel: 0.3, gain: 0.4 * nah }); }); this.platschen(0.8 * nah); }
   // Der Baum gibt frei, was in ihm lag: offener Klang, der steigt
   erloest() { this.los((a, t) => { [50, 57, 62, 69, 74, 77, 81].forEach((m, i) => ton(a, t + i * 0.16, { f0: 440 * 2 ** ((m - 69) / 12), att: 0.5, rel: 3.6, gain: 0.06, teile: [[1, 1, 1], [2, 0.25, 0.7]], pan: (i % 3 - 1) * 0.5 })); }); }
   verloren() { this.los((a, t) => { [50, 49, 45].forEach((m, i) => ton(a, t + i * 0.32, { f0: 440 * 2 ** ((m - 69) / 12), att: 0.05, rel: 1.6, gain: 0.12, art: 'triangle' })); }); }
