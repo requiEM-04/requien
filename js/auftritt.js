@@ -5,9 +5,9 @@
 // - Aufstehen von ganz unten und ganz nah am Boden, damit man die Masse spürt; die letzte Einstellung steht hinter dem Spieler und geht
 //   ohne Schnitt in die Spielkamera über.
 import * as T from 'drei';
-import { NAMEN } from './namen.js?v=r0.6';
-import { PALETTE } from './farben.js?v=r0.6';
-import { freieStrecke } from './physik.js?v=r0.6';
+import { NAMEN } from './namen.js?v=r0.7';
+import { PALETTE } from './farben.js?v=r0.7';
+import { freieStrecke } from './physik.js?v=r0.7';
 
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), zuf = (a, b) => a + Math.random() * (b - a), farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 const F = { staub: farbe(PALETTE.staub[1]), erde: farbe(PALETTE.rinde[2]), holz: farbe(PALETTE.rinde[1]), laub: farbe(PALETTE.laub[1]) };
@@ -23,6 +23,8 @@ const ART = {
   prior: { tempo: 1.15, liegt: [0, 12.6, 7.6], sitzt: [0.4, 16.9, 3.6], steht: [0, 20, 2.4], schrei: [0, 21.4, 1.2], breit: 1.15, erst: [[13, 6.5, 24], [0, 12.6, 4], [7.5, 8.5, 20], [0, 13, 5]], waechst: [[10, 3, 24], [0, 13.5, 1], [7, 1.6, 31], [0, 16, 0]] },
   // Die Amme sitzt mit dem Bauch im Schoß, die Arme darum. Darin bewegt sich etwas, bevor sie selbst den Kopf hebt: erste Einstellung auf die Rippen
   amme: { tempo: 1.2, liegt: [0, 11.4, 1.4], sitzt: [0, 14.4, -0.5], rumpf: [0, 9.6, -2], steht: [0, 20.4, 3.5], schrei: [0, 21.6, 1.3], breit: 1.15, erst: [[8.2, 12.2, 10.5], [0.8, 9.8, 0], [5.6, 8.6, 8.4], [1.4, 8.4, 0.4]], waechst: [[11, 2.4, 24], [0, 10.5, 1], [8, 1.6, 31], [0, 15.5, 0]] },
+  // Der Bruder hängt in seiner Hülle unter dem Herzen: erst sie von unten, dann reißt sie, er fällt heraus und kommt hockend auf. Er schreit mit zugenähtem Mund
+  bruder: { tempo: 1.12, liegt: [0, 19.9, 7.4], sitzt: [0, 10.2, 8.7], rumpf: [0, 15.4, 3.4], steht: [0, 18.8, 3.2], schrei: [0, 17, 4], breit: 1.15, erst: [[13, 1.6, 27], [0, 15.5, 4.5], [9.5, 1.4, 24], [0, 14.5, 4.5]], faellt: [[21, 3, 27], [0, 16.5, 3], [19, 2.6, 24], [0, 7, 4]], waechst: [[10, 2.6, 24], [0, 11, 2], [8, 1.6, 30], [0, 16.5, 0]] },
 };
 const _a = new T.Vector3(), _b = new T.Vector3(), _n = new T.Vector3();
 
@@ -38,7 +40,7 @@ export function auftritt(K) {
   const A = ART[art] || { ...ART.omen, ...G.M.auftrittOrte }, c = G.M.daten('Auftritt'), tp = A.tempo, m = G.mass, w = A.breit, z = t => t / tp, tief = 1 / Math.sqrt(m);
   const a0 = z(c.aufsitz[0]), a1 = z(c.aufsitz[1]), dr = z(c.dreh), au = z(c.augen), st = z(c.stehen), br = z(c.stoss[0]), be = z(c.stoss[1]), ende = z(c.dauer) - 0.1;
   // Womit es gleich frisst, und wie es dabei dasteht
-  const M_ = G.mahlzeiten.length ? G.mahlzeiten[Math.floor(Math.random() * G.mahlzeiten.length)] : null, Z = M_?.zeiten, haut = (...t) => G.umriss(M_.name, t); let U = null;
+  const M_ = G.mahlzeiten.length && !G.zugenaeht ? G.mahlzeiten[Math.floor(Math.random() * G.mahlzeiten.length)] : null, Z = M_?.zeiten, haut = (...t) => G.umriss(M_.name, t); let U = null;
   if (M_) U = { griff: haut(Z.g - 0.4, Z.g), zug: haut(...[0.25, 0.5, 0.75, 0.95].map(u => Z.g + u * (Z.b - Z.g))), biss: haut(Z.b - 0.25, Z.b + 0.1, Z.b + 0.8), rest: haut(Z.b + 1, Z.e), lauf: Z.fl ? haut(Z.fl - 0.8, Z.fl + 0.2, Z.fl + 1.3) : null };
   G.aufwachen(null, tp); for (const g of andere) g.aufwachen(null, tp * 0.94);   // mehrere erwachen miteinander, nicht im Gleichschritt
 
@@ -46,7 +48,7 @@ export function auftritt(K) {
   const p = (o, x, y, h) => [o[0] + x * w, Math.max(1.1 / m, o[1] + y * w), o[2] + h * w], L = A.liegt, I = A.sitzt, B = A.rumpf || I, Q = A.quer || 1, H = A.steht, R = A.schrei, auf = dr + 0.95;
   const T_ = [
     [0, a0 - 0.12, ...(A.erst || [p(L, 13.5, 8.4, 6.5), p(L, 0, 1, 2.8), p(L, 11.5, 7, 3.6), p(L, 0, 1, 1.6)]), 44, 40],                                          // Maske und gefaltete Hände
-    [a0 - 0.12, dr - 0.75, [18 * w, 3.2 * w, 11 * w], [0, B[1] * 0.68, B[2] - 1 * w], [16.6 * w, 3 * w, 10.4 * w], [0, B[1] * 0.74, B[2] - 0.6 * w], 54, 50],   // starr hoch, Kamera steht
+    [a0 - 0.12, dr - 0.75, ...(A.faellt || [[18 * w, 3.2 * w, 11 * w], [0, B[1] * 0.68, B[2] - 1 * w], [16.6 * w, 3 * w, 10.4 * w], [0, B[1] * 0.74, B[2] - 0.6 * w]]), 54, 50],   // starr hoch, Kamera steht
     [dr - 0.75, auf, p(I, 6.4 * Q, 0.2, 10.4), p(I, 0, 1.7, 0.6), p(I, 5.4 * Q, 0.5, 8.6), p(I, 0, 1.9, 0.6), 38, 34],                                     // der Kopf dreht sich zu uns
     [auf, st + 0.75, ...(A.waechst || [[9 * w, 1.5, 17 * w], [0, B[1] * 0.8, B[2] + 2], [7 * w, 1.5, 19 * w], [0, H[1] * 0.9, H[2]]]), 54, 62],                                // Aufstehen von unten
     [st + 0.75, be + 0.1, p(R, 3.4 * Q, -6.4, 14.5), p(R, 0, -0.4, 0), p(R, 1.8 * Q, -4.2, 11), p(R, 0, 0, 0), 54, 47],                                    // Schrei
@@ -107,6 +109,7 @@ export function auftritt(K) {
     [st - 0.2, () => { krumen('Brust', 14, 4); G.M.zielBlick(K.brust, 0.75); }],
     [br - 0.55, () => { G.M.zielBlick(null); ton.knarren(0.5, 0.8 * tief); }],
     [M_ ? br - 0.9 : br, titel], [be + 0.2, () => G.M.zielBlick(M_ ? null : K.brust, 0.75)], ...(M_ ? [[t1, () => { K.anzeige.titelAus(); G.M.zielBlick(null); mahl = K.fressen.vorfuehren(G, M_, tm); ton.knarren(0.9, 0.8 * tief); }], [t9, () => G.M.zielBlick(K.brust, 0.75)]] : []),
+    ...(c.kokon ? [[z(c.kokon), () => K.teile?.platzen()]] : []),
   ].sort((a, b) => a[0] - b[0]);
   let i = 0;
   K.szeneAn(bahn, { dauer: schluss, m, bild: t => {

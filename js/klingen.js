@@ -4,7 +4,7 @@
 // - Sicheln liegen im Rückhandgriff am Unterarm an. Beim Ausholen wirbeln sie nach vorn und schneiden mit der hohlen Seite.
 // - Das Rad dreht sich mit der Seillänge: Werfen spult ab, Ziehen und Lösen spulen auf. Das Seil glüht nur, solange es arbeitet.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.6';
+import { PALETTE } from './farben.js?v=r0.7';
 
 const klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), weich = u => u * u * (3 - 2 * u);
 const SPUR = 12, DAUER = 0.36;

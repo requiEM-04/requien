@@ -5,9 +5,9 @@
 // - Die Ankunft zeigt nur Lichter und Größe, das Klopfen kommt, bevor man weiß, woher.
 // - Beim zweiten und dritten Sarg bleibt das Spiel im Flug, der Mensch sitzt schon, wenn man zurückschaut.
 import * as T from 'drei';
-import { NAMEN, SAETZE, ANKUNFT } from './namen.js?v=r0.6';
-import { PALETTE } from './farben.js?v=r0.6';
-import { toon } from './stoffe.js?v=r0.6';
+import { NAMEN, SAETZE, ANKUNFT } from './namen.js?v=r0.7';
+import { PALETTE } from './farben.js?v=r0.7';
+import { toon } from './stoffe.js?v=r0.7';
 
 const zuf = (a, b) => a + Math.random() * (b - a), klemm = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), farbe = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 const F = { holz: farbe(PALETTE.holz[0]), staub: farbe(PALETTE.staub[0]) }, _a = new T.Vector3(), _q = new T.Quaternion(), _e = new T.Euler();

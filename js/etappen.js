@@ -1,6 +1,6 @@
 // Der Ablauf des Spiels: welche Etappe in welcher Welt spielt, wer dort wartet und wo man beginnt. Ohne drei.js, damit das Menü
 // und start.js ihn vor dem Laden lesen können. Neue Etappen hinten anhängen: der Spielstand (stand.js) zählt die Plätze dieser Liste.
-import { standLesen } from './stand.js?v=r0.6';
+import { standLesen } from './stand.js?v=r0.7';
 
 // start = Haltepunkt (ORTE der Welt), gegner = wer dort wartet (GEGNER unten, auch mehrere zugleich), wach = ab diesem Abstand erwacht
 // er, flug = Höhe, auf der die Seile einen mit Fingern und Controller tragen (etwa Nackenhöhe), decke = darüber wird jeder Aufstieg
@@ -18,6 +18,9 @@ export const ETAPPEN = [
   { id: 'naht', welt: 'naht', start: 'ankunft', uebung: true },
   { id: 'zehnt', welt: 'naht', start: 'waage', gegner: ['zehnt1', 'zehnt2'], wach: 74, flug: 20, leute: 12 },
   { id: 'amme', welt: 'naht', start: 'waage', gegner: ['amme'], wach: 68, flug: 48, decke: 84, leute: 7, boss: true },
+  { id: 'aeterna', welt: 'aeterna', start: 'ankunft', uebung: true },
+  { id: 'wieder', welt: 'aeterna', start: 'altar', gegner: ['wieder1', 'wieder2'], wach: 74, flug: 30, leute: 9 },
+  { id: 'bruder', welt: 'aeterna', start: 'altar', gegner: ['bruder'], wach: 78, flug: 58, decke: 100, leute: 8, boss: true },
 ];
 export const LETZTE = ETAPPEN.length - 1;
 // hoch = Höhe in m (Modell: 26, 11, 9 m), dreh = Grad je Sekunde, tempo = Trägheit der Bewegungen: größer heißt langsamer,
@@ -37,6 +40,11 @@ export const GEGNER = {
   // Fütterung an der Naht: ein großer Büßer und ein Novize kommen zugleich zum Trog
   zehnt1: { art: 'vier', ort: 'west', blick: 2.7, hoch: 20, modell: 9, kerben: 2, tempo: 0.74, dreh: 27, pause: [1.7, 2.7], raum: 29, angriffe: ['Sprung', 'Wischen_L', 'Wischen_R'] },
   zehnt2: { art: 'schmal', ort: 'ost', blick: 3.5, hoch: 26, modell: 11, kerben: 2, tempo: 0.7, dreh: 23, pause: [1.7, 2.7], raum: 24, angriffe: ['Wischen_L', 'Wischen_R'] },
+  // Aeterna: Omen und der Novize sind noch einmal aufgestanden
+  wieder1: { art: 'omen', ort: 'west', blick: 2.6, knie: true, hoch: 44, modell: 26, kerben: 2, tempo: 0.76, dreh: 24, pause: [1.5, 2.5], raum: 30 },
+  wieder2: { art: 'schmal', ort: 'ost', blick: 3.5, hoch: 24, modell: 11, kerben: 1, tempo: 0.68, dreh: 23, pause: [1.7, 2.7], raum: 26, angriffe: ['Wischen_L', 'Wischen_R'] },
+  // Der Bruder: straenge = drei Stränge halten ihn, jeder ist ein Weg zum Nacken (gegner.js, bruder.js)
+  bruder: { ort: 'mitte', blick: 0, straenge: true, spaeter: true, hoch: 64, modell: 25.4, kerben: 4, tempo: 0.72, dreh: 20, pause: [1.2, 2.1], raum: 38 },
   // Die Amme: gelenke = greift in die Wand, das Handgelenk ist der Weg zum Nacken (gegner.js). spaeter = vorher ist sie nicht zu sehen
   amme: { ort: 'amme', blick: Math.PI, gelenke: true, spaeter: true, hoch: 62, modell: 26, kerben: 3, tempo: 0.72, dreh: 20, pause: [1.8, 2.8], raum: 116 },
 };

@@ -3,10 +3,10 @@
 // Wechsel: es laufen nie zwei Clips zugleich. Der Unterschied zwischen alter und neuer Haltung klingt samt Restschwung aus,
 // außen (Hand, Finger, Kopf) später als am Rumpf. So trägt jede Bewegung ihre Masse in die nächste, und kein Glied springt.
 import * as T from 'drei';
-import { PALETTE } from './farben.js?v=r0.6';
-import { Stoff, WELT, dunst } from './stoffe.js?v=r0.6';
-import { rindenDaten } from './rindenbild.js?v=r0.6';
-import { wundenStoff, Wunden } from './wunden.js?v=r0.6';
+import { PALETTE } from './farben.js?v=r0.7';
+import { Stoff, WELT, dunst } from './stoffe.js?v=r0.7';
+import { rindenDaten } from './rindenbild.js?v=r0.7';
+import { wundenStoff, Wunden } from './wunden.js?v=r0.7';
 
 const { Fn, abs, attribute, cameraPosition, clamp, color, dot, float, floor, fract, fwidth, max, min, mix, mod, normalGeometry, normalWorld, normalize, positionGeometry, positionWorld, select, sin, smoothstep, step, texture, uniform, uniformArray, varying, vec2, vec3, vec4 } = T.TSL;
 const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -47,35 +47,41 @@ function blutLegen(c, aus, rolle) {
   const spitz = max(dot(n, normalize(V.add(WELT.sonne))), 0), rand = max(dot(n, V), 0).oneMinus();
   c.addAssign(vec3(1, 0.9, 0.84).mul(spitz.pow(34).mul(licht.mul(0.75).add(0.10)).add(rand.pow(4).mul(n.y.mul(0.5).add(0.5)).mul(0.14))).mul(nass));
 }
+// Der Bruder wird am Ende grau und starr: totes Holz kriecht fleckig über ihn (w 0 … 1), auch über das Blut
+function totesHolz(c, w) {
+  const p = varying(positionGeometry), g = abs(normalize(varying(normalGeometry))), r = texture(rindenKarte(), select(g.x.greaterThan(g.z), p.zy, p.xy).div(vec2(9, 14)));
+  const da = smoothstep(0, 0.22, w.mul(1.3).sub(r.a.mul(0.6).add(r.b.mul(0.4)))); c.assign(mix(c, vec3(1.0, 0.93, 0.84).mul(hell3(c).mul(1.3).add(0.03)), da.mul(0.88)));
+}
 const BLUT = PALETTE.blut || ['#A3241B', '#5E0F0D', '#1F0505'];
 class RiesenStoff extends Stoff {
-  constructor(rolle, kraft) { super({ rolle, ton: true, muster: null, dunst: false, beidseitig: true, riese: kraft }); }
+  constructor(rolle, kraft, starr = null) { super({ rolle, ton: true, muster: null, dunst: false, beidseitig: true, riese: kraft, holz: !!starr }); this.starr = starr; }
   setupLightingModel() {
     const m = super.setupLightingModel(), fertig = m.finish.bind(m), kraft = this.o.riese;
     m.finish = b => { fertig(b); const aus = b.context.outgoingLight, c = aus.mul(zeichnung(float(kraft))).toVar(); blutLegen(c, aus, this.o.rolle);
-      wundenStoff(c); aus.assign(dunst(c, positionWorld)); };
+      wundenStoff(c); if (this.starr) totesHolz(c, this.starr); aus.assign(dunst(c, positionWorld)); };
     return m;
   }
 }
 // Glimmende Stellen: drei harte Stufen, je Zone eigene Kraft (Nacken, Knie_L, Knie_R, Licht im Kopf). Alles Licht im Kopf ist warm wie eine
 // Kerze, hellgrün glimmen nur die Schwachstellen. Platz 4 brennt immer: die Laterne im Bauch der Amme
-function glutStoff(kraft, warm) {
+// ab: ab diesem Platz gilt das Licht als warm (der Bruder hat keins im Kopf, sein dritter Strang sitzt auf Platz 3)
+function glutStoff(kraft, warm, ab = 2.5) {
   const m = new T.NodeMaterial(); m.lights = false; m.fog = false; m.side = T.DoubleSide;
   m.colorNode = Fn(() => {
     const t = varying(attribute('ton', 'vec4')).x, z = varying(attribute('zone', 'float')), k = kraft.element(floor(z.add(0.5)).toInt());
-    const kopf = step(2.5, z), a = mix(step(0.08, t).mul(0.55).add(step(0.38, t).mul(0.35)).add(step(0.72, t).mul(0.5)), step(0.12, t).mul(0.4).add(step(0.5, t).mul(0.7)), kopf);
+    const kopf = step(ab, z), a = mix(step(0.08, t).mul(0.55).add(step(0.38, t).mul(0.35)).add(step(0.72, t).mul(0.5)), step(0.12, t).mul(0.4).add(step(0.5, t).mul(0.7)), kopf);
     const puls = sin(WELT.zeit.mul(2.1).add(z.mul(2))).mul(0.14).add(0.86);
     const licht = warm ? mix(color(PALETTE.schwach[0]), color(PALETTE.lampe[0]), kopf) : color(PALETTE.schwach[0]), hell = licht.mul(a).mul(1.35).add(vec3(step(0.72, t).mul(0.35)));
     return vec4(dunst(mix(color(PALETTE.schwach[2]), hell, clamp(k, 0, 1)).mul(mix(1, puls.mul(max(k, 1)), clamp(k, 0, 1))), positionWorld), 1);
   })();
-  m.opacityNode = null; m.maskNode = Fn(() => { const t = varying(attribute('ton', 'vec4')).x, z = varying(attribute('zone', 'float')); return z.lessThan(2.5).or(t.greaterThan(0.1)); })();
+  m.opacityNode = null; m.maskNode = Fn(() => { const t = varying(attribute('ton', 'vec4')).x, z = varying(attribute('zone', 'float')); return z.lessThan(ab).or(t.greaterThan(0.1)); })();
   return m;
 }
 // Der Novize ist bleich wie Birke, die anderen sind dunkles Holz
-const stoffe = {}, ROLLE = { schmal: 'hell' };
-function stoffFuer(n, art) { const rolle = n === 'maske' ? 'maske' : ROLLE[art] || 'rinde'; return stoffe[rolle] || (stoffe[rolle] = new RiesenStoff(rolle, n === 'maske' ? 0.12 : 1)); }
+const STARR = uniform(0), stoffe = {}, ROLLE = { schmal: 'hell' };
+function stoffFuer(n, art) { const rolle = n === 'maske' ? 'maske' : ROLLE[art] || 'rinde', b = art === 'bruder', k = b ? rolle + '_bruder' : rolle; return stoffe[k] || (stoffe[k] = new RiesenStoff(rolle, n === 'maske' ? 0.12 : 1, b ? STARR : null)); }
 
-const UNTEN = new T.Vector3(0, -1, 0), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), eu = new T.Euler();
+const UNTEN = new T.Vector3(0, -1, 0), OBEN = new T.Vector3(0, 1, 0), QUER = new T.Vector3(1, 0, 0), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), eu = new T.Euler();
 // Nachlauf beim Wechsel, je Knochen: Rumpf zuerst, Finger zuletzt
 const NACH = [[/^R?(F\d|D)[bc][LR]$/, 1.85], [/^R?(F\d|D)a[LR]$/, 1.65], [/^R?Hand/, 1.5], [/^(R?Unterarm|R?Dreh|Kopf|Maske)/, 1.35], [/^(R?Oberarm|Hals)/, 1.18], [/^(Schulter|Brust)/, 1.08]], nachlauf = n => (NACH.find(([r]) => r.test(n)) || [0, 1])[1];
 // Schneller als so (rad/s) schwingt beim Wechsel kein Glied: weite Wege brauchen bei der Masse ihre Zeit
@@ -90,18 +96,22 @@ function auslauf(x0, v0, t1, o, K) {
 }
 const stelle = (K, o, t, t1) => t >= t1 ? 0 : ((((K[o] * t + K[o + 1]) * t + K[o + 2]) * t + K[o + 3]) * t + K[o + 4]) * t + K[o + 5];
 
-// Der Prior hat keine Knie, dafür zwei Masken am Hinterkopf, die Amme zwei wunde Handgelenke: sie nutzen deren Plätze
-const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Maske_L: 1, Maske_R: 2, Gelenk_L: 1, Gelenk_R: 2, Kopflicht: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
+// Der Prior hat keine Knie, dafür zwei Masken am Hinterkopf, die Amme zwei wunde Handgelenke, der Bruder drei Stränge: sie nutzen deren Plätze
+const GLUTNR = { Nacken: 0, Knie_L: 1, Knie_R: 2, Maske_L: 1, Maske_R: 2, Gelenk_L: 1, Gelenk_R: 2, Kopflicht: 3, Strang_L: 1, Strang_R: 2, Strang_M: 3 }, STAERKE = { an: 1, aus: 0.16, zerschlagen: 0 };
 
 // Die Haube der Amme ist Stoff und hängt in Ruhe über dem Nacken: Ein Schnitt in den Nacken darf sie nicht mit aufreißen (wunde.w, wunden.js)
 function stoffOhneSchnitt(o) {
-  const tuch = new Set(o.skeleton.bones.flatMap((k, i) => k.name.startsWith('Haube') ? [i] : [])); if (!tuch.size) return;
+  const tuch = new Set(o.skeleton.bones.flatMap((k, i) => /^(Haube|Lappen_|Strang_)/.test(k.name) ? [i] : [])); if (!tuch.size) return;
   const { skinIndex: J, skinWeight: W, wunde } = o.geometry.attributes; for (let i = 0; i < J.count; i++) for (let k = 0; k < 4; k++) if (W.getComponent(i, k) > 0.02 && tuch.has(J.getComponent(i, k))) { wunde.setW(i, 0); break; }
 }
 
+// Der Bruder: Mitte seiner Maske im Knochen, Ort und Richtung der Haken in Ruhe (Modelleinheiten)
+const MASKENMITTE = new T.Vector3(0, -1.28, -1.08), HAKENORT = { L: new T.Vector3(0.87, -3.285, 1.6975), R: new T.Vector3(-0.87, -3.285, 1.6975) }, HAKENRICHTUNG = { L: new T.Vector3(0.2086, -0.9523, 0.2267).normalize(), R: new T.Vector3(-0.2086, -0.9523, 0.2267).normalize() };
+
 // Arten: 'omen' (26 m), 'schmal' (11 m), 'vier' (9 m, auf allen vieren), 'hoch' (32 m, Stelzenbeine, trägt seine Maske als Laterne),
 // 'weide' (20 m, zieht sich mit den Armen, Schleier vor dem Nacken), 'prior' (26 m, gleitet, drei Masken, zweites Armpaar betet über dem Nacken),
-// 'amme' (26 m, trägt Lebende im Bauchkorb, Haube vor dem Nacken, greift in die Wand)
+// 'amme' (26 m, trägt Lebende im Bauchkorb, Haube vor dem Nacken, greift in die Wand),
+// 'bruder' (64 m, hängt an drei Strängen, die in Nacken und Schultern wachsen, Mund zugenäht, ganze Maske, darunter ein Gesicht)
 export class Riese {
   constructor(art = 'omen') {
     this.art = art;
@@ -112,12 +122,12 @@ export class Riese {
   // lader: GLTFLoader. pfad: Adresse der GLB (Art des Riesen)
   async laden(lader, { pfad = new URL(`../modelle/riese/${this.art}.glb`, import.meta.url).href, groesse = 1 } = {}) {
     const glb = await lader.loadAsync(pfad), w = glb.scene;
-    this.kraft = uniformArray([1, 1, 1, 0.6, 1], 'float'); this.netze = [];
+    this.kraft = uniformArray([1, 1, 1, this.art === 'bruder' ? 1 : 0.6, 1], 'float'); this.netze = [];
     w.traverse(o => {
       if (!o.isMesh) return;
       const g = o.geometry; for (const n of ['ton', 'zone', 'wunde']) if (g.attributes['_' + n]) { g.setAttribute(n, g.attributes['_' + n]); g.deleteAttribute('_' + n); }
       if (o.isSkinnedMesh && g.attributes.wunde) stoffOhneSchnitt(o);
-      const n = o.material.name; o.material = n === 'glut' ? glutStoff(this.kraft, true) : stoffFuer(n, this.art); o.frustumCulled = false; o.castShadow = n !== 'glut'; o.receiveShadow = true; this.netze.push(o);
+      const n = o.material.name; o.material = n === 'glut' ? glutStoff(this.kraft, true, this.art === 'bruder' ? 3.5 : 2.5) : stoffFuer(n, this.art); o.frustumCulled = false; o.castShadow = n !== 'glut'; o.receiveShadow = true; this.netze.push(o);
     });
     w.scale.setScalar(groesse); this.groesse = groesse; this.gruppe.add(w); this.knoten = {}; w.traverse(o => { if (o.name) this.knoten[o.name] = o; });
     this.#knochenMerken(w); this.mischer = new T.AnimationMixer(w); this.clips = {}; for (const c of glb.animations) this.clips[c.name] = c;
@@ -127,6 +137,7 @@ export class Riese {
       if (n.startsWith('Zone_')) this.zonen[n.slice(5)] = this.#zoneBauen(n.slice(5), k);
       else if (n.startsWith('Anker_')) this.anker.push({ name: n.slice(6), knoten: k, p: new T.Vector3() });
     }
+    if (this.art === 'bruder') this.bruder = { mund: false, kiefer: 0, lappen: 0, maske: null, haken: { L: null, R: null }, oben: { L: null, M: null, R: null } };
     this.wunden = new Wunden(this); this.spiele('Stehen', { blende: 0 }); this.bild(0); return this;
   }
   #zoneBauen(name, k) {
@@ -146,7 +157,7 @@ export class Riese {
   #behangMerken(L) {
     this.behang = L.filter(k => k.userData.pendel).map(k => {
       const e = k.userData, erst = !k.parent.userData.pendel, b = this.knoten[e.gegen];
-      return { k, l: e.pendel, erst, frei: !!e.frei, unten: e.unten || 0, schleier: !!e.schleier, weg: e.weg ? new T.Vector3(e.weg[0], 0, e.weg[1]) : null, gegen: b ? [b, b.children.find(c => /^Unterschenkel/.test(c.name))] : null, dick: e.dick || 0, d: new T.Vector3(), v: new T.Vector3(), o: new T.Vector3(), q: new T.Quaternion(), neu: true };
+      return { k, l: e.pendel, erst, hoch: !!e.hoch, strang: e.hoch ? k.name.slice(7, 8) : '', spitze: !!e.hoch && k.name.endsWith('4'), frei: !!e.frei, unten: e.unten || 0, schleier: !!e.schleier, weg: e.weg ? new T.Vector3(e.weg[0], 0, e.weg[1]) : null, gegen: b ? [b, b.children.find(c => /^Unterschenkel/.test(c.name))] : null, dick: e.dick || 0, d: new T.Vector3(), v: new T.Vector3(), o: new T.Vector3(), q: new T.Quaternion(), neu: true };
     });
   }
   // Richtung r eines Glieds der Länge l ab Wurzel w: nicht in den Rumpf (weg), nicht in den Oberschenkel, nicht in den Boden
@@ -162,21 +173,23 @@ export class Riese {
     const m = this.groesse, grund = this.gruppe.position.y + 0.12 * m; dt = Math.min(dt, 1 / 24); let weg = null;
     for (const b of this.behang) {
       const k = b.k, l = b.l * m, boden = grund + b.unten * m; k.parent.getWorldQuaternion(q2); if (b.frei) q2.multiply(k.quaternion);      // frei: der Clip gibt die Richtung in der Welt vor (Laterne), sonst hängt das Glied am Elternknochen
+      const ab = b.hoch && this.strangAb(b.strang), zieht = b.hoch && !ab, R = b.hoch ? OBEN : UNTEN; if (b.spitze) k.scale.setScalar(ab ? 1e-4 : 1);      // Strang: zieht zur Decke; ab hängt er im Lot, das Glied mit dem Knoten ist weg
       k.matrixWorld.multiplyMatrices(k.parent.matrixWorld, k.matrix.compose(k.position, q1.identity(), k.scale)); v1.setFromMatrixPosition(k.matrixWorld);
       if (b.erst) { weg = b.weg ? v5.copy(b.weg).applyQuaternion(q2) : null; if (weg && b.schleier) { weg.y *= 0.4; weg.normalize(); } }      // der Schleier fällt auch vom gesenkten Kopf nach unten
       const ruhe = v4.copy(UNTEN).applyQuaternion(q2), ziel = b.z ||= new T.Vector3(); ziel.set(0, -1, 0).addScaledVector(ruhe, weg ? 0.3 : 0.12); if (b.frei) ziel.copy(ruhe); else if (b.schleier) { ziel.addScaledVector(ruhe, -0.18); if (weg) ziel.addScaledVector(weg, this.auf * (b.erst ? 1.5 : 1.1)); }
-      if (b.neu || b.o.distanceToSquared(v1) > 100 * m * m) { this.#ausweichen(b, v1, l, ziel, weg, boden); b.d.copy(ziel); b.v.set(0, 0, 0); b.neu = true; }
+      if (zieht) { const o = this.bruder?.oben[b.strang]; if (o) ziel.copy(o).sub(v1).normalize(); else ziel.copy(OBEN); }
+      if (b.neu || b.o.distanceToSquared(v1) > 100 * m * m) { if (!zieht) this.#ausweichen(b, v1, l, ziel, weg, boden); b.d.copy(ziel); b.v.set(0, 0, 0); b.neu = true; }
       else if (dt > 0) {
-        v2.copy(b.o).sub(v1).multiplyScalar(0.075 / (dt * m)); if (v2.lengthSq() > 1.7) v2.setLength(1.3); ziel.add(v2); this.#ausweichen(b, v1, l, ziel, weg, boden);
-        const zug = 13 * m / l, zu = ziel.dot(b.d); v2.copy(ziel).addScaledVector(b.d, -zu); if (zu < 0) { if (v2.lengthSq() < 0.01) v2.add(weg || v3.set(b.d.z, 0, -b.d.x)); v2.normalize(); }      // steht es kopf, kippt es auch wirklich um
+        v2.copy(b.o).sub(v1).multiplyScalar(0.075 / (dt * m)); if (v2.lengthSq() > 1.7) v2.setLength(1.3); ziel.add(v2); if (zieht) ziel.normalize(); else this.#ausweichen(b, v1, l, ziel, weg, boden);
+        const zug = (zieht ? 34 : 13) * m / l, zu = ziel.dot(b.d); v2.copy(ziel).addScaledVector(b.d, -zu); if (zu < 0) { if (v2.lengthSq() < 0.01) v2.add(weg || v3.set(b.d.z, 0, -b.d.x)); v2.normalize(); }      // steht es kopf, kippt es auch wirklich um
         b.v.addScaledVector(v2, zug * dt).multiplyScalar(Math.exp(-dt * 0.62 * Math.sqrt(zug))); if (b.v.lengthSq() > 49) b.v.setLength(7);
-        b.d.addScaledVector(b.v, dt).normalize(); this.#ausweichen(b, v1, l, b.d, weg, boden); b.v.addScaledVector(b.d, -b.v.dot(b.d)); if (weg) { const x = b.v.dot(weg); if (x < 0 && b.d.dot(weg) < 0.02) b.v.addScaledVector(weg, -x); }
+        b.d.addScaledVector(b.v, dt).normalize(); if (!zieht) this.#ausweichen(b, v1, l, b.d, weg, boden); b.v.addScaledVector(b.d, -b.v.dot(b.d)); if (weg && !zieht) { const x = b.v.dot(weg); if (x < 0 && b.d.dot(weg) < 0.02) b.v.addScaledVector(weg, -x); }
       }
       b.o.copy(v1);
       // Drehung dem Glied nachführen (kein Umschlagen, wenn der Arm nach oben zeigt), Verdrehung langsam zurück in die Ruhelage
-      q3.copy(q2).invert(); v4.copy(b.d).applyQuaternion(q3); const nah = klemm(1 - v4.y * 1.4, 0, 1); q3.setFromUnitVectors(UNTEN, v4).premultiply(q2);
-      if (b.neu) { b.q.copy(q3); b.neu = false; } else { v4.copy(UNTEN).applyQuaternion(b.q); b.q.premultiply(q1.setFromUnitVectors(v4, b.d)).slerp(q3, Math.min(1, dt * 3) * nah); }
-      if (b.frei) k.parent.getWorldQuaternion(q2); k.quaternion.copy(q2).invert().multiply(b.q); k.updateMatrix(); k.matrixWorld.multiplyMatrices(k.parent.matrixWorld, k.matrix);
+      q3.copy(q2).invert(); v4.copy(b.d).applyQuaternion(q3); const nah = klemm(1 + v4.y * R.y * 1.4, 0, 1); q3.setFromUnitVectors(R, v4).premultiply(q2);
+      if (b.neu) { b.q.copy(q3); b.neu = false; } else { v4.copy(R).applyQuaternion(b.q); b.q.premultiply(q1.setFromUnitVectors(v4, b.d)).slerp(q3, Math.min(1, dt * 3) * nah); }
+      if (b.frei) k.parent.getWorldQuaternion(q2); k.quaternion.copy(q2).invert().multiply(b.q); k.updateMatrix(); k.matrixWorld.multiplyMatrices(k.parent.matrixWorld, k.matrix); if (b.spitze) for (const c of k.children) c.updateMatrixWorld(true);      // Knoten und Strangende sitzen am letzten Glied
     }
   }
   #lesen(h) { const L = this.knochen; for (let i = 0; i < L.length; i++) L[i].quaternion.toArray(h.q, i * 4); this.wurzel.position.toArray(h.p); }
@@ -220,11 +233,39 @@ export class Riese {
   daten(n) { const c = this.clips[n]; return c ? c.userData : null; }
   hat(n) { return !!this.clips[n]; }
   // Licht im leeren Kopf, 0 … 2
-  kopflicht(k) { this.kraft.array[3] = k; }
+  kopflicht(k) { if (!this.bruder) this.kraft.array[3] = k; }
+  // ---------- Der Bruder ----------
+  strangAb(s) { return this.zonen['Strang_' + s]?.lage === 'zerschlagen'; }
+  get ohneStraenge() { return !!this.bruder && this.strangAb('L') && this.strangAb('M') && this.strangAb('R'); }
+  // Wohin der Strang zieht (Weltpunkt an der Decke), null: senkrecht nach oben
+  strangOben(s, p) { this.bruder.oben[s] = p; }
+  // Fäden heil oder zerrissen. Zerrissen steht der Kiefer immer etwas offen
+  mundAuf(an) { this.bruder.mund = an; for (const n of 'OU') { this.knoten['Naht_' + n].scale.setScalar(an ? 1e-4 : 1); this.knoten['Fetzen_' + n].scale.setScalar(an ? 1 : 1e-4); } }
+  // Maske rutscht vom Gesicht, fällt und bleibt links vor ihm liegen, neben der Stelle, auf die er am Ende fällt
+  maskeAb(an) {
+    const k = this.knoten.Maske, b = this.bruder; if (!an) { if (b.maske) k.position.copy(b.maske.ort); b.maske = null; return; } if (b.maske) return; const m = this.groesse, o = b.maske = { ort: k.position.clone(), p: new T.Vector3(), q: new T.Quaternion(), v: new T.Vector3(), t: 0, liegt: false };
+    k.getWorldQuaternion(o.q); o.p.copy(MASKENMITTE).applyMatrix4(k.matrixWorld); o.v.set(0.85, 0, 0.6).applyQuaternion(this.gruppe.quaternion).multiplyScalar(m);
+  }
+  // Wurzelhaken fliegen lassen: p Weltpunkt, richtung Einheitsvektor, p null setzt ihn wieder ins Rohr
+  hakenFlug(s, p, richtung) { const h = this.bruder.haken; h[s] = p ? { p: (h[s]?.p || new T.Vector3()).copy(p), r: (h[s]?.r || new T.Vector3()).copy(richtung) } : null; if (!p) this.knoten['Haken_' + s].position.copy(HAKENORT[s]); }
+  #bruderBild(dt) {
+    const B = this.bruder, a = this.aktion, d = a ? a.getClip().userData : {}, t = a ? a.time : 0, K = this.knoten; if (d.auf && t >= d.auf && !B.mund) this.mundAuf(true); if (d.maske && t >= d.maske && !B.maske) { this.gruppe.updateMatrixWorld(true); this.maskeAb(true); }
+    STARR.value = d.starr ? klemm((t - d.starr) / 2.8, 0, 1) : 0; B.lappen += ((this.ohneStraenge ? 1 : 0) - B.lappen) * (1 - Math.exp(-dt * 2.5)); if (B.lappen > 0.01) for (const [s, v] of [['L', 1], ['R', -1]]) K['Lappen_' + s].quaternion.slerp(q1.setFromAxisAngle(OBEN, v * 1.92), B.lappen);
+    B.kiefer += ((B.mund && !d.kiefer ? 1 : 0) - B.kiefer) * (1 - Math.exp(-dt * 6)); if (B.kiefer > 0.01) K.Kiefer.quaternion.multiply(q1.setFromAxisAngle(QUER, 0.22 * B.kiefer));
+  }
+  #maskeUndHaken(dt) {
+    const B = this.bruder, m = this.groesse, o = B.maske;
+    if (o) {
+      const k = this.knoten.Maske, boden = this.gruppe.position.y + 0.42 * m; o.t += dt; if (!o.liegt) { o.v.y -= 9.8 * dt; o.p.addScaledVector(o.v, dt); if (o.p.y <= boden) { o.p.y = boden; o.liegt = true; } }
+      v3.set(0, 0, 1).applyQuaternion(o.q); q3.setFromUnitVectors(v3, OBEN).multiply(o.q); o.q.slerp(q3, 1 - Math.exp(-dt * (o.liegt ? 5 : 1.1)));      // legt sich auf den Rücken, sieht nach oben
+      k.parent.getWorldQuaternion(q2).invert(); k.quaternion.copy(q2).multiply(o.q); k.position.copy(v1.copy(MASKENMITTE).multiplyScalar(-m).applyQuaternion(o.q).add(o.p)); k.parent.worldToLocal(k.position);
+    }
+    for (const s of ['L', 'R']) { const h = B.haken[s], k = this.knoten['Haken_' + s]; if (!h) continue; k.position.copy(h.p); k.parent.worldToLocal(k.position); q3.setFromUnitVectors(HAKENRICHTUNG[s], h.r); k.parent.getWorldQuaternion(q2).invert(); k.quaternion.copy(q2).multiply(q3); }
+  }
 
   // blende: Härte des Wechsels in s, 0 = sofort. Gerechnet wird mit der doppelten Zeit, am Rumpf endet er damit etwa zur Hälfte
   spiele(name, { tempo = 1, blende = 0.35, beiEnde = null, neu = false } = {}) {
-    const c = this.clips[name]; if (!c) return null;
+    const c = this.clips[name]; if (!c) return null; if (this.bruder && name === 'Schlafen') { this.mundAuf(false); this.maskeAb(false); }
     const a = this.mischer.clipAction(c), alt = this.aktion, d = c.userData;
     if (alt === a && d.schleife && !neu) { a.timeScale = tempo; this.tempo = tempo; return a; }
     a.reset(); a.setLoop(d.schleife ? T.LoopRepeat : T.LoopOnce, Infinity); a.clampWhenFinished = true; a.timeScale = tempo; a.enabled = true; a.setEffectiveWeight(1).play(); if (alt && alt !== a) alt.stop();
@@ -243,7 +284,7 @@ export class Riese {
     this.#setzen(this.soll); this.mischer.update(dt); this.#lesen(this.soll);      // der Mischer schreibt nur, was sich ändert; darum steht vorher wieder seine letzte Haltung
     if (this.wunsch) { this.#restStarten(this.wunsch); this.wunsch = 0; }
     this.#restAnwenden(dt); if (dt > 0) { const h = this.davor; this.davor = this.jetzt; this.jetzt = h; this.#lesen(h); this.dtDavor = dt; } else { this.#lesen(this.jetzt); this.#lesen(this.davor); }
-    this.#blindBild(dt);
+    this.#blindBild(dt); if (this.bruder) this.#bruderBild(dt);
     this.#schwingen(dt); this.gruppe.updateMatrixWorld(true);
     if (a) {
       const t = a.time; this.zeit = t;
@@ -257,7 +298,7 @@ export class Riese {
     this.#blicken(dt); for (const s of ['L', 'R']) this.#greifen(s, dt);
     // Schleier der Kantorin, Hände des Priors, Haube der Amme: offen, solange der Clip es sagt. Nur dann liegt der Nacken frei
     const s = a && d.offen && a.time >= d.offen[0] && a.time <= d.offen[1] ? 1 : 0; this.auf += (s - this.auf) * (dt > 0 ? 1 - Math.exp(-dt * (s ? 4.5 : 2.6)) : 0);
-    this.#pendeln(dt); this.#scherbenBild(dt); if (this.insassen.length) this.#insassenBild(dt);
+    this.#pendeln(dt); this.#scherbenBild(dt); if (this.bruder) this.#maskeUndHaken(dt); if (this.insassen.length) this.#insassenBild(dt);
   }
   // Die Lebenden im Bauch der Amme: jeder für sich wiegt sich, schlägt gegen die Rippen, sieht sich um oder zittert. Schwankt der
   // Korb, werden sie unruhig. Ist sie tot, halten sie still. Die Knochen stehen in keinem Clip
@@ -277,8 +318,8 @@ export class Riese {
       I[i].quaternion.setFromEuler(eu.set(x * w, y * w, z * w));
     }
   }
-  // Schleier (Kantorin), gefaltete Hände (Prior) oder Haube (Amme) verdecken den Nacken
-  get verhuellt() { return (this.art === 'weide' || this.art === 'prior' || this.art === 'amme') && this.auf < 0.35 && Math.max(this.blindW.L, this.blindW.R) < 0.6; }
+  // Schleier (Kantorin), gefaltete Hände (Prior), Haube (Amme) oder die Stränge (Bruder) verdecken den Nacken
+  get verhuellt() { return (this.art === 'weide' || this.art === 'prior' || this.art === 'amme' || (this.bruder && !this.ohneStraenge)) && this.auf < 0.35 && Math.max(this.blindW.L, this.blindW.R) < 0.6; }
   // Prior, beide hinteren Masken zerschlagen: je eine Hand hält das eigene Gesicht zu (Haltung aus dem Clip 'Blind', über jede andere
   // Bewegung gelegt), der Nacken liegt frei. Steht der Nacken auf 'aus' (nach einem Schnitt), falten sich die Hände wieder darüber
   #blindBild(dt) {

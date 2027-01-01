@@ -3,22 +3,22 @@
 // Süden durch die Schlucht, schlägt drei Käfige auf und landet auf der Waage, einem Balkon mitten in der Wand. Dort beginnt die Fütterung.
 // Gleiche Schnittstelle wie wald.js und stadt.js. Die Stuben sind gerechnet (stoffe.js, stuben), das Volk steht in volk.js, Szenen: nahtszenen.js.
 import * as T from 'drei';
-import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.6';
-import { PALETTE } from './farben.js?v=r0.6';
-import { SONNE, WELT, STUBE, toon, glut } from './stoffe.js?v=r0.6';
-import { Bau, vieleck } from './baukasten.js?v=r0.6';
-import { Lichter } from './lichter.js?v=r0.6';
-import { himmelBauen } from './himmel.js?v=r0.6';
-import { NAMEN } from './namen.js?v=r0.6';
-import { Haufen, werkstatt } from './werkstatt.js?v=r0.6';
-import { schrecken, schreckenStoffe } from './schrecken.js?v=r0.6';
-import { holzbau } from './holzbau.js?v=r0.6';
-import { Volk } from './volk.js?v=r0.6';
-import * as szenen from './nahtszenen.js?v=r0.6';
+import { festerBoden, festeSaeule, festerQuader } from './physik.js?v=r0.7';
+import { PALETTE } from './farben.js?v=r0.7';
+import { SONNE, WELT, STUBE, toon, glut } from './stoffe.js?v=r0.7';
+import { Bau, vieleck } from './baukasten.js?v=r0.7';
+import { Lichter } from './lichter.js?v=r0.7';
+import { himmelBauen } from './himmel.js?v=r0.7';
+import { NAMEN } from './namen.js?v=r0.7';
+import { Haufen, werkstatt } from './werkstatt.js?v=r0.7';
+import { schrecken, schreckenStoffe } from './schrecken.js?v=r0.7';
+import { holzbau } from './holzbau.js?v=r0.7';
+import { Volk } from './volk.js?v=r0.7';
+import * as szenen from './nahtszenen.js?v=r0.7';
 
-export { Zweiseil as Seile } from './zweiseil.js?v=r0.6';
-export { Kampf } from './kampf.js?v=r0.6';
-export { KampfTouch as Finger } from './kampftouch.js?v=r0.6';
+export { Zweiseil as Seile } from './zweiseil.js?v=r0.7';
+export { Kampf } from './kampf.js?v=r0.7';
+export { KampfTouch as Finger } from './kampftouch.js?v=r0.7';
 
 const V = (x, y, z) => new T.Vector3(x, y, z), M = 1.6;
 export const NAME = NAMEN.naht, STIMMUNG = 'schlucht';
